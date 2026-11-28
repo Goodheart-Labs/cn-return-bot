@@ -15,7 +15,7 @@ function noticeText(w: WatchedNotewriter, notice: NonNullable<SilenceNotice>): s
 }
 
 /** Posts the warnings and all-clears that are due. A post Slack refuses
- *  throws, so cn-walk restarts and tries again. */
+ *  throws, so the next tidy pass tries again. */
 export async function watchNotewriterSilence(now = new Date()): Promise<void> {
   for (const w of await fetchWatchedNotewriters()) {
     const lastSeenAt = w.last_seen_at ? new Date(w.last_seen_at) : null;
