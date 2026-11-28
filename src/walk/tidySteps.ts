@@ -6,7 +6,8 @@
 
 export type TidyStep = { name: string; run: () => Promise<unknown> };
 
-/** A step that failed on this many passes in a row is told to Slack, once. */
+/** A step that failed on this many passes in a row is told to Slack, once.
+ *  An alert Slack refused is sent again on the next pass. */
 export const FAILED_PASSES_BEFORE_ALERT = 3;
 
 /** Returns the function that runs one tidy pass. A failed step is logged and
@@ -14,22 +15,25 @@ export const FAILED_PASSES_BEFORE_ALERT = 3;
  *  can hold a database address, so it stays in the service's log. */
 export function tidyRunner(alert: (text: string) => Promise<void>, log: (line: string) => void = console.error) {
   const failedInARow = new Map<string, number>();
+  const alerted = new Set<string>();
   return async (steps: TidyStep[]): Promise<void> => {
     const toAlert: string[] = [];
     for (const step of steps) {
       try {
         await step.run();
         failedInARow.delete(step.name);
+        alerted.delete(step.name);
       } catch (err) {
         const failed = (failedInARow.get(step.name) ?? 0) + 1;
         failedInARow.set(step.name, failed);
         log(`[walk] tidy step "${step.name}" failed, ${failed} in a row: ${(err as Error)?.message ?? err}`);
-        if (failed === FAILED_PASSES_BEFORE_ALERT) toAlert.push(step.name);
+        if (failed >= FAILED_PASSES_BEFORE_ALERT && !alerted.has(step.name)) toAlert.push(step.name);
       }
     }
     if (!toAlert.length) return;
     try {
-      await alert(`:warning: cn-walk's tidy failed ${FAILED_PASSES_BEFORE_ALERT} times in a row at: ${toAlert.join(", ")}. Its other steps still run. The error is in cn-walk's log on the services box.`);
+      await alert(`:warning: cn-walk's tidy has failed ${FAILED_PASSES_BEFORE_ALERT} or more times in a row at: ${toAlert.join(", ")}. Its other steps still run. The error is in cn-walk's log on the services box.`);
+      for (const name of toAlert) alerted.add(name);
     } catch (err) {
       log(`[walk] could not tell Slack about the failing tidy steps: ${(err as Error)?.message ?? err}`);
     }

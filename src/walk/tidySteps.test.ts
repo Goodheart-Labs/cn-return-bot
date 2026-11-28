@@ -46,9 +46,16 @@ test("a pass that works starts the count again", async () => {
   expect(alerts).toEqual([]);
 });
 
-test("a refused alert is logged and does not throw", async () => {
+test("a refused alert is logged, does not throw, and is sent again on the next pass", async () => {
   const lines: string[] = [];
-  const runTidy = tidyRunner(fails, (line) => void lines.push(line));
-  for (let pass = 0; pass < FAILED_PASSES_BEFORE_ALERT; pass++) await runTidy([{ name: "broken", run: fails }]);
+  const alerts: string[] = [];
+  let slackUp = false;
+  const runTidy = tidyRunner(async (text) => (slackUp ? void alerts.push(text) : fails()), (line) => void lines.push(line));
+  const steps = [{ name: "broken", run: fails }];
+  for (let pass = 0; pass < FAILED_PASSES_BEFORE_ALERT; pass++) await runTidy(steps);
   expect(lines.at(-1)).toContain("could not tell Slack");
+  slackUp = true;
+  await runTidy(steps);
+  await runTidy(steps);
+  expect(alerts).toHaveLength(1);
 });
