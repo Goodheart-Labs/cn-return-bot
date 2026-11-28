@@ -43,8 +43,9 @@
  * intake service could not read back for another attempt (retries.ts).
  *
  * A read that fails is written to the service's log, and the feed
- * stays on its schedule. A database error crashes the walk on purpose, and
- * systemd starts it again.
+ * stays on its schedule. A tidy step that fails is logged and the other
+ * steps still run (tidySteps.ts). Any other database error crashes the walk
+ * on purpose, and systemd starts it again.
  *
  *   bun run src/walk/main.ts             the daemon
  *   bun run src/walk/main.ts --dry-run   reads the Substack and forum feeds and says what it would add, writes nothing
@@ -62,9 +63,11 @@ import { channelDue, youtubeChannelUploads } from "../everything/youtubeChannels
 import { quotaRanOutThisRun, YoutubeQuotaExceededError } from "../pipeline/media/youtubeDataApi";
 import { readForumListing } from "../pipeline/fetch/readListing";
 import { readForumNewest } from "../pipeline/fetch/sites/forum";
+import { NOTEWRITERS_SLACK_CHANNEL, postToSlack } from "../pipeline/utils/slack";
 import { forumOrigin, parseAuthorFeedUrl } from "../pipeline/fetch/sites/forum";
 import { feedWaits, kindsBelowBar, listRank, nextDue, restFeedSchedule } from "./feedSchedule";
 import { addNewPosts, forumEntries, listWindowStart, substackEntries, youtubeEntries } from "./posts";
+import { tidyRunner } from "./tidySteps";
 
 /** At most this many creators of the ranking are walked, creators holding
  *  priority first. The read budget already fixes how many Substack reads
@@ -237,13 +240,24 @@ async function retryUnreadPosts(): Promise<void> {
   }
 }
 
+const runTidy = tidyRunner((text) => postToSlack(NOTEWRITERS_SLACK_CHANNEL, text));
+
+/** Each step runs on its own: one that fails is logged, and told to Slack
+ *  when it keeps failing, and the steps after it still run (tidySteps.ts). */
 async function tidy(): Promise<void> {
-  const { expired, closed } = await tidyList();
-  if (expired || closed) console.log(`[walk] tidied the list: ${expired} reservations past their deadline ended, ${closed} posts left the list as too old`);
-  await refreshStaleAvatars(AVATARS_PER_RUN);
-  await watchNotewriterSilence();
-  await queueDemandedPages();
-  await retryUnreadPosts();
+  await runTidy([
+    {
+      name: "tidy the list",
+      run: async () => {
+        const { expired, closed } = await tidyList();
+        if (expired || closed) console.log(`[walk] tidied the list: ${expired} reservations past their deadline ended, ${closed} posts left the list as too old`);
+      },
+    },
+    { name: "creator pictures", run: () => refreshStaleAvatars(AVATARS_PER_RUN) },
+    { name: "notewriter silence", run: () => watchNotewriterSilence() },
+    { name: "pages readers opened", run: () => queueDemandedPages() },
+    { name: "retries of unread posts", run: retryUnreadPosts },
+  ]);
 }
 
 function every(name: string, ms: number, run: () => Promise<void>): Job {
