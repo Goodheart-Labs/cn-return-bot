@@ -20,7 +20,8 @@
  * How each kind of feed is read:
  *   - YouTube: a channel is listed when YouTube's push notice (WebSub) came,
  *     or its last listing is a day old (youtubeChannels.ts). Checked every
- *     minute from the stored states.
+ *     minute from the stored states. A channel whose listing failed waits an
+ *     hour before the next try.
  *   - LessWrong, the Alignment Forum and the EA Forum: one query a minute per
  *     forum for its newest posts of all authors, kept for the walked authors.
  *     The forum is read only while one of its authors is walked. Besides,
@@ -59,7 +60,7 @@ import { AVATARS_PER_RUN, refreshStaleAvatars } from "../everything/projectAvata
 import { attemptLabel, FAILING_SOURCE_WINDOW_MS, failingSources, RETRY_WAIT_HOURS } from "../everything/retries";
 import { watchNotewriterSilence } from "../everything/silenceWarning";
 import { readFeedIfChanged } from "../everything/sources/substack";
-import { channelDue, youtubeChannelUploads } from "../everything/youtubeChannels";
+import { channelDue, listingFailedRecently, youtubeChannelUploads } from "../everything/youtubeChannels";
 import { quotaRanOutThisRun, YoutubeQuotaExceededError } from "../pipeline/media/youtubeDataApi";
 import { readForumListing } from "../pipeline/fetch/readListing";
 import { readForumNewest } from "../pipeline/fetch/sites/forum";
@@ -116,6 +117,8 @@ const substackFeeds = new Map<string, SubstackFeed>();
 const authorListedAt = new Map<string, number>();
 let lastSubstackReadAt = 0;
 let youtubeFirstPass = true;
+/** When each channel's last listing failed, kept until one succeeds. */
+const youtubeFailedAt = new Map<string, number>();
 let quotaLogged = false;
 
 async function refreshRanking(): Promise<void> {
@@ -215,12 +218,16 @@ async function readYoutube(): Promise<void> {
   const states = new Map((await fetchYoutubeChannelStates()).map((row) => [row.feed_url, row]));
   for (const channel of ofKind("youtube")) {
     if (!youtubeFirstPass && !channelDue(states.get(channel.feed_url), now)) continue;
+    if (listingFailedRecently(youtubeFailedAt.get(channel.feed_url), now)) continue;
     try {
-      const { title, uploads } = await youtubeChannelUploads(channel.feed_url, LISTING_POSTS);
+      const { title, uploads, listedBecause } = await youtubeChannelUploads(channel.feed_url, LISTING_POSTS);
+      youtubeFailedAt.delete(channel.feed_url);
+      if (listedBecause && uploads.length === 0) console.log(`[walk] ${channel.project_slug} has no long-form videos on YouTube (only Shorts, or none)`);
       await addNewPosts(channel, title, youtubeEntries(uploads), dryRun);
     } catch (err) {
       if (err instanceof YoutubeQuotaExceededError) return readYoutube();
-      console.log(`[walk] could not list ${channel.project_slug}: ${(err as Error).message}`);
+      youtubeFailedAt.set(channel.feed_url, Date.now());
+      console.log(`[walk] could not list ${channel.project_slug}, trying again in an hour: ${(err as Error).message}`);
     }
   }
   youtubeFirstPass = false;
