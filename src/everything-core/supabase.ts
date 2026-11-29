@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
 import { extensionStorage } from "./extensionStorage";
+import { fetchWithRetries } from "./retry";
 
 // The anon key is public by design, because it is baked into the static site and
 // into the extension. Migration 050 locks down what the anon role can actually
@@ -36,9 +37,28 @@ const local = extensionStorage()?.local;
 const EXTENSION_AUTH_KEY = "sb-cn-extension-auth-token";
 const STORED_AUTH_KEY = `sb-${new URL(url).hostname.split(".")[0]}-auth-token`;
 const storedKey = (key: string) => key.replace(EXTENSION_AUTH_KEY, STORED_AUTH_KEY);
+// After the extension is reloaded or updated, a content script left running in
+// an open tab can no longer reach the extension's storage, and every read
+// throws "Extension context invalidated". supabase-js reads the session again
+// each time the tab becomes visible, and it logs that failure, which Chrome
+// then lists among the extension's errors. Such a script is orphaned and will
+// never work again, so it reads no session and stays quiet. Chrome takes the
+// extension's id away from an orphaned script, which is how we tell.
+const isOrphaned = () => {
+  const g = globalThis as { browser?: { runtime?: { id?: string } }; chrome?: { runtime?: { id?: string } } };
+  return !(g.browser?.runtime?.id ?? g.chrome?.runtime?.id);
+};
+async function readSession(area: NonNullable<typeof local>, key: string): Promise<string | null> {
+  try {
+    return ((await area.get(storedKey(key)))[storedKey(key)] as string | undefined) ?? null;
+  } catch (err) {
+    if (isOrphaned()) return null;
+    throw err;
+  }
+}
 const sessionStorageAdapter = local
   ? {
-      getItem: async (key: string) => ((await local.get(storedKey(key)))[storedKey(key)] as string | undefined) ?? null,
+      getItem: (key: string) => readSession(local, key),
       setItem: (key: string, value: string) => local.set({ [storedKey(key)]: value }),
       removeItem: (key: string) => local.remove(storedKey(key)),
     }
@@ -54,6 +74,15 @@ const sessionStorageAdapter = local
 // GoTrue's refresh-token reuse window absorbs that.
 const passthroughLock = <R>(_name: string, _acquireTimeout: number, fn: () => Promise<R>) => fn();
 
-export const supabase = createClient<Database>(url, anonKey, sessionStorageAdapter
-  ? { auth: { storage: sessionStorageAdapter, storageKey: EXTENSION_AUTH_KEY, persistSession: true, autoRefreshToken: false, detectSessionInUrl: false, lock: passthroughLock } }
-  : undefined);
+// Every request goes through fetchWithRetries. A read that hits a network blip
+// or a server error is tried again a few times, while a write goes out once.
+// A select is a GET request and a database function call is a POST, so a
+// function call is never retried here, even one that only reads. The cast is
+// needed because Bun's type of fetch has a preconnect method that no browser's
+// fetch has.
+export const supabase = createClient<Database>(url, anonKey, {
+  global: { fetch: fetchWithRetries as typeof fetch },
+  ...(sessionStorageAdapter && {
+    auth: { storage: sessionStorageAdapter, storageKey: EXTENSION_AUTH_KEY, persistSession: true, autoRefreshToken: false, detectSessionInUrl: false, lock: passthroughLock },
+  }),
+});

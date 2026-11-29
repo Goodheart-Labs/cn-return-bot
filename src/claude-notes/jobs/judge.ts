@@ -43,7 +43,7 @@ export const judgeJob: JobKind<string> = {
   name: "judge",
   sessionPrefix: "cn-judge-",
   maxRunning: MAX_JUDGES_RUNNING,
-  tags: [CLAUDE_RUN_TAGS.commonNotes, CLAUDE_RUN_TAGS.judge],
+  tags: () => [CLAUDE_RUN_TAGS.commonNotes, CLAUDE_RUN_TAGS.judge],
   key: (draftId) => draftId,
 
   async waiting() {
@@ -63,7 +63,7 @@ export const judgeJob: JobKind<string> = {
     writeFileSync(judgedNoteFile(runDir), JSON.stringify(note));
     return {
       prompt: judgePrompt(note, examples.filter((e) => e.draftId !== draftId)),
-      command: { model: JUDGE_MODEL, isolated: { jsonSchema: JUDGE_SCHEMA, disallowedTools: BLOCKED_TOOLS } },
+      command: { model: JUDGE_MODEL, isolated: { jsonSchema: JUDGE_SCHEMA, tools: { kind: "default_without", disallowed: BLOCKED_TOOLS } } },
     };
   },
 

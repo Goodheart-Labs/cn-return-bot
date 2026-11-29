@@ -1,5 +1,5 @@
-/* The Claude note writer's command line (GOO-507). The runner on Nathan's
- * ai-box and the Claude agents it starts call it to read the queue, save
+/* The Claude note writer's command line (GOO-507). The runner and
+ * the Claude agents it starts call it to read the queue, save
  * drafts and answer reviewers. Posts come from the notewriter protocol
  * (src/notewriters/, `bun run notewriter`). Every
  * Common Notes write is logged in everything_claude_events. The two x- commands answer an X tweet (GOO-527)
@@ -13,12 +13,12 @@
  *   withdraw <draft id> <reason>
  *   usage                         Claude Code usage of the plan this machine is logged into
  *   examples                      regenerates the examples file from prod
- *   x-note <note.json>            { runId, note, reasoning }: queues a note on an X tweet for the next X run
+ *   x-note <note.json>            { runId, note, reasoning, sources? }: queues a note on an X tweet for the next X run
  *   x-no-note <run id> <reason>   records that an X tweet needs no note
  *   x-handle <creator slug> <handle | none> <evidence>
  *                                 records a creator's X account, or that they have none
  *   judge-examples                rebuilds src/claude-notes/judge-examples.json from the reviews
- *   run                           the runner on ai-box (src/claude-notes/runner/main.ts) */
+ *   run                           the runner (src/claude-notes/runner/main.ts) */
 
 import { readFileSync, writeFileSync } from "fs";
 import { JUDGE_EXAMPLES_PATH } from "./judge";
@@ -68,7 +68,7 @@ async function main() {
     case "examples":
       return import("./buildExamples");
     case "x-note": {
-      const note: { runId: string; note: string; reasoning: string } = readJson(arg(0));
+      const note: { runId: string; note: string; reasoning: string; sources?: NewDraft["sources"] } = readJson(arg(0));
       await saveXNote(note.runId, note);
       return console.log("Saved. The next X run rates the note and submits it if X has room.");
     }

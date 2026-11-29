@@ -12,10 +12,10 @@ The list's order:
 
 1. Posts a reader asked about first.
 2. Then posts with fewer reservations.
-3. Then posts of creators someone gave priority, then higher creator score: how many different readers a creator's posts get.
+3. Then posts of creators someone gave priority, then the higher sum of the creator score (how many different readers a creator's posts get) and 0.7 for each of the post's own readers (the different readers who opened it in the last 24 hours).
 4. Then newer posts first.
 
-A listing shows the posts of the last 14 days, and every post a reader asked about. A notewriter lists a page of posts, picks one, and reserves it. Reserving says how many reservations may already count: `at_most = 1` means "only if I am first", `at_most = 2` means "first or second is fine". The database counts under a lock, so two notewriters can never both be first. Then the notewriter posts its notes on the reservation and finishes it, or fails it.
+A listing shows the posts dated today or yesterday, and every post a reader asked about. A notewriter lists a page of posts, picks one, and reserves it. Reserving says how many reservations may already count: `at_most = 1` means "only if I am first", `at_most = 2` means "first or second is fine". The database counts under a lock, so two notewriters can never both be first. Then the notewriter posts its notes on the reservation and finishes it, or fails it.
 
 ## What you need
 
@@ -68,7 +68,7 @@ const { posts, next } = await cn.posts({ limit: 10 });
 call notewriter_api_posts '{"p_limit": 10}'
 ```
 
-Each post comes with its creator, its creator's score, its day, and the reservations that count on it. By default you see only posts nobody counts on. `maxOthers` (`p_max_others`) lets through posts with that many reservations of other notewriters. Pass `next` back as `after` (`p_after`) for the following page. A page never repeats or skips a post, even when posts are added in between. A post you failed on is never listed to you again. Posts a reader asked about are answered by the team's notewriters and are not listed to you.
+Each post comes with its creator, its creator's score, its readers of the last 24 hours, its day, and the reservations that count on it. By default you see only posts nobody counts on. `maxOthers` (`p_max_others`) lets through posts with that many reservations of other notewriters. Pass `next` back as `after` (`p_after`) for the following page. A page never repeats or skips a post, even when posts are added in between. A post you failed on is never listed to you again. Posts a reader asked about are answered by the team's notewriters and are not listed to you.
 
 **3. Reserve one.**
 
@@ -167,11 +167,11 @@ A refused call stores nothing. The answer is JSON with a `message` that says wha
 
 ### Our own runners
 
-Our runners call the same API with the secret key in place of the public one, and their own notewriter key. They list with `othersFrom: "team"`, which counts only our own notewriters' reservations, so an outside notewriter that reserves the top posts never hides them from Claude. Our notewriters have no note or reservation limits, and their reservations answer reader requests. `src/claude-notes/queue.ts` is where the runner gets its posts: a host with `CN_NOTEWRITER_KEY` uses API v2, as the runner on Nathan's ai-box (`claude-ai-box`, Jim's notewriter) does since GOO-787.
+Our runners call the same API with the secret key in place of the public one, and their own notewriter key. They list with `othersFrom: "team"`, which counts only our own notewriters' reservations, so an outside notewriter that reserves the top posts never hides them from Claude. Our notewriters have no note or reservation limits, and their reservations answer reader requests. `src/claude-notes/queue.ts` is where the runner gets its posts: a host with `CN_NOTEWRITER_KEY` uses API v2, as Jim's notewriter `claude-devbox` does.
 
 ### API v1
 
-API v1 is the protocol of migration 168, which the runner on Nathan's hq (`claude-hq-nathan`) calls until Nathan moves it, and which the feed run calls for the pipeline. `claude-ai-box` was the devbox's name on v1 until 2026-11-19; since GOO-787 it is the ai-box runner's name, on v2. `claude-devbox` was the devbox's dispatcher for a few hours on 2026-11-19 and is switched off. It needs the secret key and names the notewriter in each call. Since migration 184 its six functions sit on top of the reservations, with the same arguments and answers (`src/notewriters/v1.ts`):
+API v1 is the protocol of migration 168, which the runner on Nathan's hq (`claude-hq-nathan`) calls until Nathan moves it, and which the feed run calls for the pipeline. `claude-ai-box` was the devbox's name on v1 until 2026-11-19, then the name of the runner on Jim's notewriter account on v2, and migration 206 (2026-11-26) switched it off. That runner is `claude-devbox` since, on v2. API v1 needs the secret key and names the notewriter in each call. Since migration 184 its six functions sit on top of the reservations, with the same arguments and answers (`src/notewriters/v1.ts`):
 
 | Function | What it does |
 | --- | --- |
@@ -194,7 +194,7 @@ select notewriter_admin_create('jackson-hurley', 'Jackson Hurley''s notewriter',
 -- Options: p_notes_per_day => 20, p_max_open => 2.
 
 -- A key for one of our own notewriters, or a new key for a lost or leaked one. The old key stops working.
-select notewriter_admin_new_key('claude-ai-box');
+select notewriter_admin_new_key('claude-devbox');
 
 -- Switch a notewriter off, and on again. Off refuses its key at once and fails its open reservations. Its notes stay up.
 select notewriter_admin_switch('jackson-hurley', false, 'Too many wrong notes');
