@@ -61,6 +61,19 @@ function apiKey(): string {
   return key;
 }
 
+/** An error answer of the Data API. `reason` is Google's short code for it,
+ *  such as playlistNotFound or backendError. */
+export class YoutubeApiError extends Error {
+  constructor(
+    resource: string,
+    readonly reason: string | undefined,
+    message: string,
+  ) {
+    super(`YouTube Data API ${resource} failed${reason ? ` (${reason})` : ""}: ${message}`);
+    this.name = "YoutubeApiError";
+  }
+}
+
 /** The day's quota is used up. Every call fails until the reset at 07:00 UTC,
  *  so this is a different kind of failure from one channel that will not list:
  *  cn-walk lists no channel until the reset and records that once
@@ -108,7 +121,7 @@ async function apiGet(resource: string, params: Record<string, string>): Promise
       quotaResetsAt = nextQuotaReset(new Date());
       throw (quotaExceeded = new YoutubeQuotaExceededError(resource, message));
     }
-    throw new Error(`YouTube Data API ${resource} failed${reason ? ` (${reason})` : ""}: ${message}`);
+    throw new YoutubeApiError(resource, reason, message);
   }
   return body;
 }
@@ -202,9 +215,27 @@ export async function fetchVideo(url: string): Promise<YoutubeVideo> {
   return video;
 }
 
+/** The newest long-form upload ids of a channel. YouTube makes the long-form
+ *  playlist only once a channel has a long-form video. A channel with only
+ *  Shorts, a channel with no videos and a "Topic" channel that YouTube makes
+ *  for a music artist have none, and the API answers playlistNotFound. Such a
+ *  channel simply has no long-form uploads yet (GOO-895).
+ *
+ *  If YouTube ever dropped the undocumented UULF playlists, every channel
+ *  would list empty here. The nightly site check "The Data API finds a channel
+ *  and lists its uploads" fails in that case (src/site-checks/serverChecks.ts). */
+async function listLongFormUploadIds(channelId: string, limit: number): Promise<string[]> {
+  try {
+    return await listPlaylistVideoIds(longFormUploadsPlaylist(channelId), limit);
+  } catch (err) {
+    if (err instanceof YoutubeApiError && err.reason === "playlistNotFound") return [];
+    throw err;
+  }
+}
+
 /** A channel's newest long-form uploads with their details, newest first.
- *  Two list calls for up to 50 videos. */
+ *  Two list calls for up to 50 videos, and one when there are none. */
 export async function fetchChannelUploads(channelId: string, limit: number): Promise<YoutubeVideo[]> {
-  return fetchVideos(await listPlaylistVideoIds(longFormUploadsPlaylist(channelId), limit));
+  return fetchVideos(await listLongFormUploadIds(channelId, limit));
 }
 

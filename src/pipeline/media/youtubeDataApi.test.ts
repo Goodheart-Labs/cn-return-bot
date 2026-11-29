@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { longFormUploadsPlaylist, parseIsoDuration, resolveChannel } from "./youtubeDataApi";
+import { fetchChannelUploads, longFormUploadsPlaylist, parseIsoDuration, resolveChannel } from "./youtubeDataApi";
 
 describe("parseIsoDuration", () => {
   it("handles hours, minutes, seconds and the empty duration of a live stream", () => {
@@ -33,5 +33,49 @@ describe("resolveChannel", () => {
       globalThis.fetch = realFetch;
       process.env.YOUTUBE_DATA_V3_API_KEY = realKey;
     }
+  });
+});
+
+/** Answers every Data API call with the given response and counts the calls. */
+async function withApiAnswer<T>(answer: () => Response, run: (calls: string[]) => Promise<T>): Promise<T> {
+  const realFetch = globalThis.fetch;
+  const realKey = process.env.YOUTUBE_DATA_V3_API_KEY;
+  const calls: string[] = [];
+  process.env.YOUTUBE_DATA_V3_API_KEY = "test-key";
+  globalThis.fetch = (async (url: URL) => {
+    calls.push(url.pathname);
+    return answer();
+  }) as unknown as typeof fetch;
+  try {
+    return await run(calls);
+  } finally {
+    globalThis.fetch = realFetch;
+    process.env.YOUTUBE_DATA_V3_API_KEY = realKey;
+  }
+}
+
+const apiError = (status: number, reason: string) =>
+  Response.json({ error: { message: `${reason} happened`, errors: [{ reason }] } }, { status });
+
+/* A channel with only Shorts, no videos, or a music "Topic" channel has no
+ * long-form playlist. That is an empty listing, not a failure (GOO-895). */
+describe("fetchChannelUploads", () => {
+  it("lists no uploads, with one call, when the channel has no long-form playlist", async () => {
+    await withApiAnswer(
+      () => apiError(404, "playlistNotFound"),
+      async (calls) => {
+        expect(await fetchChannelUploads("UCeW0zyvEq77YiVqoTj6PnWw", 20)).toEqual([]);
+        expect(calls).toEqual(["/youtube/v3/playlistItems"]);
+      },
+    );
+  });
+
+  it("still fails on any other error", async () => {
+    await withApiAnswer(
+      () => apiError(500, "backendError"),
+      async () => {
+        await expect(fetchChannelUploads("UCeW0zyvEq77YiVqoTj6PnWw", 20)).rejects.toThrow("(backendError)");
+      },
+    );
   });
 });

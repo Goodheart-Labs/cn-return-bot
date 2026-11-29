@@ -45,6 +45,13 @@ export const RESUBSCRIBE_AFTER_DAYS = 7;
 
 const HOUR_MS = 3600_000;
 
+/** After a listing fails, the walk waits this long before it asks about the
+ *  channel again. Without the wait it asked every minute, and a channel that
+ *  always fails, such as a handle nobody owns any more, cost 1,440 quota
+ *  units a day (GOO-895). A day's quota running out is handled apart, for
+ *  every channel at once (src/walk/main.ts). */
+const RETRY_FAILED_LISTING_AFTER_HOURS = 1;
+
 /** Why the walk asks the Data API about a channel this time. */
 export type ListingReason = "first" | "notified" | "day old";
 
@@ -66,6 +73,12 @@ const olderThanDays = (stamp: string | null, days: number, now: Date): boolean =
 export function channelDue(row: Pick<YoutubeChannelRow, "listed_at" | "notified_at" | "subscribed_at"> | undefined, now: Date): boolean {
   return !row || listingReason(row, now) !== null || olderThanDays(row.subscribed_at, RESUBSCRIBE_AFTER_DAYS, now);
 }
+
+/** Whether a listing of the channel failed less than
+ *  RETRY_FAILED_LISTING_AFTER_HOURS ago. `failedAt` is the time of the last
+ *  failure in milliseconds, undefined when the last try did not fail. */
+export const listingFailedRecently = (failedAt: number | undefined, now: Date): boolean =>
+  failedAt !== undefined && now.getTime() - failedAt < RETRY_FAILED_LISTING_AFTER_HOURS * HOUR_MS;
 
 /** The address the hub sends notifications to: our Edge Function. */
 const callbackUrl = (): string => `${process.env.SUPABASE_URL}/functions/v1/youtube-websub`;
