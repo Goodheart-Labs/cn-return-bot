@@ -77,6 +77,12 @@
   --cn-red-800: 153 27 27;
   --cn-red-900: 127 29 29;
   --cn-red-950: 69 10 10;
+  --cn-violet-400: 167 139 250;
+  --cn-violet-500: 139 92 246;
+  --cn-teal-400: 45 212 191;
+  --cn-teal-600: 13 148 136;
+  --cn-pink-400: 244 114 182;
+  --cn-pink-500: 236 72 153;
 
   /* Semantic colours, light */
   /* The page behind everything. */
@@ -178,6 +184,14 @@
   --cn-series-1: rgb(var(--cn-blue-600));
   --cn-series-2: rgb(var(--cn-blue-400));
   --cn-series-3: rgb(var(--cn-blue-200));
+
+  /* Four distinct hues for categories in a chart that have no order and no
+   * meaning of their own, such as browsers or charities. The status colours
+   * above are never used for this: green always means Helpful. */
+  --cn-category-1: rgb(var(--cn-blue-600));
+  --cn-category-2: rgb(var(--cn-violet-500));
+  --cn-category-3: rgb(var(--cn-teal-600));
+  --cn-category-4: rgb(var(--cn-pink-500));
 
   /* Type. The extension uses this scale. The website reads at a larger size,
    * see .cn-reading-scale below. */
@@ -327,4 +341,8 @@
   --cn-series-1: rgb(var(--cn-blue-500));
   --cn-series-2: rgb(var(--cn-blue-700));
   --cn-series-3: rgb(var(--cn-blue-900));
+  --cn-category-1: rgb(var(--cn-blue-400));
+  --cn-category-2: rgb(var(--cn-violet-400));
+  --cn-category-3: rgb(var(--cn-teal-400));
+  --cn-category-4: rgb(var(--cn-pink-400));
 }

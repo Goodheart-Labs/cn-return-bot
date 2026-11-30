@@ -73,9 +73,9 @@ const TOTAL_COLOR = "var(--cn-fg)";
 /** The browsers a split metric draws, each in its own fixed colour. Edge and
  *  other Chromium browsers run the Chrome build. */
 const BROWSER_LINES = [
-  { browser: "chrome", label: "Chrome", color: LINE_COLOR },
-  { browser: "firefox", label: "Firefox", color: "var(--cn-caution-solid)" },
-  { browser: "safari", label: "Safari", color: "var(--cn-positive-solid)" },
+  { browser: "chrome", label: "Chrome", color: "var(--cn-category-1)" },
+  { browser: "firefox", label: "Firefox", color: "var(--cn-category-2)" },
+  { browser: "safari", label: "Safari", color: "var(--cn-category-3)" },
 ] as const;
 
 /** The value one selection has in one bucket. Null keeps a gap in the line
