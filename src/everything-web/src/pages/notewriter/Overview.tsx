@@ -5,6 +5,7 @@ import { FilterButton, FilterPills, type Facet } from "@cn/features/fieldQuery/F
 import { SortBar } from "@cn/features/fieldQuery/SortBar";
 import { LoadFailed } from "@cn/features/query/LoadFailed";
 import { PagedListEnd } from "@cn/features/query/PagedListEnd";
+import { ListHeader } from "@cn/ui/ListHeader";
 import { StatTile } from "@cn/ui/StatTile";
 import { SectionTitle } from "@cn/ui/typography";
 import { useMomentFor } from "../../lib/feedQueries";
@@ -64,7 +65,7 @@ export function NoteList({ request, showReviewers = false }: { request: QueryReq
   if (!list.pages) return <p className="text-sm text-fg-muted">Loading…</p>;
   if (list.pages.every((page) => page.length === 0)) return <p className="py-12 text-center text-sm text-fg-muted">No notes match these filters.</p>;
   return (
-    <div className="space-y-4">
+    <div className="mx-auto max-w-feed space-y-4">
       {list.pages.map((page, index) => (
         <NotePage key={index} notes={page} showReviewers={showReviewers} />
       ))}
@@ -109,13 +110,11 @@ export function Overview({ fields, query, onQueryChange, devMode }: {
       )}
       <Numbers source="x" request={pageRequest} />
       <NotesOverTime source="x" request={pageRequest} modes={devMode ? DEVELOPER_MODES : PUBLIC_MODES} />
-      <section className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <SectionTitle>Notes</SectionTitle>
-          <FilterButton {...listProps} />
-        </div>
-        <FilterPills {...listProps} />
-        <SortBar fields={listFields} sorts={query.sorts} onChange={(sorts) => onQueryChange({ ...query, sorts })} />
+      <section className="max-w-feed space-y-4">
+        <ListHeader title={<SectionTitle>Notes</SectionTitle>} controls={<FilterButton {...listProps} />}>
+          <FilterPills {...listProps} />
+          <SortBar fields={listFields} sorts={query.sorts} onChange={(sorts) => onQueryChange({ ...query, sorts })} />
+        </ListHeader>
         <NoteList key={JSON.stringify(listRequest)} request={listRequest} />
       </section>
     </div>

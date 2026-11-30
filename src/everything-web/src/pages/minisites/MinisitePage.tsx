@@ -8,6 +8,7 @@ import { fetchProgressClaimRows, fetchProgressItemRow, subscribeToItemProgress }
 import { Button } from "@cn/ui/Button";
 import { Input, Textarea } from "@cn/ui/Field";
 import { Modal } from "@cn/ui/Modal";
+import { Page } from "@cn/ui/Page";
 import { RouteLink } from "../../components/RouteLink";
 import { MINISITES, type Route } from "../../lib/routing";
 import { useIsAdmin } from "../../lib/useIsAdmin";
@@ -135,7 +136,7 @@ function EditMinisiteDialog({ minisite, onClose, onDeleted }: { minisite: Minisi
   }, onClose);
   const remove = () => run(() => deleteMinisite(minisite.id), onDeleted);
 
-  return <Modal title="Edit minisite" onClose={onClose} widthClassName="max-w-[40rem]">
+  return <Modal title="Edit minisite" onClose={onClose} widthClassName="max-w-feed">
     {confirmingDelete ? <div className="minisite-delete-confirm">
       <p>Delete this minisite? Its address stops working. The article and its notes stay on Common Notes.</p>
       {error && <p role="alert" className="factcheck-error">{error}</p>}
@@ -180,9 +181,9 @@ export function MinisitePage({ slug, navigate }: { slug: string; navigate: (rout
   const running = !!item && (item.status === "queued" || item.status === "processing");
   const hidePill = useCallback(() => { setPillDone(true); void query.refetch(); }, [query]);
 
-  if (query.isPending) return <main className="minisites-page"><p className="minisites-empty" role="status">Loading the minisite…</p></main>;
-  if (query.isError) return <main className="minisites-page"><p className="minisites-empty" role="alert">The minisite couldn't load. <button type="button" className="minisites-retry" onClick={() => void query.refetch()}>Try again</button></p></main>;
-  if (!query.data) return <main className="minisites-page"><h1>No minisite here</h1><p className="minisites-empty"><RouteLink to={MINISITES} navigate={navigate} className="minisites-retry">See all minisites</RouteLink></p></main>;
+  if (query.isPending) return <Page className="minisites-page"><p className="minisites-empty" role="status">Loading the minisite…</p></Page>;
+  if (query.isError) return <Page className="minisites-page"><p className="minisites-empty" role="alert">The minisite couldn't load. <button type="button" className="minisites-retry" onClick={() => void query.refetch()}>Try again</button></p></Page>;
+  if (!query.data) return <Page className="minisites-page"><h1>No minisite here</h1><p className="minisites-empty"><RouteLink to={MINISITES} navigate={navigate} className="minisites-retry">See all minisites</RouteLink></p></Page>;
 
   const { minisite } = query.data;
   const unchecked = !isWholePageChecked(query.data.item) && !running && !checkStarted;

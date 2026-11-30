@@ -31,7 +31,7 @@ function ClaimImages({ urls }: { urls: string[] }) {
  *  card, because it holds running text and the paragraph only a quote. A page
  *  lines up its other content with the card by placing it in the middle
  *  column of the same grid (`CardColumn`). */
-const ASIDE_GRID = "xl:grid xl:grid-cols-[minmax(0,0.7fr)_minmax(0,40rem)_minmax(0,1.3fr)] xl:gap-4";
+const ASIDE_GRID = "xl:grid xl:grid-cols-[minmax(0,0.7fr)_minmax(0,var(--cn-measure-feed))_minmax(0,1.3fr)] xl:gap-4";
 
 /** Content that lines up with the cards of a page whose cards have an aside:
  *  on a wide screen it sits in the cards' middle column, on a narrow one it is
@@ -39,7 +39,7 @@ const ASIDE_GRID = "xl:grid xl:grid-cols-[minmax(0,0.7fr)_minmax(0,40rem)_minmax
 export function CardColumn({ className, children }: { className?: string; children: ReactNode }) {
   return (
     <div className={ASIDE_GRID}>
-      <div className={cn("mx-auto w-full max-w-[40rem] xl:col-start-2 xl:mx-0 xl:max-w-none", className)}>{children}</div>
+      <div className={cn("mx-auto w-full max-w-feed xl:col-start-2 xl:mx-0 xl:max-w-none", className)}>{children}</div>
     </div>
   );
 }
@@ -66,7 +66,7 @@ export function ClaimCard({ id, claim, paragraph, post, byline, aside, children 
   return (
     <div
       id={id}
-      className={cn("scroll-mt-4 items-start", aside ? ASIDE_GRID : "xl:grid xl:gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,40rem)_minmax(0,1fr)]")}
+      className={cn("scroll-mt-4 items-start", aside ? ASIDE_GRID : "xl:grid xl:gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,var(--cn-measure-feed))_minmax(0,1fr)]")}
     >
       {paragraph && (
         <div className="hidden min-w-0 [overflow-wrap:anywhere] xl:block xl:col-start-1 xl:row-start-1">
@@ -75,7 +75,7 @@ export function ClaimCard({ id, claim, paragraph, post, byline, aside, children 
       )}
       {paragraph && (
         <div
-          className="xl:hidden w-full max-w-[40rem] mx-auto"
+          className="xl:hidden w-full max-w-feed mx-auto"
           style={{ display: "grid", gridTemplateRows: ctxOpen ? "1fr" : "0fr", transition: "grid-template-rows 300ms ease" }}
           aria-hidden={!ctxOpen}
         >
@@ -86,7 +86,7 @@ export function ClaimCard({ id, claim, paragraph, post, byline, aside, children 
           </div>
         </div>
       )}
-      <Card ref={cardColRef} className="p-4 w-full max-w-[40rem] mx-auto xl:max-w-none xl:mx-0 xl:col-start-2 xl:row-start-1">
+      <Card ref={cardColRef} className="p-4 w-full max-w-feed mx-auto xl:max-w-none xl:mx-0 xl:col-start-2 xl:row-start-1">
         {byline && <div className="mb-3">{byline}</div>}
         {/* A passage can hold a long unbroken address, which must wrap
             inside the card instead of pushing the page wider. */}

@@ -1,9 +1,11 @@
 import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
+import { Brand } from "@cn/ui/Brand";
 import { Button, buttonVariants } from "@cn/ui/Button";
 import { cn } from "@cn/ui/cn";
 import { ChevronIcon } from "@cn/ui/icons";
 import { Card } from "@cn/ui/Card";
 import { Checkbox } from "@cn/ui/Field";
+import { PageTitle } from "@cn/ui/typography";
 import { signOut } from "@cn/core/auth";
 import type { CardPlacement } from "@cn/core/marginCards";
 import { useSession } from "@cn/features/auth/useSession";
@@ -209,7 +211,8 @@ export function SettingsApp() {
   return (
     <div className="min-h-screen bg-canvas px-4 py-8">
       <Card className="mx-auto max-w-xl p-6">
-        <h1 className="mb-4 text-xl font-extrabold text-fg">Settings</h1>
+        <Brand className="mb-3 text-base" />
+        <PageTitle className="mb-4">Settings</PageTitle>
         <div className="space-y-4">
 
         {import.meta.env.SAFARI && (

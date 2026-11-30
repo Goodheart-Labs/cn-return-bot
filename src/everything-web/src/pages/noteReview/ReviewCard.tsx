@@ -25,7 +25,7 @@ import { Button } from "@cn/ui/Button";
 import { cn } from "@cn/ui/cn";
 import { DropdownMenu } from "@cn/ui/DropdownMenu";
 import { Modal } from "@cn/ui/Modal";
-import { Textarea } from "@cn/ui/Field";
+import { fieldClass, Input, Textarea } from "@cn/ui/Field";
 import { CheckIcon, TrashIcon } from "@cn/ui/icons";
 import { ClaimCard } from "../../components/ClaimCard";
 import { LeaderboardReorder } from "../bestNotes/BestNotesReorder";
@@ -148,13 +148,13 @@ function CreatorXAccount({ draft, view }: { draft: ReviewDraft; view: ReviewView
   if (editing) {
     return (
       <form onSubmit={submit} className="flex flex-wrap items-center gap-2 text-xs">
-        <input
+        <Input
           autoFocus
           value={handle}
           onChange={(e) => setHandle(e.currentTarget.value)}
           placeholder="X handle, empty for none"
           aria-label="The creator's X handle. Leave it empty if they have none."
-          className="w-44 rounded-control border border-line-input bg-surface px-2 py-1 text-fg"
+          className="w-44"
         />
         <Button type="submit" disabled={save.isPending}>
           Save
@@ -273,7 +273,7 @@ function ErrorText({ error }: { error: Error | null }) {
 
 /** A small heading over each part of the side column. */
 function AsideHeading({ children }: { children: ReactNode }) {
-  return <h3 className="font-semibold text-fg-secondary">{children}</h3>;
+  return <h3 className="font-semibold text-fg">{children}</h3>;
 }
 
 /** The box that edits the shared review note, both after a vote and from the
@@ -424,7 +424,7 @@ function Chat({ draft, view }: { draft: ReviewDraft; view: ReviewView }) {
   return (
     <form onSubmit={submit} className="space-y-3 border-t border-line pt-4 text-sm">
       <div>
-        <h3 className="font-medium text-fg">Chat with Claude</h3>
+        <h3 className="font-semibold text-fg">Chat with Claude</h3>
         <p className="text-xs text-fg-muted">Claude answers here within a few minutes. When you ask for a change, its new text appears under Improved version.</p>
       </div>
       {draft.messages.map((m) => (
@@ -469,7 +469,7 @@ function ImprovedVersion({ draft, view, onClose }: { draft: ReviewDraft; view: R
   return (
     <form onSubmit={submit} className="space-y-3 border-t border-line pt-4 text-sm">
       <div>
-        <h3 className="font-medium text-fg">Improved version</h3>
+        <h3 className="font-semibold text-fg">Improved version</h3>
         <p className="text-xs text-fg-muted">
           {proposal ? "Claude proposed this from the chat. Edit it before you post it if you like." : "Edit the note's text, then replace the live note with it."}
         </p>
@@ -493,7 +493,7 @@ function ImprovedVersion({ draft, view, onClose }: { draft: ReviewDraft; view: R
         <label htmlFor={`posted-as-${draft.id}`}>Post as</label>
         <select
           id={`posted-as-${draft.id}`}
-          className="rounded-control border border-line-input bg-surface px-2 py-1.5 text-sm text-fg"
+          className={fieldClass}
           value={postedAs}
           onChange={(e) => setPostedAs(e.currentTarget.value as "ai" | "me")}
         >

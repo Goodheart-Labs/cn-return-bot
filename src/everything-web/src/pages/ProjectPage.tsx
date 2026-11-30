@@ -152,7 +152,7 @@ export function ProjectPage({ project, itemId, noteId, navigate }: {
         <div className="mb-5 md:hidden">
           <BackToProjects navigate={navigate} />
         </div>
-        <div className="mx-auto mb-6 flex max-w-[40rem] flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        <div className="mx-auto mb-6 flex max-w-feed flex-wrap items-start justify-between gap-x-4 gap-y-2">
           <PageHeading project={project} item={activeItem} navigate={navigate} />
           <Button
             variant="link"
@@ -167,11 +167,11 @@ export function ProjectPage({ project, itemId, noteId, navigate }: {
             Write a note
           </Button>
         </div>
-        <div className="mx-auto mb-6 max-w-[40rem] md:hidden">
+        <div className="mx-auto mb-6 max-w-feed md:hidden">
           <PhoneItemMenu label={activeItem?.title ?? "All posts and videos"}>{(close) => itemList(close)}</PhoneItemMenu>
         </div>
         {waitingForItem ? (
-          <p className="mx-auto max-w-[40rem] text-sm text-fg-muted">Loading…</p>
+          <p className="mx-auto max-w-feed text-sm text-fg-muted">Loading…</p>
         ) : (
           <NoteFeed
             list={list}
