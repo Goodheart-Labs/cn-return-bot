@@ -4,6 +4,7 @@ import type { FeedProjectRow } from "@cn/core/types";
 import { cn } from "@cn/ui/cn";
 import { focusRing } from "@cn/ui/focusRing";
 import { ExternalLinkIcon, NoteStackIcon } from "@cn/ui/icons";
+import { ListHeader } from "@cn/ui/ListHeader";
 import { Page } from "@cn/ui/Page";
 import { SegmentedControl } from "@cn/ui/SegmentedControl";
 import { PageTitle } from "@cn/ui/typography";
@@ -108,13 +109,11 @@ export function ProjectsPage({ navigate }: { navigate: (route: Route) => void })
 
   return (
     <Page>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <PageTitle>Notes</PageTitle>
-          <p className="mt-1 max-w-xl text-base text-fg-muted">The creators we check, and the notes readers are rating on their posts and videos.</p>
-        </div>
-        <SegmentedControl label="Order" options={ORDERS} value={order} onChange={setOrder} />
-      </div>
+      <ListHeader
+        title={<PageTitle>Notes</PageTitle>}
+        subtitle={<p className="max-w-xl text-base text-fg-muted">The creators we check, and the notes readers are rating on their posts and videos.</p>}
+        controls={<SegmentedControl label="Order" options={ORDERS} value={order} onChange={setOrder} />}
+      />
 
       {projects.failed ? (
         <LoadFailed what="The projects" onRetry={projects.retry} className="mt-8" />

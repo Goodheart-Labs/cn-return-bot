@@ -6,6 +6,7 @@ import { Button } from "@cn/ui/Button";
 import { ConfirmDelete } from "@cn/ui/ConfirmDelete";
 import { Input } from "@cn/ui/Field";
 import { ExternalLinkIcon } from "@cn/ui/icons";
+import { ListHeader } from "@cn/ui/ListHeader";
 import { Page } from "@cn/ui/Page";
 import { PageTitle } from "@cn/ui/typography";
 import { CreatorLink } from "../components/CreatorLink";
@@ -105,14 +106,18 @@ export function CorrectionsPage({ navigate }: { navigate: (route: Route) => void
 
   return (
     <Page width="full">
-      <div className="mx-auto mb-6 max-w-feed space-y-4">
-        <PageTitle>Corrections</PageTitle>
-        <p className="text-sm text-fg-secondary">
-          Posts that changed after a note. We find them by reading posts again each day, or an author tells us.
-        </p>
+      <ListHeader
+        className="mx-auto mb-6 max-w-feed"
+        title={<PageTitle>Corrections</PageTitle>}
+        subtitle={
+          <p className="text-sm text-fg-muted">
+            Posts that changed after a note. We find them by reading posts again each day, or an author tells us.
+          </p>
+        }
+      >
         {admin && <AddCorrection onAdded={reload} />}
         {error && <p className="text-sm text-negative">{error}</p>}
-      </div>
+      </ListHeader>
       <NoteFeed list={list} byline={byline} emptyText="No corrections yet." />
     </Page>
   );
