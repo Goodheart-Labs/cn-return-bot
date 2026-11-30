@@ -7,6 +7,8 @@ type ExtensionSample = { name: string; variant: string; round: number; character
 type ServerSample = { scenario: string; variant: string; round: number; elapsedMs: number; upstreamRequests: number };
 type Report = { baseline: string; cpu: string; browser: string; node: string; recordedAt: string; extension: ExtensionSample[]; server: ServerSample[]; bundleHashes: unknown };
 const comparison = JSON.parse(await readFile(resolve(directory, "comparison.json"), "utf8")) as Report;
+const reportDate = comparison.recordedAt.slice(0, 10);
+const reportName = "extension-server-windows-" + reportDate;
 const pilot = JSON.parse(await readFile(resolve(directory, "before.json"), "utf8")) as Report;
 const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)]!;
 const time = (value: number) => value < 0.001 ? "<0.001" : value.toFixed(3);
@@ -25,8 +27,8 @@ const ranges = [...new Set(comparison.extension.map((r) => r.name))].map((name) 
   return time(Math.min(...values)) + "–" + time(Math.max(...values));
 }).join(" | ") + " |");
 const text = [
-  "# Additional extension and server performance on this PC — 2026-11-23", "",
-  "Baseline: `" + comparison.baseline + "`. This already contains the earlier DOM-mutation filtering and text-index optimizations. These measurements are incremental to that branch; they cannot be added to the earlier 21% renderer-work result.", "",
+  "# Additional extension and server performance on this PC — " + reportDate, "",
+  "Reference commit: `" + comparison.baseline + "`. The reference supplies the anchoring/grouping modules for the C/D baseline; all other code comes from the working tree, including the earlier text-index and mutation optimizations. These measurements cannot be added to the historical 21% renderer-work result.", "",
   "A before-change run was recorded before the runtime sources were edited. The final comparison builds the baseline directly from the pinned Git commit, without changing the checkout, and measures it beside each variant with the same final harness. The original before-change pilot is retained separately in the raw data. The final harness adds combined-workload and quote-range correctness checks.", "",
   "## Changes", "",
   "- **C / lazy:** Construct the article text index only when a nonempty quote needs matching. Empty, fully hidden and image-only note sets still render their UI and image anchors, without walking and normalizing the article text.",
@@ -49,7 +51,7 @@ const text = [
   "- Browser code is bundled from the actual runtime modules. Baseline/C/D/C+D source selection happens in the build plugin without temporarily swapping source files. Bundle hashes and all raw timings are retained. Variant order rotates and reverses across rounds. Each case warms up three calls, then records 11 batches lasting at least 30 ms each (or at most 10,000 calls); round medians reduce timer-resolution noise.",
   "- Browser contexts use synthetic articles and notes; network requests are blocked. Every run checks the number of anchored claims; text and image Range contents are checked outside the timed loop. Live services, production data, and paid AI calls are not used.",
   "- Regression tests cover grouping order and priorities, input preservation, entry ownership, identical/distinct URLs, endpoint separation, fresh requests after completion, shared failures and recovery, synchronous exceptions, and registry saturation. The existing manual-note delivery tests remain in the suite.",
-  "- Full suite (`bun test --timeout 15000`): 1,043 passed, 33 skipped, zero failed. The cold first run exceeded the default five-second timeout in an unrelated proxy source-scan test; the repeat completed in 9.49 seconds overall. `bun run check` passed all four TypeScript projects, ESLint and knip (one existing configuration hint). Chrome and Firefox manual-test builds passed. Optional database-dependent tests remain skipped unless their fixture databases are configured.", "",
+  "- For current validation results see rebase-2026-11-29.md. Optional database-dependent tests remain skipped unless their fixture databases are configured.", "",
   "## Reproduce", "",
   "From the repository root after installing locked dependencies and a Playwright-compatible Chrome:", "",
   "```powershell",
@@ -63,10 +65,10 @@ const text = [
   "bun run check",
   "```", "",
   "The first two commands can be run before editing runtime code to retain a pilot. The final four-way build always obtains its baseline from Git. If CN_BENCH_CHROME is omitted, Playwright uses its installed Chromium. Measurements, generated bundles and logs remain under ignored `.local-test/followup`.", "",
-  "[Raw pilot and final measurements](extension-server-windows-2026-11-23.json).", "",
+  "[Raw pilot and final measurements](" + reportName + ".json).", "",
 ].join("\n");
 const serverSourceSHA256 = createHash("sha256").update(await readFile(resolve(root, "src/service/fetch/coalesceFetch.ts"))).digest("hex");
-await writeFile(resolve(root, "docs/performance/extension-server-windows-2026-11-23.json"), JSON.stringify({ pilot, comparison, serverSourceSHA256 }, null, 2) + "\n");
-await writeFile(resolve(root, "docs/performance/extension-server-windows-2026-11-23.md"), text);
+await writeFile(resolve(root, "docs/performance/" + reportName + ".json"), JSON.stringify({ pilot, comparison, serverSourceSHA256 }, null, 2) + "\n");
+await writeFile(resolve(root, "docs/performance/" + reportName + ".md"), text);
 console.log(rows.join("\n"));
 console.log(serverRows.join("\n"));

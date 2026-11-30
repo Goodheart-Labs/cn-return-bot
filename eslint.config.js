@@ -56,7 +56,7 @@ function layer(files, patterns, ignores = []) {
 }
 
 export default tseslint.config(
-  { ignores: ["**/node_modules/**", "**/.output/**", "**/.wxt/**", "**/dist/**"] },
+  { ignores: ["**/node_modules/**", "**/.local-test/**", "**/.output/**", "**/.wxt/**", "**/dist/**"] },
   {
     files: COMMON_NOTES,
     extends: [js.configs.recommended, ...tseslint.configs.recommended, reactHooks.configs.flat.recommended, jsxA11y.flatConfigs.recommended],

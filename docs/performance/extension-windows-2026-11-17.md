@@ -1,3 +1,5 @@
+> Historical measurements from before the November 29 rebase. The current performance branch excludes the manual-note shortcut. Original commit references describe the old experiment; see [current rebase verification](rebase-2026-11-29.md) for the current setup and checks.
+
 # Extension performance on this PC — 2026-11-17
 
 The separate performance branch starts from first-update commit `756b4dd388173e86e3a273c061f16fbada7f03db`.

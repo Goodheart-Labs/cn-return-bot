@@ -1,3 +1,5 @@
+> Historical measurements from before the November 29 rebase. The current performance branch excludes the manual-note shortcut. Original commit references describe the old experiment; see [current rebase verification](rebase-2026-11-29.md) for the current setup and checks.
+
 # Additional extension and server performance on this PC — 2026-11-23
 
 Baseline: `21edd7e66c760e9e8da49d0e6fa86ae865de4bf2`. This already contains the earlier DOM-mutation filtering and text-index optimizations. These measurements are incremental to that branch; they cannot be added to the earlier 21% renderer-work result.

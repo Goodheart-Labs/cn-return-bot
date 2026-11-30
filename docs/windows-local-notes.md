@@ -1,4 +1,4 @@
-# Manual notes on Windows
+# Local extension testing on Windows
 
 This working copy has a separate local test environment. It uses the real
 Supabase database, authentication and row permissions in WSL Ubuntu. It does not
@@ -6,13 +6,13 @@ run a note bot, call paid AI services, submit to X or write to the hosted databa
 
 ## Try it now
 
-Double-click `Test-Manual-Notes.cmd` in the repository root. It starts the local
+Run `.\scripts\manual-notes\local.ps1 -Action Setup` once in this checkout. Then double-click `Test-Manual-Notes.cmd` in the repository root. It starts the local
 services and opens an isolated Chrome for Testing window with **Common Notes
 (Local Test)** already installed. Your usual browser profile is separate.
 
 1. On the sample article, select “The Moon is made entirely of green cheese.”
-2. Right-click and choose **Write a Common Note on this**. Alternatively, open
-   the extension from the puzzle-piece toolbar menu and choose **Write your own note**.
+2. Right-click and choose **Write a Common Note on this**, using
+   the existing note-writing context-menu action. This branch does not add a popup shortcut.
 3. Write a correction and click **Post note**. An anonymous account is created
    locally; no X login is needed.
 4. Click the Common Notes marker beside the passage to open the note. Reload
@@ -24,7 +24,7 @@ The marker is collapsed by default for notes that still need ratings. “Draft�
 is a rating state: the note is saved and readable immediately, without bot approval.
 
 The test browser can also be used on a real YouTube video. Pause at a passage,
-open the extension and choose **Write your own note**, adjust the time range, and
+right-click the page and choose **Write a note on this video**, adjust the time range, and
 post. Notes go to the local database. The test profile allows YouTube to reach
 localhost; on other HTTPS sites, allow local-network access if the browser asks.
 
@@ -84,12 +84,17 @@ same page to avoid seeing two sets of notes.
   Add-on** and select `src/everything-extension/.output/firefox-mv2-manual-test/manifest.json`.
   This installation lasts until Firefox restarts.
 
-The Chromium browser integration suite tests posting, self-votes, immediate
-display and persistence on unchecked, queued and processing pages. It also
-exercises timed video notes with real local media on an intercepted YouTube-shaped
-page, without fetching YouTube or captions. That fixture is not a live YouTube
-compatibility test. Firefox and Edge builds are available for manual testing.
+The automated test command runs extension and fetch-service unit tests, then
+builds benchmark variants and runs the real Chrome extension against seeded
+local notes. It checks short and long articles, unrelated updates, article
+edits and replacements, movement, stylesheet changes and connected quote ranges.
+The removed popup shortcut and its posting tests are not included in this branch.
+Native right-click menus and live YouTube compatibility require manual testing.
 
+A fresh database made from upstream migrations currently rejects some reader
+writes with `permission denied for function everything_list_days`. This was
+observed while checking upstream's existing editor; this branch does not change
+production permissions to work around it. See the rebase verification report.
 ## Environment details
 
 The `manual-test` build mode refuses a non-local Supabase URL. Settings live in
@@ -107,3 +112,5 @@ not applied as migrations. The runner only connects to `127.0.0.1:54322`.
 
 The original `scripts/local-supabase.sh` is a separate Docker-based setup; these
 Windows commands do not run it. They do not reset an existing database.
+
+The test suite uses seeded data and does not run a note-generation bot. Check the existing right-click menus manually in Chrome, Edge or Firefox.

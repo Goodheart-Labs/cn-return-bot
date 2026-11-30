@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 const root = resolve(import.meta.dir, "../..");
 const output = resolve(root, ".local-test/followup");
 await mkdir(output, { recursive: true });
-const baseline = "21edd7e66c760e9e8da49d0e6fa86ae865de4bf2";
+const baseline = "e817564e73a142b405c1f24245ed639a5088ac47";
 const paths = ["src/everything-extension/utils/anchorGroups.ts", "src/everything-extension/utils/claimGroups.ts"];
 const originals = paths.map((path) => {
   const result = Bun.spawnSync(["git", "show", baseline + ":" + path], { cwd: root });

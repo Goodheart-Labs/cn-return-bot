@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 
 const root = resolve(import.meta.dir, "../..");
-const base = process.argv.includes("--base") ? process.argv[process.argv.indexOf("--base") + 1]! : "codex/manual-notes-local";
+const base = process.argv.includes("--base") ? process.argv[process.argv.indexOf("--base") + 1]! : "e817564e73a142b405c1f24245ed639a5088ac47";
 const git = (args: string[]) => {
   const result = Bun.spawnSync(["git", ...args], { cwd: root });
   if (result.exitCode !== 0) throw new Error(result.stderr.toString());

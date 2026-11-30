@@ -90,7 +90,7 @@ for (let round = 0; round < 7; round++) {
     }
   }
 }
-const report = { recordedAt: new Date().toISOString(), baseline: "21edd7e66c760e9e8da49d0e6fa86ae865de4bf2", cpu: cpus()[0]?.model, browser: browserVersion, node: process.version, bundleHashes: Object.fromEntries(await Promise.all(variants.map(async (variant) => [variant, JSON.parse(await readFile(resolve(output, variant + ".json"), "utf8"))]))), phase: after ? "comparison" : "before", extension, server: serverResults, limits: "Browser hot-path microbenchmarks, not whole-extension latency. Server uses local HTTP with a controlled upstream: four simultaneous fetches, 25ms each. No production measurements or AI calls." };
+const report = { recordedAt: new Date().toISOString(), baseline: JSON.parse(await readFile(resolve(output, "baseline.json"), "utf8")).baseline, cpu: cpus()[0]?.model, browser: browserVersion, node: process.version, bundleHashes: Object.fromEntries(await Promise.all(variants.map(async (variant) => [variant, JSON.parse(await readFile(resolve(output, variant + ".json"), "utf8"))]))), phase: after ? "comparison" : "before", extension, server: serverResults, limits: "Browser hot-path microbenchmarks, not whole-extension latency. Server uses local HTTP with a controlled upstream: four simultaneous fetches, 25ms each. No production measurements or AI calls." };
 const file = resolve(output, after ? "comparison.json" : "before.json");
 await writeFile(file, JSON.stringify(report, null, 2));
 console.log(file);

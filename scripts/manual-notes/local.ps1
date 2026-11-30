@@ -132,10 +132,12 @@ switch ($Action) {
     'Build' { Build-Extensions }
     'Test' {
         Start-Stack; Start-Web
-        & $bun test src/everything-extension
+        & $bun test src/everything-extension src/service/fetch
         Assert-Exit 'Extension regression tests'
+        & $bun scripts/performance/build-matrix.ts
+        Assert-Exit 'Building annotation benchmark variants'
         $node = Get-Node
-        & $node --experimental-strip-types scripts/manual-notes/e2e.ts
+        & $node --experimental-strip-types scripts/performance/extension.ts --variants both --repeats 1 --label local-smoke
         Assert-Exit 'Browser tests'
     }
     'Browser' {
