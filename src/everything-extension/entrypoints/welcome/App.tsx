@@ -31,7 +31,7 @@ export function WelcomeApp() {
 
   return (
     <div className="min-h-screen bg-canvas flex items-center justify-center px-4 py-8">
-      <Card className="w-full max-w-xl p-8 space-y-6">
+      <Card className="w-full max-w-2xl p-8 space-y-6">
         <div className="space-y-3">
           <Brand className="text-base" />
           <PageTitle>Welcome</PageTitle>
