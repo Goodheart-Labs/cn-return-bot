@@ -177,7 +177,7 @@ function MetricPicker({ selection, allowOne, onChange }: { selection: Selection;
                 }}
                 title="Change how many times"
                 className={cn(
-                  "rounded-sm border-b border-dotted border-link px-0.5 text-link",
+                  "rounded-small border-b border-dotted border-link px-0.5 text-link",
                   focusRing,
                   selection.sliderOpen && "bg-tint",
                 )}
