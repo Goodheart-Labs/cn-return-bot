@@ -20,6 +20,7 @@ import { isSubstackPostPage, requestMakesSenseForUrl } from "../../utils/pageSha
 import { capturePageFromTab } from "../../utils/pageCapture";
 import { addRequestedPage, getRequestedPages } from "../../utils/settings";
 import { ActionButton, type StatusAction } from "../../components/ActionButton";
+import { Brand } from "@cn/ui/Brand";
 import { Button, buttonVariants } from "@cn/ui/Button";
 import { cn } from "@cn/ui/cn";
 import { STATIC_SITE_HOSTNAME } from "../../utils/staticSites";
@@ -403,6 +404,7 @@ export function PopupApp() {
 
   return (
     <div className="p-4 space-y-4 bg-canvas min-h-[120px]">
+      <Brand logoSize={20} className="text-sm" />
       <PrimaryAction state={state} counts={counts} jumped={jumped} access={access} />
 
       <div className="flex items-center gap-4 border-t border-line pt-4">

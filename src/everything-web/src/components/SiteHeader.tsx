@@ -1,4 +1,4 @@
-import logoUrl from "@cn/ui/assets/logo.svg";
+import { Brand } from "@cn/ui/Brand";
 import { buttonVariants } from "@cn/ui/Button";
 import { cn } from "@cn/ui/cn";
 import { focusRing } from "@cn/ui/focusRing";
@@ -26,9 +26,8 @@ export function SiteHeader({ route, navigate, onSignIn }: { route: Route; naviga
           beside the name and Sign in. From sm up the header is one row,
           3.5rem tall, which the project page's side panel relies on. */}
       <div className="mx-auto flex max-w-[96rem] flex-wrap items-center gap-x-2.5 gap-y-1 px-3 py-2 sm:h-14 sm:flex-nowrap sm:gap-6 sm:px-4 sm:py-0 md:px-8">
-        <RouteLink to={HOME} navigate={navigate} className="flex shrink-0 items-center gap-2 font-title text-sm font-bold text-fg sm:text-base">
-          <img src={logoUrl} alt="" width={26} height={26} />
-          Common Notes
+        <RouteLink to={HOME} navigate={navigate} className="shrink-0 text-sm sm:text-base">
+          <Brand />
         </RouteLink>
         <nav aria-label="Main" className="order-last flex w-full flex-wrap items-center gap-x-5 gap-y-1 sm:order-none sm:w-auto">
           <RouteLink to={HOME} navigate={navigate} current={route.view === "home"} className={navLink}>
