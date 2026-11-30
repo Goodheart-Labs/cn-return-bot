@@ -1,5 +1,6 @@
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchReviewDrafts, type ReviewDraft } from "@cn/core/claudeReview";
+import { cardVariants } from "@cn/ui/Card";
 import { cn } from "@cn/ui/cn";
 import { RouteLink } from "../../components/RouteLink";
 import { SidebarLayout, sidebarEntry } from "../../components/SidebarLayout";
@@ -188,8 +189,8 @@ async function fetchReport(prefix: string): Promise<Report | null> {
 function SetScoreCard({ score }: { score: SetScore }) {
   const [low, high] = score.aucInterval;
   return (
-    <section className="space-y-3 rounded-card border border-line bg-surface p-4 text-sm text-fg-secondary">
-      <h3 className="font-medium text-fg">{score.title}</h3>
+    <section className={cn(cardVariants(), "space-y-3 p-4 text-sm text-fg-secondary")}>
+      <h3 className="font-semibold text-fg">{score.title}</h3>
       <p>
         {score.judged} of {score.notes} notes judged: {score.helpful} helpful, {score.notHelpful} not helpful.
       </p>

@@ -71,18 +71,18 @@ export function Clicks() {
       ) : (
         <>
           <section className="space-y-2">
-            <h3 className="font-medium text-fg">"Get the extension" buttons</h3>
+            <h3 className="font-semibold text-fg">"Get the extension" buttons</h3>
             <CountTable
               label={{ label: "Button", align: "left", explanation: "Where on the website the button sits." }}
               rows={counts.getExtension.map((row) => ({ ...row, name: BUTTON_NAMES[row.button as GetExtensionButton] ?? row.button }))}
             />
           </section>
           <section className="space-y-2">
-            <h3 className="font-medium text-fg">Store buttons</h3>
+            <h3 className="font-semibold text-fg">Store buttons</h3>
             <CountTable label={{ label: "Store", align: "left", explanation: "The browser whose extension store the button opens." }} rows={counts.stores.map((row) => ({ ...row, name: row.browser }))} />
           </section>
           <section className="space-y-2">
-            <h3 className="font-medium text-fg">Links to one note</h3>
+            <h3 className="font-semibold text-fg">Links to one note</h3>
             {counts.notes.length === 0 ? (
               <p className="text-sm text-fg-muted">No note links were opened in this time.</p>
             ) : (
