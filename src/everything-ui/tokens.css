@@ -214,6 +214,21 @@
   --cn-text-display: clamp(2.5rem, 1.6rem + 3.6vw, 4.25rem);
   --cn-leading-display: 1.05;
 
+  /* The reading scale of an article in the reader (minisites): a serif body
+   * set larger and looser than interface text, like a Substack post, with
+   * its own title and heading steps. Section headings (h2) use text-2xl.
+   * Phones get a slightly smaller body, set below. */
+  --cn-prose-title: clamp(2rem, 1.5rem + 2vw, 2.75rem);
+  --cn-prose-leading-title: 1.12;
+  --cn-prose-subtitle: 1.375rem;
+  --cn-prose-leading-subtitle: 1.45;
+  --cn-prose-body: 1.1875rem;
+  --cn-prose-leading-body: 1.8;
+  --cn-prose-h3: 1.25rem;
+  --cn-prose-leading-h3: 1.35;
+  --cn-prose-h4: 1.0625rem;
+  --cn-prose-leading-h4: 1.4;
+
   /* Layout. The width of one column of note cards, and of anything that
    * lines up with them: the feeds, the article reader's text and the
    * single-column lists. About 75 characters of body text per line. */
@@ -225,8 +240,19 @@
      markers and avatars are fully round. */
   --cn-radius-control: 0.5rem;
   --cn-radius-card: 0.5rem;
+  /* Small things inside text or a control: inline code, a checkbox, a
+   * marked word. */
+  --cn-radius-small: 0.25rem;
   --cn-shadow-raised: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
   --cn-shadow-floating: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+}
+
+@media (max-width: 599px) {
+  :root {
+    --cn-prose-subtitle: 1.1875rem;
+    --cn-prose-body: 1.125rem;
+    --cn-prose-leading-body: 1.75;
+  }
 }
 
 /* The larger reading scale of the website. The extension's overlays sit inside

@@ -83,6 +83,7 @@ export const cnPreset = {
       none: "0",
       control: "var(--cn-radius-control)",
       card: "var(--cn-radius-card)",
+      small: "var(--cn-radius-small)",
       full: "9999px",
     },
     boxShadow: {
