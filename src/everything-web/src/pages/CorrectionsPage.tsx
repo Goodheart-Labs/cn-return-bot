@@ -105,7 +105,7 @@ export function CorrectionsPage({ navigate }: { navigate: (route: Route) => void
 
   return (
     <Page width="full">
-      <div className="mx-auto mb-6 max-w-[40rem] space-y-4">
+      <div className="mx-auto mb-6 max-w-feed space-y-4">
         <PageTitle>Corrections</PageTitle>
         <p className="text-sm text-fg-secondary">
           Posts that changed after a note. We find them by reading posts again each day, or an author tells us.

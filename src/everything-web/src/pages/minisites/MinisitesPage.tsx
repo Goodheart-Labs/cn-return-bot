@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { fetchMinisites, type MinisiteSummary } from "@cn/core/minisites";
 import { buttonVariants } from "@cn/ui/Button";
+import { Page } from "@cn/ui/Page";
 import { RouteLink } from "../../components/RouteLink";
 import type { Route } from "../../lib/routing";
 import { useIsAdmin } from "../../lib/useIsAdmin";
@@ -33,7 +34,7 @@ function MinisiteRow({ minisite, navigate }: { minisite: MinisiteSummary; naviga
 export function MinisitesPage({ navigate }: { navigate: (route: Route) => void }) {
   const admin = useIsAdmin();
   const minisites = useQuery({ queryKey: ["minisites"], queryFn: fetchMinisites });
-  return <main className="minisites-page">
+  return <Page className="minisites-page">
     <div className="minisites-head">
       <div>
         <h1>Minisites</h1>
@@ -45,5 +46,5 @@ export function MinisitesPage({ navigate }: { navigate: (route: Route) => void }
       : minisites.isError ? <p className="minisites-empty" role="alert">The minisites couldn't load. <button type="button" className="minisites-retry" onClick={() => void minisites.refetch()}>Try again</button></p>
       : minisites.data.length === 0 ? <p className="minisites-empty">No minisites yet.</p>
       : <ul className="minisite-rows">{minisites.data.map((minisite) => <MinisiteRow key={minisite.id} minisite={minisite} navigate={navigate} />)}</ul>}
-  </main>;
+  </Page>;
 }

@@ -214,6 +214,11 @@
   --cn-text-display: clamp(2.5rem, 1.6rem + 3.6vw, 4.25rem);
   --cn-leading-display: 1.05;
 
+  /* Layout. The width of one column of note cards, and of anything that
+   * lines up with them: the feeds, the article reader's text and the
+   * single-column lists. About 75 characters of body text per line. */
+  --cn-measure-feed: 40rem;
+
   /* Shape. The corner radii follow Substack, which rounds its cards, fields
      and buttons by 8px. Most of our readers meet the notes on Substack, so the
      notes should not look rounder than the page. Only true circles such as

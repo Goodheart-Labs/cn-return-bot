@@ -107,7 +107,7 @@ export function ProjectsPage({ navigate }: { navigate: (route: Route) => void })
   const projects = useProjectsList(order);
 
   return (
-    <Page width="wide">
+    <Page>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <PageTitle>Notes</PageTitle>

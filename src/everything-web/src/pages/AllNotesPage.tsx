@@ -69,7 +69,7 @@ export function AllNotesPage({ navigate }: { navigate: (route: Route) => void })
 
   return (
     <Page width="full">
-      <div className="mx-auto mb-6 max-w-[40rem] space-y-4">
+      <div className="mx-auto mb-6 max-w-feed space-y-4">
         <BackToProjects navigate={navigate} />
         <div className="relative flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <PageTitle>All notes</PageTitle>

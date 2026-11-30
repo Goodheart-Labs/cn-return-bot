@@ -29,7 +29,7 @@ function ProjectRoutePage({ route, navigate }: { route: ProjectRoute & { project
 export function NotesView({ route, navigate }: { route: NotesRoute; navigate: (next: Route) => void }) {
   if (route.view === "leaderboard") {
     return (
-      <Page width="form">
+      <Page width="feed">
         <PageTitle className="mb-2">Rating leaderboard</PageTitle>
         <LeaderboardPage />
       </Page>

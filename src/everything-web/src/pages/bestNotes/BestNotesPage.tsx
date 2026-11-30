@@ -78,7 +78,7 @@ function Leaderboard({ projectSlug, navigate }: { projectSlug: string | null; na
   );
 
   const feed: ReactNode = reordering ? (
-    <LeaderboardReorder projectSlug={projectSlug} onError={setError} className="mx-auto max-w-[40rem]" />
+    <LeaderboardReorder projectSlug={projectSlug} onError={setError} className="mx-auto max-w-feed" />
   ) : (
     <NoteFeed list={list} byline={byline} emptyText="Nothing is on our leaderboard yet. Add notes from the note review page." />
   );
@@ -88,7 +88,7 @@ function Leaderboard({ projectSlug, navigate }: { projectSlug: string | null; na
       storageKey="cn:bestNotesSidebarWidth"
       sidebar={<Sidebar projectSlug={projectSlug} count={summary.data?.count} creators={creators} navigate={navigate} />}
     >
-      <div className="mx-auto mb-6 max-w-[40rem] space-y-3">
+      <div className="mx-auto mb-6 max-w-feed space-y-3">
         <div className="relative flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <h2 className="font-title text-2xl font-bold text-fg">
             Our leaderboard

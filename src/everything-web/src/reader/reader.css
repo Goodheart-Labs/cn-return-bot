@@ -5,7 +5,7 @@
  * drawn into the margin column by absolute positioning (useMarginLayout.ts).
  * The site header is sticky, so anchors scroll to just below it. */
 .reader {
-  --reader-measure: 40rem;
+  --reader-measure: var(--cn-measure-feed);
   --reader-margin: 21rem;
   --reader-gap: 2.5rem;
   --reader-rail: 11rem;

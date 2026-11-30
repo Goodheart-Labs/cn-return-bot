@@ -90,5 +90,7 @@ export const cnPreset = {
       raised: "var(--cn-shadow-raised)",
       floating: "var(--cn-shadow-floating)",
     },
+    // Tailwind's own widths stay; `max-w-feed` adds the column of note cards.
+    extend: { maxWidth: { feed: "var(--cn-measure-feed)" } },
   },
 } satisfies Config;
