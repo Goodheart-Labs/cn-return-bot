@@ -23,7 +23,7 @@ const VIEWS_WRITE_CHUNK = 1000;
 const runs = () => getSupabaseClient().from("pipeline_runs");
 
 /** The account's own keys in pipeline_state, such as `wsdm:writing_limit`. */
-export const stateKey = (name: "admitted_at" | "writing_limit" | "limit_hit_at" | "test_note_allowance" | "test_notes_announced" | "views_threshold") => `${currentXAccount()}:${name}`;
+export const stateKey = (name: "admitted_at" | "writing_limit" | "limit_hit_at" | "test_note_allowance" | "test_notes_announced" | "views_threshold" | "delete_not_helpful" | "deleted_notes") => `${currentXAccount()}:${name}`;
 
 async function count(query: PromiseLike<{ count: number | null; error: { message: string } | null }>, label: string): Promise<number> {
   const { count: rows, error } = await query;
@@ -114,6 +114,15 @@ export async function storeNoteStatuses(written: WrittenNote[]): Promise<number>
     if (error) throw new Error(`Could not store the status of note ${note.id}: ${error.message}`);
   }
   return changed.length;
+}
+
+/** Adds a note the delete rule removed from X to the account's list in
+ *  pipeline_state `<account>:deleted_notes`. Its notes row keeps the status
+ *  it had, so the note still counts in our own reports. */
+export async function recordDeletedNote(logger: Pick<SupabaseLogger, "getPipelineState" | "setPipelineState">, noteId: string, now = new Date()): Promise<void> {
+  const stored = await logger.getPipelineState(stateKey("deleted_notes"));
+  const list = stored ? (JSON.parse(stored) as { id: string; at: string }[]) : [];
+  await logger.setPipelineState(stateKey("deleted_notes"), JSON.stringify([...list, { id: noteId, at: now.toISOString() }]));
 }
 
 export async function markTestNoteSubmitted(runId: string): Promise<void> {
