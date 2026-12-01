@@ -304,7 +304,7 @@
         { "shows": "PolitiFact goes through each claim of the broadcast and rates this one Pants on Fire.", "url": "https://www.politifact.com/article/2023/mar/08/tucker-carlson-airs-jan-6-footage-downplays-violen" }
       ],
       "incentive": "His audience wanted that day retold as harmless, and he alone had the tapes to do it.",
-      "caveat": "Single clips he showed were accurate. No private message shows that he knew better in this case."
+      "caveat": "Single clips he showed were accurate, and no private message shows that he knew better in this case."
     },
     {
       "id": "number-ringer",
@@ -348,7 +348,7 @@
         { "shows": "Alexey Guzey checks the first chapter of Walker's book line by line. This sentence is his first finding.", "url": "https://guzey.com/books/why-we-sleep/" },
         { "shows": "The statistician Markus Loecher checks the numbers of the TED talk.", "url": "https://markusloecher.github.io/TroubleWithTED" }
       ],
-      "incentive": "A scientist with frightening numbers is the ideal guest, and a stronger claim sells more books. No host can check a statistic while it is being said.",
+      "incentive": "A scientist with frightening numbers is the ideal guest, and a stronger claim sells more books. A host cannot check a statistic while it is being said.",
       "caveat": "Sleep does matter, and Walker is a real expert. The example shows overclaiming, not invention."
     },
     {
@@ -637,7 +637,7 @@
         { "shows": "The TOGETHER trial in the New England Journal of Medicine: no meaningful benefit.", "url": "https://pubmed.ncbi.nlm.nih.gov/35353979/" }
       ],
       "incentive": "A famous expert who concedes on camera is the most clippable minute of a three-hour show. The concession travels and the rest does not.",
-      "caveat": "This is a fair dunk on a bad argument. Only the conclusion the audience drew from it is wrong."
+      "caveat": "This is a fair dunk on a bad argument, and only the conclusion the audience drew from it is wrong."
     },
     {
       "id": "dunk-thunberg",

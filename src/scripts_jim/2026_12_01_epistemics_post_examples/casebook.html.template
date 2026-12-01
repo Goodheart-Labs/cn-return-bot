@@ -116,6 +116,7 @@
   .link-label { font-size: 0.9375rem; }
   .url { font-family: var(--font-mono); font-size: 0.8125rem; overflow-wrap: anywhere; }
   .links.note { background: var(--tint); border: 1px solid var(--tint-line); border-radius: 8px; padding: 0.8rem 0.9rem; }
+  .links.note h4 { color: var(--fg); }
   .incentive, .caveat { margin: 0; font-size: 0.9375rem; }
   .caveat { color: var(--fg-secondary); }
   .field { display: block; margin-bottom: 0.15rem; }

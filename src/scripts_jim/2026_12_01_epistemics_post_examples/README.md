@@ -256,7 +256,7 @@ Why it is wrong or incomplete:
 
 Why it is expected: His audience wanted that day retold as harmless, and he alone had the tapes to do it.
 
-Caveat: Single clips he showed were accurate. No private message shows that he knew better in this case.
+Caveat: Single clips he showed were accurate, and no private message shows that he knew better in this case.
 
 Rating: Good. Documented case.
 
@@ -301,7 +301,7 @@ Why it is wrong or incomplete:
 - Alexey Guzey checks the first chapter of Walker's book line by line. This sentence is his first finding. https://guzey.com/books/why-we-sleep/
 - The statistician Markus Loecher checks the numbers of the TED talk. https://markusloecher.github.io/TroubleWithTED
 
-Why it is expected: A scientist with frightening numbers is the ideal guest, and a stronger claim sells more books. No host can check a statistic while it is being said.
+Why it is expected: A scientist with frightening numbers is the ideal guest, and a stronger claim sells more books. A host cannot check a statistic while it is being said.
 
 Caveat: Sleep does matter, and Walker is a real expert. The example shows overclaiming, not invention.
 
@@ -583,7 +583,7 @@ Why it is wrong or incomplete:
 
 Why it is expected: A famous expert who concedes on camera is the most clippable minute of a three-hour show. The concession travels and the rest does not.
 
-Caveat: This is a fair dunk on a bad argument. Only the conclusion the audience drew from it is wrong.
+Caveat: This is a fair dunk on a bad argument, and only the conclusion the audience drew from it is wrong.
 
 Rating: Good. Documented case.
 
