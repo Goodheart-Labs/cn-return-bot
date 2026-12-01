@@ -71,18 +71,30 @@ export async function readWriterState(logger: SupabaseLogger): Promise<WriterSta
   };
 }
 
-export type QueuedNote = { runId: string; tweetId: string; noteText: string; sourceUrl: string };
+/** evalScore is X's evaluate_note score, once it was saved on the run. */
+export type QueuedNote = { runId: string; tweetId: string; noteText: string; sourceUrl: string; evalScore: number | null };
 
 /** The account's notes that Claude wrote and that wait to be submitted, oldest first. */
 export async function queuedNotes(): Promise<QueuedNote[]> {
   const { data, error } = await runs()
-    .select("id, tweet_id, note_text, source_url")
+    .select("id, tweet_id, note_text, source_url, evalScore:logs->eval->score")
     .eq("x_account", currentXAccount())
     .eq("outcome", "candidate")
     .eq("outcome_reason", QUEUED_REASON)
     .order("created_at", { ascending: true });
   if (error) throw new Error(`Could not read the queued notes: ${error.message}`);
-  return data.map((row) => ({ runId: row.id, tweetId: row.tweet_id, noteText: row.note_text ?? "", sourceUrl: row.source_url ?? "" }));
+  return data.map((row) => ({ runId: row.id, tweetId: row.tweet_id, noteText: row.note_text ?? "", sourceUrl: row.source_url ?? "", evalScore: typeof row.evalScore === "number" ? row.evalScore : null }));
+}
+
+/** Saves X's evaluate_note score in the run's log as `eval.score`, where the
+ *  first account's runs keep theirs. Only cn-x-watch writes a queued run, so
+ *  reading the log and writing it back loses nothing. */
+export async function saveEvalScore(runId: string, score: number): Promise<void> {
+  const { data, error } = await runs().select("logs").eq("id", runId).single();
+  if (error) throw new Error(`Could not read the log of run ${runId}: ${error.message}`);
+  const logs = (data.logs ?? {}) as Record<string, unknown>;
+  const { error: writeError } = await runs().update({ logs: { ...logs, eval: { score } } }).eq("id", runId);
+  if (writeError) throw new Error(`Could not save the score of run ${runId}: ${writeError.message}`);
 }
 
 /** Stores the status X gives each of the account's public notes, such as
