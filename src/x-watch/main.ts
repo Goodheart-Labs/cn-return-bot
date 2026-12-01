@@ -24,6 +24,10 @@
  *
  * Once an hour it also stores the status X gives each of the account's public
  * notes, because the feedback job reads only the first account's notes.
+ * With pipeline_state `<account>:delete_not_helpful` set to "on" it then
+ * deletes every note X rates Not Helpful (deleteRule.ts). The rule is off
+ * until the WSDM Cup organizers have said it is allowed; while off it only
+ * logs which notes it would delete.
  *
  * Until X admits the account it works in test mode: it writes as many test
  * notes as Jim allowed (room.ts), which X scores but never shows, and checks
@@ -45,6 +49,7 @@
 
 import "dotenv/config";
 import { walkEligiblePages } from "../api/fetchEligiblePosts";
+import { deleteNote } from "../api/deleteNote";
 import { fetchNotesWritten } from "../api/fetchNotesWritten";
 import { SupabaseLogger } from "../api/supabaseClient";
 import { currentXAccount } from "../api/xAccount";
@@ -57,9 +62,10 @@ import { type FeedReading, formatViewsToCome, readingsOf, scoreReadings, type Vi
 import { fetchClaimCheckHealth } from "../service/client";
 import { describeSummary, isAdmitted, summariseTestNotes } from "./admission";
 import {
-  countOpenNotes, type FeedWalk, handledTweetIds, queuedNotes, readNoteRate, readScoreHistory, readWriterState, saveFeedWalk, stateKey, storedReadings,
+  countOpenNotes, type FeedWalk, handledTweetIds, queuedNotes, readNoteRate, readScoreHistory, readWriterState, recordDeletedNote, saveFeedWalk, stateKey, storedReadings,
   storeNoteStatuses,
 } from "./db";
+import { applyDeleteRule } from "./deleteRule";
 import { MIN_NOTE_RATE, pickPosts, type ScoredPost } from "./pick";
 import { postsPerDay, type ScoreHistory, viewsThreshold } from "../pipeline/utils/viewsThreshold";
 import { dailyLimit, inLimitCooldown, limitAfterSuccess, roomForChecks, TEST_NOTES_FOR_ADMISSION, type WriterState } from "./room";
@@ -253,7 +259,15 @@ async function tick(watch: Watch): Promise<void> {
   if (Date.now() - watch.lastHourlyAt >= HOURLY_MS) {
     watch.lastHourlyAt = Date.now();
     if (before.kind === "testing") await checkAdmission();
-    else console.log(`[x-watch] stored ${await storeNoteStatuses(await fetchNotesWritten())} changed note status(es)`);
+    else {
+      const written = await fetchNotesWritten();
+      console.log(`[x-watch] stored ${await storeNoteStatuses(written)} changed note status(es)`);
+      await applyDeleteRule(written, {
+        enabled: (await logger.getPipelineState(stateKey("delete_not_helpful"))) === "on",
+        deleteNote,
+        markDeleted: (noteId) => recordDeletedNote(logger, noteId),
+      });
+    }
   }
   if (before.kind === "testing" && Date.now() - watch.lastScoreCheckAt >= SCORE_CHECK_MS) {
     watch.lastScoreCheckAt = Date.now();
