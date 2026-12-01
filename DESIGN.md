@@ -180,7 +180,7 @@ Most readers meet a Common Note inside a Substack post, a LessWrong essay or a Y
 
 The system is calm, plain and dense enough to read in passing. Surfaces are flat, separated by thin grey lines rather than shadows. Only things that float above the page, such as popovers, menus, modals and the note card over a video, cast a shadow. Text is near-black on white or very light grey, and every grey has been checked for contrast against the surfaces it sits on. Every colour is a token in `src/everything-ui/tokens.css`. Dark mode swaps the token values and nothing else, so components never need a dark variant.
 
-Two type scales run side by side. The extension's cards inside other sites use a compact scale. The website and the extension's own tab pages read one step larger. Long articles in the minisite reader switch to a serif reading scale like Substack's post body. The note itself follows X's Community Notes layout: no box around it, a status line with a coloured dot, the text, its sources, and one softly filled panel that asks "Is this note helpful?". Common Notes must still never look affiliated with X.
+Two type scales run side by side. The extension's cards inside other sites use a compact scale. The website and the extension's own tab pages read one step larger. Long articles in the minisite reader switch to a serif reading scale like Substack's post body. The note itself follows X's Community Notes layout: no box around it, the text, its sources, a quiet status line with a coloured dot, and one softly filled panel that asks "Is this note helpful?". Common Notes must still never look affiliated with X.
 
 **Key Characteristics:**
 - System typeface for interface text; Apple's display face at bold weight for titles; Spectral for long reading passages.
@@ -302,7 +302,7 @@ The signature control. Yes, Somewhat and No sit in one row, each 24px tall with 
 - **Neutral palette (a reader's choice in the extension):** all three in blue, selected fills Common Blue with white text.
 
 ### Note
-- **Layout:** no box. A status line (a coloured dot and "Currently rated helpful", "Needs more ratings" or "Currently rated not helpful" in semibold Graphite), the note text, its sources as quotes on a rail, and below them the rating panel.
+- **Layout:** no box. The note text, its sources as quotes on a rail, then a quiet line with the status on the left (a coloured dot and "Currently rated helpful", "Needs more ratings from readers" or "Currently rated not helpful") and the byline on the right, and below them the rating panel. The status sits under the text because above it readers took "Needs more ratings" for the note's heading.
 - **Rating panel:** Recess Grey fill, 8px corners, 12px 16px padding, "Is this note helpful?" on the left and the rating pills on the right.
 - **Note box:** where a note needs a container, it takes the Margin Tint with its blue border.
 
@@ -327,6 +327,21 @@ The site header is a Paper White bar, 56px tall from 640px up, with a Hairline u
 
 ### Article reader (minisites)
 A serif reading column of 40rem, with notes, key points and forecasts as entries in a 21rem margin column on the right from 900px up, and a contents rail on the left on wide screens. A selection toolbar in the inverse colours (Ink fill, light text) offers the reader's actions on selected words.
+
+### The extension on other sites
+The extension draws into pages it does not own. It uses the same tokens and components as the website, with three differences.
+- **Shadow roots:** every card, popover and overlay mounts through `createOverlayUi` into a shadow root, a separate DOM subtree whose styles the host page cannot touch. The tokens reach it through the `.cn-theme-root` class. The build turns every `rem` into pixels at 16px per rem, because a host page such as YouTube sets its own root font size. These surfaces use the compact scale.
+- **The host page's theme:** notes follow the light or dark theme of the page they sit on (`pageTheme.ts`), not the system setting, so a dark Substack gets dark notes. The extension's own pages (popup, settings, welcome) follow the system setting, like the website.
+- **Drawn without tokens:** listing badges, scrubber pins and the passage tint live in the host page's own DOM, outside any shadow root. `markerPalette.ts` copies their colours from the tokens by hand, so a change to those tokens must change that file too.
+
+The surfaces:
+- **Margin marker:** a 20px circle in Paper White with a Strong Hairline edge and the Raised shadow, 24px into the whitespace right of the article column. It holds the note-stack glyph in the status colour of its best note: green for helpful, blue for needs more ratings, red for not helpful. It grows 10% under the pointer, and an open marker gets the 2px Focus Blue ring.
+- **Margin card:** a Floating card, 380px wide, that opens in the margin at its marker's place. It starts with a top bar: the counter ("2 of 3 on this page") on the left and the close button on the right. Then comes the note.
+- **Classic badge and popover:** where the margin has less than 300px, the marker sits at the end of the passage instead, and the card opens as a popover over the text, up to 560px wide.
+- **Passage tint:** a see-through blue behind the noted words (blue-500 at 16% in light, blue-400 at 25% in dark), and a stronger tint on the claim the reader points at or opened.
+- **Video card:** a Floating card over the video that can be dragged and resized, at most 85% of the window's width and 70% of its height. Pins on the scrub bar, in the status colours, mark each claim.
+- **Listing badge:** a 26px pill in the marker colours with the note count or a check mark, in a corner of a post's picture. Under the pointer it opens a small Floating card with one sentence.
+- **Request progress:** a 32px Paper White circle with the Raised shadow and a spinner, which unfolds into a small card with the check's progress.
 
 ## Do's and Don'ts
 
