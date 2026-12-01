@@ -129,7 +129,7 @@ def html_kind(kind: dict) -> str:
 
 
 def build_html() -> str:
-    template = (FOLDER / "casebook.template.html").read_text()
+    template = (FOLDER / "casebook.html.template").read_text()
     chips = "".join(
         f'<button type="button" class="chip" data-filter="{escape(kind["id"])}">{escape(kind["short"])} <span class="count">{len(examples_of(kind["id"]))}</span></button>'
         for kind in KINDS
