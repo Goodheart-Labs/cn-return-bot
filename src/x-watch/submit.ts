@@ -25,22 +25,34 @@ const NOTE_FILING = { classification: "misinformed_or_potentially_misleading", m
 
 type ScoreSteps = { getScore: typeof getEvaluationScore; save: typeof saveEvalScore };
 
-/** Asks X's evaluate_note for the note's score and saves it on the run, once.
- *  Record-only: the note is submitted whatever the score is, and when X or the
- *  database fails, without one. */
-export async function recordEvalScore(note: QueuedNote, steps: ScoreSteps = { getScore: getEvaluationScore, save: saveEvalScore }): Promise<void> {
-  if (note.evalScore !== null) return;
+/** The note's evaluate_note score: the saved one, or else X is asked and the
+ *  answer saved on the run. null when X or the database fails. */
+async function evalScore(note: QueuedNote, steps: ScoreSteps): Promise<number | null> {
+  if (note.evalScore !== null) return note.evalScore;
   try {
     const { score } = await steps.getScore(note.tweetId, note.noteText);
-    if (score !== undefined) await steps.save(note.runId, score);
+    if (score === undefined) return null;
+    await steps.save(note.runId, score);
+    return score;
   } catch (err) {
     console.warn(`[x-watch] could not record the score of the note on ${note.tweetId}: ${err instanceof Error ? err.message : err}`);
+    return null;
   }
 }
 
+/** The queued notes in the order they are submitted: the best evaluate_note
+ *  score first (Nathan, 2026-12-01). The account writes more notes than X
+ *  lets it submit (room.ts), so the ones at the end expire in the queue. A
+ *  note without a score goes after every scored one, and equal notes keep
+ *  their order, oldest first. There is no pass mark: a lone note is submitted
+ *  whatever its score. */
+export async function bestScoredFirst(notes: QueuedNote[], steps: ScoreSteps = { getScore: getEvaluationScore, save: saveEvalScore }): Promise<QueuedNote[]> {
+  const scored: QueuedNote[] = [];
+  for (const note of notes) scored.push({ ...note, evalScore: await evalScore(note, steps) });
+  return scored.sort((a, b) => (b.evalScore ?? -Infinity) - (a.evalScore ?? -Infinity));
+}
+
 export async function submitQueuedNote(note: QueuedNote, testMode: boolean, logger: SupabaseLogger): Promise<SubmitOutcome> {
-  // X scores a test note itself (testNotes.ts).
-  if (!testMode) await recordEvalScore(note);
   let noteId: string | undefined;
   try {
     const response = await submitNote(note.tweetId, { ...NOTE_FILING, text: note.noteText }, testMode);

@@ -52,6 +52,19 @@ export function countOpenNotes(): Promise<number> {
   );
 }
 
+/** The notes Claude wrote on posts handed over in the last 24 hours that no
+ *  longer wait: submitted, refused by X, or expired in the queue. */
+export function countSettledNotesLast24h(): Promise<number> {
+  return count(
+    runs().select("id", { count: "exact", head: true })
+      .eq("x_account", currentXAccount())
+      .in("outcome", ["submitted", "rejected"])
+      .not("note_text", "is", null)
+      .gte("created_at", new Date(Date.now() - SUBMISSION_WINDOW_HOURS * 3_600_000).toISOString()),
+    "settled notes",
+  );
+}
+
 export async function readWriterState(logger: SupabaseLogger): Promise<WriterState> {
   if (!(await logger.getPipelineState(stateKey("admitted_at")))) {
     const testNotesSubmitted = await count(
