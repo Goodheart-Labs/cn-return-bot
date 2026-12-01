@@ -189,7 +189,7 @@ function ReorderList({ entries, list, highlightId, onMove }: {
         {(source) => {
           const entry = typeof source.id === "string" ? byId.get(source.id) : undefined;
           return entry ? (
-            <div className={cn(ROW, "cursor-grabbing border-link bg-surface shadow-lg")}>
+            <div className={cn(ROW, "cursor-grabbing border-link bg-surface shadow-floating")}>
               <RowContent entry={entry} rank={order.indexOf(entry.row.note_id) + 1} />
             </div>
           ) : null;

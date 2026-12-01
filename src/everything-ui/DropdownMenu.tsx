@@ -91,7 +91,7 @@ function Tick({ checkbox }: { checkbox: boolean }) {
     <span
       className={cn(
         "flex size-4 shrink-0 items-center justify-center",
-        checkbox ? "rounded-[4px] border border-line-strong text-on-primary group-data-[state=checked]:border-primary group-data-[state=checked]:bg-primary" : "text-link",
+        checkbox ? "rounded-small border border-line-strong text-on-primary group-data-[state=checked]:border-primary group-data-[state=checked]:bg-primary" : "text-link",
       )}
       aria-hidden
     >

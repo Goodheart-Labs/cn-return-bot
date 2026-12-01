@@ -157,7 +157,7 @@ function BarTooltip({ bar, parts, shares, total }: { bar: Bar; parts: readonly B
         const value = bar.values[part.key] ?? 0;
         return (
           <div key={part.key} className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-sm" style={{ background: part.color }} />
+            <span className="h-2 w-2 rounded-small" style={{ background: part.color }} />
             <span className="flex-1">{part.label}</span>
             <span className="tabular-nums">
               {value.toLocaleString("en-US")}

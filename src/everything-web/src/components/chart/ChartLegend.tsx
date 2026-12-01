@@ -7,7 +7,7 @@ export function ChartLegend({ items, note }: { items: readonly { label: string; 
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-secondary">
       {items.map((item) => (
         <span key={item.label} className="inline-flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded-sm" style={{ background: item.color }} />
+          <span className="h-3 w-3 rounded-small" style={{ background: item.color }} />
           {item.label}
         </span>
       ))}

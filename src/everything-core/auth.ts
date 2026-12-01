@@ -1,6 +1,13 @@
 import type { AuthChangeEvent, Session, User } from "@supabase/supabase-js";
 import { extensionStorage, readBrowserFlag, setBrowserFlag } from "./extensionStorage";
+import { isContentScript, relayedAuth, type SessionAuth } from "./sessionRelay";
 import { supabase } from "./supabase";
+
+/** Where shared code asks about the session. A content script holds none and
+ *  asks the background (sessionRelay.ts); every other context has the real
+ *  client. X sign-in below uses the real client directly, because it only
+ *  ever runs in the background or on the website. */
+export const sessionAuth: SessionAuth = isContentScript() ? relayedAuth : supabase.auth;
 
 /* Whether a real account has ever signed in on this browser. Once it has,
  * signing out and voting again must not mint a fresh anonymous account: that
@@ -56,15 +63,15 @@ function publishSession(next: Partial<SessionState>, label: string) {
  *  every open page. */
 function watchSession() {
   watchingSession = true;
-  void supabase.auth.getSession().then(({ data, error }) => {
+  void sessionAuth.getSession().then(({ data, error }) => {
     publishSession({ session: data.session, ready: true }, "mount");
     if (error) console.debug(`[common-notes] getSession error: ${error.message}`);
   });
-  supabase.auth.onAuthStateChange((event, session) => publishSession({ session, event }, `event ${event}`));
+  sessionAuth.onAuthStateChange((event, session) => publishSession({ session, event }, `event ${event}`));
   extensionStorage()?.onChanged.addListener((changes, area) => {
     const authKeyChanged = Object.keys(changes).some((k) => k.startsWith("sb-") && k.endsWith("-auth-token"));
     if (area !== "local" || !authKeyChanged) return;
-    void supabase.auth.getSession().then(({ data }) => publishSession({ session: data.session }, "storage change"));
+    void sessionAuth.getSession().then(({ data }) => publishSession({ session: data.session }, "storage change"));
   });
 }
 
@@ -82,7 +89,7 @@ export const currentSessionState = (): SessionState => sessionState;
  *  way refreshes an expired token on demand, which the extension relies on
  *  because its service worker keeps no timers. */
 export async function signedInUser(): Promise<User | null> {
-  const { data } = await supabase.auth.getSession();
+  const { data } = await sessionAuth.getSession();
   return data.session?.user ?? null;
 }
 
@@ -101,7 +108,7 @@ export async function ensureUser(): Promise<User | null> {
     console.info("[common-notes] not minting an anonymous account: this browser has signed in before");
     return null;
   }
-  const { data: anon, error } = await supabase.auth.signInAnonymously();
+  const { data: anon, error } = await sessionAuth.signInAnonymously();
   if (error) {
     console.warn(`[common-notes] anonymous sign-in failed: ${error.message}`);
     return null;
@@ -113,7 +120,7 @@ export async function ensureUser(): Promise<User | null> {
  *  the author's name need. Null means the reader has to sign in first. */
 export async function ensureSession(): Promise<Session | null> {
   if (!(await ensureUser())) return null;
-  const { data } = await supabase.auth.getSession();
+  const { data } = await sessionAuth.getSession();
   return data.session;
 }
 
@@ -140,9 +147,9 @@ export type EmailFlow = "signin" | "upgrade" | "done";
  *  to another account, that upgrade is impossible, and we fall back to the
  *  ordinary sign-in for it. */
 export async function signInWithEmailCode(email: string): Promise<{ error: { message: string } | null; flow: EmailFlow }> {
-  const { data } = await supabase.auth.getSession();
+  const { data } = await sessionAuth.getSession();
   if (data.session?.user.is_anonymous) {
-    const { data: updated, error } = await supabase.auth.updateUser({ email });
+    const { data: updated, error } = await sessionAuth.updateUser({ email });
     // A backend with confirmations off applies the change on the spot: the
     // user object already carries the email and no code is coming.
     if (!error && updated.user?.email === email) return { error: null, flow: "done" };
@@ -153,14 +160,14 @@ export async function signInWithEmailCode(email: string): Promise<{ error: { mes
     // behind.
     console.warn(`[common-notes] email upgrade failed, falling back to sign-in: ${error.message}`);
   }
-  const { error } = await supabase.auth.signInWithOtp({ email });
+  const { error } = await sessionAuth.signInWithOtp({ email });
   return { error, flow: "signin" };
 }
 
 /** Step two of email sign-in. It verifies the code the user typed, under the
  *  type belonging to the flow step one chose. */
 export function verifyEmailCode(email: string, code: string, flow: EmailFlow = "signin") {
-  return supabase.auth.verifyOtp({ email, token: code, type: flow === "upgrade" ? "email_change" : "email" });
+  return sessionAuth.verifyOtp({ email, token: code, type: flow === "upgrade" ? "email_change" : "email" });
 }
 
 /** Starts X sign-in. With an anonymous session held, the X identity is linked
@@ -216,5 +223,5 @@ export async function signInWithTwitterInPopup(
  *  extension, and those found out only at their next token refresh
  *  (GOO-577). The "local" scope ends just the session stored here. */
 export function signOut() {
-  return supabase.auth.signOut({ scope: "local" });
+  return sessionAuth.signOut({ scope: "local" });
 }
