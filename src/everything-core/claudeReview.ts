@@ -61,7 +61,7 @@ export interface ReviewDraft {
   passage: string;
   claim: string;
   /** Null for a note without a Claude draft. */
-  kind: "small_mistake" | "missing_context" | "wrong_or_misleading" | null;
+  kind: "small_mistake" | "missing_context" | "wrong_or_misleading" | "background" | null;
   outcome: "note" | "no_note_needed" | "too_hard" | "withdrawn";
   note: string;
   /** The note writer's reasoning. Null for a note without a Claude draft. */

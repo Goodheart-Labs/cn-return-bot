@@ -170,6 +170,7 @@ export const REVIEW_FIELDS: FieldDef[] = [
       { value: "wrong_or_misleading", label: "Wrong or misleading" },
       { value: "missing_context", label: "Missing context" },
       { value: "small_mistake", label: "Small mistake" },
+      { value: "background", label: "Background" },
     ],
   },
   {
