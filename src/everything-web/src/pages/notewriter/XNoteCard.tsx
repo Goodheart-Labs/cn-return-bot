@@ -94,7 +94,7 @@ function OurRatings({ twinNoteId, tally }: { twinNoteId: string; tally: NoteTall
 export function XNoteCard({ note, tally, showReviewers = false }: { note: XNote; tally: NoteTally | undefined; showReviewers?: boolean }) {
   const written = new Date(note.written).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   return (
-    <Card className="mx-auto w-full max-w-[40rem] p-4">
+    <Card className="w-full p-4">
       {note.post && (
         <div className="mb-4">
           <XPostCard post={note.post} />

@@ -10,7 +10,7 @@ import type { QueueItem } from "./store";
 import type { AskedPassages } from "./take";
 import { tweetHasExamples } from "./tweetArms";
 import type { CreatorToLookUp } from "./xAccounts";
-import { X_NOTE_MAX_CHARS, type XTweet } from "./xTweets";
+import { ACCOUNTS_WITH_SOURCE_DETAILS, X_NOTE_MAX_CHARS, type XTweet } from "./xTweets";
 
 export const REPO = path.resolve(import.meta.dir, "../..");
 /** Built from prod by `claude-notes examples`, and rebuilt by the runner once
@@ -19,6 +19,9 @@ export const EXAMPLES_PATH = process.env.CN_EXAMPLES_PATH ?? path.join(REPO, "do
 /** Built once from the public Community Notes data, by the scripts in
  *  src/scripts_jim/2026_10_27_x_claude_examples/. */
 export const X_EXAMPLES_PATH = path.join(REPO, "docs/x-note-examples.md");
+/** Every Pangram note of July 2026 with its post and ratings, built once by
+ *  src/scripts_jim/2026_11_25_pangram_notes/buildExamples.ts (GOO-880). */
+export const PANGRAM_EXAMPLES_PATH = path.join(REPO, "docs/pangram-note-examples.md");
 
 /** Jim's sentences on what makes a good note, the variant with_thoughts of the
  *  taste tests. Without them the model learns only from the examples. */
@@ -132,19 +135,47 @@ export const tweetInputSection = (input: string) => `The post, as our pipeline s
 
 ${input}`;
 
+/** For an account whose notes name their sources (GOO-851): a Haiku subagent
+ *  checks each source, as X's link check and the raters would. */
+const SOURCE_CHECK = `Before you use a source, check it with a Haiku subagent: the Agent tool with subagent_type "general-purpose" and model "haiku", one per source. Give it the note, the source's address and the rule on images above, and ask it to open the page with WebFetch and answer three things: whether the page loads, because X rejects a note whose links do not; whether the page supports the note; and if it does, a quote copied exactly from the page, and what the quote supports. Use only sources a Haiku subagent confirmed, and put its quote and explanation in note.json.`;
+
 export function tweetPrompt(params: { tweet: XTweet; runDir: string }): string {
   const { tweet, runDir } = params;
   const withExamples = tweetHasExamples(tweet.picks);
+  const withSourceDetails = ACCOUNTS_WITH_SOURCE_DETAILS.includes(tweet.xAccount);
+  const sourcesField = withSourceDetails ? `, "sources": [{ "url": "<a link of the note, exactly as in the note>", "quote": "<copied exactly from the page>", "explanation": "<what it supports>" }]` : "";
   return `${tweetTask({ modelName: "Claude", examplesAt: withExamples ? EXAMPLES_PLACE : null, picks: tweet.picks })}
 
 ${NO_IMAGES_TWEET} Your run folder is ${runDir}; write every file there.
 
-If the post needs a note, write ${runDir}/note.json as { "runId": "${tweet.runId}", "note": "<the note, with the links to its sources>", "reasoning": "<a few sentences on why the post needs it>" } and run \`bun run claude-notes x-note ${runDir}/note.json\` from ${REPO}. A note has at most ${X_NOTE_MAX_CHARS} characters, where each link counts as one, and needs at least one link. If the post needs no note, run \`bun run claude-notes x-no-note ${tweet.runId} "<why>"\` from the same folder. Stop once one of the two has succeeded.
-
-If you use subagents, ${subagentRule("submit the note", withExamples)}
+If the post needs a note, write ${runDir}/note.json as { "runId": "${tweet.runId}", "note": "<the note, with the links to its sources>", "reasoning": "<a few sentences on why the post needs it>"${sourcesField} } and run \`bun run claude-notes x-note ${runDir}/note.json\` from ${REPO}. A note has at most ${X_NOTE_MAX_CHARS} characters, where each link counts as one, and needs at least one link.${withSourceDetails ? " Every link in the note must be one of the sources." : ""} If the post needs no note, run \`bun run claude-notes x-no-note ${tweet.runId} "<why>"\` from the same folder. Stop once one of the two has succeeded.
+${withSourceDetails ? `\n${SOURCE_CHECK}\n` : ""}
+If you use subagents${withSourceDetails ? " for anything else" : ""}, ${subagentRule("submit the note", withExamples)}
 
 ${tweetInputSection(tweet.input)}`;
 }
+
+/** The Pangram judge (GOO-880): whether a post that Pangram called AI-written
+ *  should get a note that says so. The judge has no tools and answers in the
+ *  shape of PANGRAM_VERDICT_SCHEMA. The question is Jim's wording. */
+export function pangramPrompt(tweet: XTweet): string {
+  return `Hi Claude, Pangram, an AI-text detector, says the post below was written by AI. We could add a Community Note to it on X that says "According to Pangram this post is AI generated", with a link to Pangram's report on the post. In your system prompt are all the notes like this that we wrote in July 2026, each with its post and how raters rated it. Most were rated not helpful.
+
+Do you think this post should definitely get a Community Note saying that it is AI generated? There are many cases where viewers don't care or actively know that something is AI generated. So only give the judgement that this needs a "This is written by AI" Community Note if users don't think this is AI written and would be shocked if they found out that it was.
+
+${tweetInputSection(tweet.input)}`;
+}
+
+/** The Pangram judge's answer. */
+export const PANGRAM_VERDICT_SCHEMA = {
+  type: "object",
+  properties: {
+    reasoning: { type: "string" },
+    should_get_this_is_ai_written_community_note: { type: "boolean" },
+  },
+  required: ["reasoning", "should_get_this_is_ai_written_community_note"],
+  additionalProperties: false,
+};
 
 export function messagePrompt(params: { text: string; from: string; draft: unknown; url: string; dir: string; runDir: string }): string {
   return `A reviewer asked about one of the Claude note writer's notes on commonnotes.net. Answer them.

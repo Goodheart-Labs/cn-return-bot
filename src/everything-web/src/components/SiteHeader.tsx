@@ -1,9 +1,9 @@
-import logoUrl from "@cn/ui/assets/logo.svg";
+import { Brand } from "@cn/ui/Brand";
 import { buttonVariants } from "@cn/ui/Button";
 import { cn } from "@cn/ui/cn";
 import { focusRing } from "@cn/ui/focusRing";
 import { trackGetExtensionClick } from "../lib/extensionStores";
-import { HOME, INSTALL, MINISITES, NOTES, X_NOTEWRITER, type Route } from "../lib/routing";
+import { CORRECTIONS, HOME, INSTALL, MINISITES, NOTES, X_NOTEWRITER, type Route } from "../lib/routing";
 import { useIsAdmin } from "../lib/useIsAdmin";
 import { AdminMenu } from "./AdminMenu";
 import { AuthCorner } from "./AuthCorner";
@@ -14,7 +14,7 @@ const navLink = cn(
   focusRing,
 );
 
-/** The bar at the top of every page. The name and the five pages sit on the
+/** The bar at the top of every page. The name and the six pages sit on the
  *  left, signing in and getting the extension on the right. Getting the
  *  extension leads to the homepage's install section. Admins also get an
  *  Admin menu with the note review, the best notes and the dashboard. */
@@ -26,9 +26,8 @@ export function SiteHeader({ route, navigate, onSignIn }: { route: Route; naviga
           beside the name and Sign in. From sm up the header is one row,
           3.5rem tall, which the project page's side panel relies on. */}
       <div className="mx-auto flex max-w-[96rem] flex-wrap items-center gap-x-2.5 gap-y-1 px-3 py-2 sm:h-14 sm:flex-nowrap sm:gap-6 sm:px-4 sm:py-0 md:px-8">
-        <RouteLink to={HOME} navigate={navigate} className="flex shrink-0 items-center gap-2 font-title text-sm font-bold text-fg sm:text-base">
-          <img src={logoUrl} alt="" width={26} height={26} />
-          Common Notes
+        <RouteLink to={HOME} navigate={navigate} className="shrink-0 text-sm sm:text-base">
+          <Brand />
         </RouteLink>
         <nav aria-label="Main" className="order-last flex w-full flex-wrap items-center gap-x-5 gap-y-1 sm:order-none sm:w-auto">
           <RouteLink to={HOME} navigate={navigate} current={route.view === "home"} className={navLink}>
@@ -42,6 +41,9 @@ export function SiteHeader({ route, navigate, onSignIn }: { route: Route; naviga
           </RouteLink>
           <RouteLink to={{ view: "leaderboard" }} navigate={navigate} current={route.view === "leaderboard"} className={navLink}>
             Leaderboard
+          </RouteLink>
+          <RouteLink to={CORRECTIONS} navigate={navigate} current={route.view === "corrections"} className={navLink}>
+            Corrections
           </RouteLink>
           <RouteLink to={X_NOTEWRITER} navigate={navigate} current={route.view === "xNotewriter"} className={navLink}>
             X notewriter

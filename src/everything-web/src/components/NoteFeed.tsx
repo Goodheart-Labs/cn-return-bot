@@ -55,7 +55,7 @@ function cardsOf<TEntry extends { noteId: string }>(pages: CardPage<TEntry>[]): 
  *  how many notes the whole band holds, when that is known. */
 function SectionDivider({ label, total }: { label: string; total: number | null }) {
   return (
-    <div className="flex items-center gap-3 py-2 max-w-[40rem] mx-auto w-full" role="separator">
+    <div className="flex items-center gap-3 py-2 max-w-feed mx-auto w-full" role="separator">
       <span className="flex-1 border-t-2 border-dotted border-line-strong" />
       <span className="text-xs text-fg-muted">
         {label}
@@ -125,9 +125,9 @@ export function NoteFeed<TEntry extends { noteId: string }>({
   const improvements = useMemo(() => improvementsByOriginal(cards.map((card) => card.note)), [cards]);
   const entries = useMemo(() => entriesByClaim(pages?.flatMap((page) => [...page.nnn.values()]) ?? []), [pages]);
 
-  if (list.failed) return <LoadFailed what="These notes" onRetry={list.retry} className="mx-auto max-w-[40rem]" />;
-  if (!pages) return <p className="mx-auto max-w-[40rem] text-sm text-fg-muted">Loading…</p>;
-  if (cards.length === 0) return <p className="mx-auto max-w-[40rem] py-12 text-center text-sm text-fg-muted">{emptyText}</p>;
+  if (list.failed) return <LoadFailed what="These notes" onRetry={list.retry} className="mx-auto max-w-feed" />;
+  if (!pages) return <p className="mx-auto max-w-feed text-sm text-fg-muted">Loading…</p>;
+  if (cards.length === 0) return <p className="mx-auto max-w-feed py-12 text-center text-sm text-fg-muted">{emptyText}</p>;
 
   let index = 0;
   return (
@@ -148,7 +148,7 @@ export function NoteFeed<TEntry extends { noteId: string }>({
           ))}
         </Fragment>
       ))}
-      <PagedListEnd list={list} className="mx-auto max-w-[40rem]" />
+      <PagedListEnd list={list} className="mx-auto max-w-feed" />
     </div>
   );
 }

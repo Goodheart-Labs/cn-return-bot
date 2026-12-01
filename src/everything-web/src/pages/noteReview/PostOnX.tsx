@@ -5,7 +5,7 @@ import { COMMONNOTES_ORIGIN } from "@cn/core/pageUrls";
 import { requestXPost, setXMark } from "@cn/core/xMarks";
 import { Button } from "@cn/ui/Button";
 import { queryKeys } from "@cn/features/query/queryKeys";
-import { Textarea } from "@cn/ui/Field";
+import { fieldClass, Textarea } from "@cn/ui/Field";
 import { routeHref } from "../../lib/routing";
 import { NoteImagePage } from "./NoteImagePage";
 import { refreshDrafts, type ReviewView } from "./reviewQueries";
@@ -61,7 +61,7 @@ export function PostOnX({ draft, view, onClose }: { draft: ReviewDraft; view: Re
   };
   return (
     <form onSubmit={submit} className="space-y-3 border-t border-line pt-4 text-sm">
-      <h3 className="font-medium text-fg">Post on X</h3>
+      <h3 className="font-semibold text-fg">Post on X</h3>
       {!TWEET_SERVER ? (
         <div className="rounded-control border border-line">
           <NoteImagePage noteId={noteId} preview />
@@ -84,7 +84,7 @@ export function PostOnX({ draft, view, onClose }: { draft: ReviewDraft; view: Re
             <label htmlFor={`timing-${draft.id}`}>Publish</label>
             <select
               id={`timing-${draft.id}`}
-              className="rounded-control border border-line-input bg-surface px-2 py-1.5 text-sm text-fg"
+              className={fieldClass}
               value={timing}
               onChange={(e) => setTiming(e.currentTarget.value as TweetTiming)}
             >

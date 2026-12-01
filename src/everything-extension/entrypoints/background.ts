@@ -3,20 +3,22 @@ import { browser } from "#imports";
 import { fetchCoveredPageUrls, fetchCoveredPageUrlsSince, fetchItemForUrl, fetchNotedPageCounts } from "@cn/core/items";
 import { isWholePageChecked } from "@cn/core/wholePageChecked";
 import { fetchPrioritizedCreatorUrls } from "@cn/core/creators";
-import { fetchReaderCanonical } from "@cn/core/pageUrls";
 import { submitNoteRequest } from "@cn/core/noteRequests";
-import { canonicalizePageUrl, substackReaderPostId } from "@cn/core/pageUrls";
+import { canonicalizePageUrl } from "@cn/core/pageUrls";
 import { signInWithTwitterInPopup } from "@cn/core/auth";
+import { answerRelayMessage } from "@cn/core/sessionRelayHost";
 import { track } from "@cn/core/analytics";
 import { initBackgroundAnalytics, trackDailyActivity } from "../utils/analytics";
-import { authorFeedForTab, authorFeedStatusForTab, TAB_CREATOR_MESSAGE_TYPE } from "../utils/authorFeed";
+import { authorFeedForTab, TAB_CREATOR_MESSAGE_TYPE } from "../utils/authorFeed";
 import { CHECKED_PAGE_URLS_KEY, COVERED_PAGE_URLS_KEY, getCoveredPageUrls, NOTED_PAGE_STATUS_COUNTS_KEY } from "../utils/coveredPages";
 import { mergeCoveredUrls, parseSyncState, planSync } from "../utils/notedSitesSync";
 import { PRIORITIZED_CREATOR_URLS_KEY } from "../utils/prioritizedCreators";
-import { GENERIC_SCRIPT_PREFIX, hostnamePattern, registerGenericScripts, genericScriptId } from "../utils/genericScript";
+import { GENERIC_SCRIPT_PREFIX, SUBSTACK_DOMAIN_MESSAGE_TYPE, hostnamePattern, registerGenericScripts, genericScriptId } from "../utils/genericScript";
 import { saveLiveRequest } from "../utils/liveRequests";
 import { capturePageFromTab } from "../utils/pageCapture";
 import { VISIT_MESSAGE_TYPE, writeVisit, type VisitMessage } from "../utils/linkVisits";
+import { READER_CANONICAL_MESSAGE_TYPE, readerCanonical } from "../utils/readerCanonical";
+import { fetchSubstackPostCreator, SUBSTACK_CREATOR_MESSAGE_TYPE } from "../utils/substackPostCreator";
 import { addRequestedPage, getSettingsOnboardingDone, getWelcomeSeen, markWelcomeSeen } from "../utils/settings";
 import { STATIC_SITE_HOSTNAME } from "../utils/staticSites";
 
@@ -29,7 +31,11 @@ const WRITE_VIDEO_MENU_ID = "cn-write-video-note";
 const YOUTUBE_WATCH_PATTERNS = ["https://www.youtube.com/watch*"];
 const BADGE_FEEDBACK_MS = 3000;
 const INJECT_RETRY_DELAY_MS = 150;
-const INJECT_RETRY_ATTEMPTS = 10;
+// An injected script answers a write only once its notes view or its
+// write-anywhere shell is up. That takes the page's item lookup, which may
+// spend several seconds retrying a failed read.
+const INJECT_WAIT_MS = 15_000;
+const INJECT_RETRY_ATTEMPTS = INJECT_WAIT_MS / INJECT_RETRY_DELAY_MS;
 const SYNC_ALARM = "cn-sync-noted-sites";
 const SYNC_PERIOD_MINUTES = 5;
 const SYNC_STATE_KEY = "cn:notedSitesSyncState";
@@ -70,6 +76,14 @@ async function injectIntoOpenTabs(hostnames: string[]) {
       ? browser.scripting.executeScript({ target: { tabId: tab.id }, files: ["/content-scripts/generic.js"] }).catch(() => {})
       : undefined));
   }
+}
+
+/** Runs the generic content script in a tab on a custom-domain Substack that
+ *  the detector found. A host with a covered page already has the script
+ *  registered, and it runs there by itself. */
+async function injectIntoSubstackDomain(tabId: number, pageUrl: string) {
+  if ((await registeredGenericHostnames()).includes(new URL(pageUrl).hostname)) return;
+  await browser.scripting.executeScript({ target: { tabId }, files: ["/content-scripts/generic.js"] }).catch(() => {});
 }
 
 /** Registers the generic content script on every covered host that lacks it,
@@ -186,15 +200,19 @@ function flashBadge(tabId: number | undefined, text: string) {
   setTimeout(() => action?.setBadgeText({ text: "", tabId }).catch(() => {}), BADGE_FEEDBACK_MS);
 }
 
-/** Delivers a message to the tab's content script. On a page where no script
- *  runs yet, the click's activeTab grant lets us inject the generic one on
- *  demand; the script needs a moment to mount before its listener answers,
- *  which is why we retry. Returns false when nothing could be reached, which
- *  only happens on restricted pages such as chrome:// and the Web Store. */
+/** Delivers a message to the tab's content script and returns whether a part
+ *  of it took the message. Every listener for these messages answers true when
+ *  it acts. A script can run on the page and still have no part that takes
+ *  the message, for example a YouTube page without a video when the reader
+ *  asks to write a note. Then the answer is empty and we return false.
+ *  On a page where no script runs yet, the click's activeTab grant lets us
+ *  inject the generic one on demand. The script needs a moment to mount before
+ *  the right listener answers, which is why we send again until one does. We
+ *  also return false when nothing could be reached, which happens on
+ *  restricted pages such as chrome:// and the Web Store. */
 async function sendToTabWithInjection(tabId: number, message: unknown): Promise<boolean> {
   try {
-    await browser.tabs.sendMessage(tabId, message);
-    return true;
+    return (await browser.tabs.sendMessage(tabId, message)) === true;
   } catch {
     try {
       await browser.scripting.executeScript({ target: { tabId }, files: ["/content-scripts/generic.js"] });
@@ -203,12 +221,10 @@ async function sendToTabWithInjection(tabId: number, message: unknown): Promise<
     }
     for (let attempt = 0; attempt < INJECT_RETRY_ATTEMPTS; attempt++) {
       await new Promise((resolve) => setTimeout(resolve, INJECT_RETRY_DELAY_MS));
-      try {
-        await browser.tabs.sendMessage(tabId, message);
-        return true;
-      } catch {
-        // The listener is not up yet, so we try again.
-      }
+      // A rejection means no listener is up yet, and an empty answer means
+      // none of the listeners that are up took the message. Either way we
+      // send again.
+      if ((await browser.tabs.sendMessage(tabId, message).catch(() => null)) === true) return true;
     }
     return false;
   }
@@ -227,19 +243,16 @@ async function showRequestInfo(tab: { id?: number }, headline: string) {
  *  passage. The menu click grants activeTab, so the page's canonical link and
  *  body text can be read even on a site the user never enabled; the pipeline
  *  fact-checks the page from that text. A restricted page falls back to the
- *  tab's url and title alone. A whole page that is already checked, or whose
- *  author we already follow, submits nothing and gets an explanatory card
- *  instead. */
+ *  tab's url and title alone. A whole page that is already checked submits
+ *  nothing and gets an explanatory card instead. */
 async function requestNoteOnSelection(tab: { id?: number; url?: string; title?: string }, selection: string, steer: string | null = null) {
   const captured = tab.id != null ? await capturePageFromTab(tab.id) : null;
   const href = captured?.href ?? tab.url;
   if (!href) return;
   // A Substack reader page hides the publication's own post URL behind a
   // fetch, the same way the notes flow resolves it.
-  const readerCanonical = substackReaderPostId(href) ? await fetchReaderCanonical(href) : null;
-  const pageUrl = readerCanonical
-    ? canonicalizePageUrl(readerCanonical, null)
-    : canonicalizePageUrl(href, captured?.canonical ?? null);
+  const postUrl = await readerCanonical(href);
+  const pageUrl = postUrl ? canonicalizePageUrl(postUrl, null) : canonicalizePageUrl(href, captured?.canonical ?? null);
   // A request on selected words is always sent: a whole-page check can find no
   // claim in a passage, or rate it true and skip it, so the passage is checked
   // on its own.
@@ -261,19 +274,14 @@ async function requestNoteOnSelection(tab: { id?: number; url?: string; title?: 
       console.warn("[common-notes] item lookup failed, submitting the request anyway:", err);
     }
   }
-  const authorFeed = await authorFeedStatusForTab(tab);
-  if (!passage && authorFeed.kind === "prioritized") {
-    const what = authorFeed.feed.kind === "youtuber" ? "video from this youtuber" : "post from this author";
-    await showRequestInfo(tab, `We are already checking every new ${what} this week.`);
-    return;
-  }
+  const creator = await authorFeedForTab(tab);
   try {
     const token = await submitNoteRequest({
       pageUrl,
       pageTitle: captured?.title ?? tab.title ?? "",
       selection: passage,
       pageText: captured?.text,
-      creatorFeedUrl: authorFeed.kind === "pressable" ? authorFeed.target.feedUrl : null,
+      creatorFeedUrl: creator?.feedUrl ?? null,
       steer,
     });
     // This is only a local reminder. The request itself is already saved.
@@ -420,6 +428,14 @@ export default defineBackground(() => {
   });
 
   browser.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
+    // A content script holds no session, so its database requests and its
+    // sign-in calls are made here (everything-core/sessionRelay.ts).
+    // A failure answers in both shapes the two kinds of caller read.
+    const relayed = sender.id === browser.runtime.id ? answerRelayMessage(message) : null;
+    if (relayed) {
+      relayed.then(sendResponse, (error: Error) => sendResponse({ networkError: error.message, data: { session: null, user: null }, error: { name: "AuthRelayError", message: error.message } }));
+      return true; // Keep the message channel open for the async reply.
+    }
     // This reloads the unpacked extension from disk when a content script asks
     // for it. See utils/devReload.ts. Store builds compile it out.
     if (import.meta.env.VITE_CN_DEV_RELOAD && (message as { type?: string })?.type === "cn-dev-reload") {
@@ -434,14 +450,26 @@ export default defineBackground(() => {
       ).then(sendResponse);
       return true; // Keep the message channel open for the async reply.
     }
-    if ((message as { type?: string })?.type === "cn-reader-canonical") {
+    if ((message as { type?: string })?.type === READER_CANONICAL_MESSAGE_TYPE) {
       // Resolves a Substack reader URL to the publication's own post URL. The
       // notes mount and the coverage badges both use this. The fetch has to run
-      // here in the background, where our *.substack.com host permission
-      // applies; a content script's fetch is bound by CORS and may neither
-      // follow the cross-origin redirect nor read the response.
-      fetchReaderCanonical((message as { href: string }).href).then(sendResponse);
+      // here in the background, where our host permission applies; a content
+      // script's fetch is bound by CORS and may neither follow the
+      // cross-origin redirect nor read the response.
+      readerCanonical((message as { href: string }).href).then(sendResponse);
       return true; // Keep the message channel open for the async reply.
+    }
+    if ((message as { type?: string })?.type === SUBSTACK_CREATOR_MESSAGE_TYPE) {
+      // A content script asks for the publication of a Substack post that is
+      // not on its own page, for example a custom-domain post opened in
+      // Substack's reader app. For the same reason as above, the fetch runs
+      // here.
+      fetchSubstackPostCreator((message as { postUrl: string }).postUrl).then(sendResponse);
+      return true; // Keep the message channel open for the async reply.
+    }
+    if ((message as { type?: string })?.type === SUBSTACK_DOMAIN_MESSAGE_TYPE && sender.tab?.id != null && sender.url) {
+      void injectIntoSubstackDomain(sender.tab.id, sender.url);
+      return undefined; // The detector does not wait.
     }
     if ((message as { type?: string })?.type === TAB_CREATOR_MESSAGE_TYPE && sender.tab) {
       // The write-anywhere overlay asks which creator its page belongs to, so

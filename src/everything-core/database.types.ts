@@ -219,6 +219,7 @@ export type Database = {
           image_urls: Json
           item_id: string
           judgement: string
+          quote_updated_at: string | null
           start_seconds: number | null
           status: string
           status_reason: string | null
@@ -236,6 +237,7 @@ export type Database = {
           image_urls?: Json
           item_id: string
           judgement: string
+          quote_updated_at?: string | null
           start_seconds?: number | null
           status?: string
           status_reason?: string | null
@@ -253,6 +255,7 @@ export type Database = {
           image_urls?: Json
           item_id?: string
           judgement?: string
+          quote_updated_at?: string | null
           start_seconds?: number | null
           status?: string
           status_reason?: string | null
@@ -670,6 +673,7 @@ export type Database = {
           charity: string
           created_at: string
           id: string
+          priced_vote: number | null
           vote_id: string
         }
         Insert: {
@@ -679,6 +683,7 @@ export type Database = {
           charity: string
           created_at?: string
           id?: string
+          priced_vote?: number | null
           vote_id: string
         }
         Update: {
@@ -688,6 +693,7 @@ export type Database = {
           charity?: string
           created_at?: string
           id?: string
+          priced_vote?: number | null
           vote_id?: string
         }
         Relationships: [
@@ -770,6 +776,7 @@ export type Database = {
           list_date: string | null
           list_open: boolean
           list_rank: number
+          list_readers: number
           list_requested: boolean
           list_team_count: number
           priority: number
@@ -804,6 +811,7 @@ export type Database = {
           list_date?: string | null
           list_open?: boolean
           list_rank?: number
+          list_readers?: number
           list_requested?: boolean
           list_team_count?: number
           priority?: number
@@ -838,6 +846,7 @@ export type Database = {
           list_date?: string | null
           list_open?: boolean
           list_rank?: number
+          list_readers?: number
           list_requested?: boolean
           list_team_count?: number
           priority?: number
@@ -1040,6 +1049,32 @@ export type Database = {
             columns: ["item_id"]
             isOneToOne: true
             referencedRelation: "everything_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      everything_note_corrections: {
+        Row: {
+          corrected_at: string
+          evidence_url: string
+          note_id: string
+        }
+        Insert: {
+          corrected_at?: string
+          evidence_url: string
+          note_id: string
+        }
+        Update: {
+          corrected_at?: string
+          evidence_url?: string
+          note_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "everything_note_corrections_note_id_fkey"
+            columns: ["note_id"]
+            isOneToOne: true
+            referencedRelation: "everything_notes"
             referencedColumns: ["id"]
           },
         ]
@@ -2146,6 +2181,7 @@ export type Database = {
           retweets: number | null
           tier: string
           tweet_id: number
+          views_to_come: number | null
           xl_rank: number
         }
         Insert: {
@@ -2158,6 +2194,7 @@ export type Database = {
           retweets?: number | null
           tier: string
           tweet_id: number
+          views_to_come?: number | null
           xl_rank: number
         }
         Update: {
@@ -2170,6 +2207,7 @@ export type Database = {
           retweets?: number | null
           tier?: string
           tweet_id?: number
+          views_to_come?: number | null
           xl_rank?: number
         }
         Relationships: []
@@ -2536,6 +2574,7 @@ export type Database = {
           submitted_at: string | null
           tweet_id: string
           view_count: number | null
+          x_account: string
         }
         Insert: {
           cn_status?: string | null
@@ -2556,6 +2595,7 @@ export type Database = {
           submitted_at?: string | null
           tweet_id: string
           view_count?: number | null
+          x_account?: string
         }
         Update: {
           cn_status?: string | null
@@ -2576,6 +2616,7 @@ export type Database = {
           submitted_at?: string | null
           tweet_id?: string
           view_count?: number | null
+          x_account?: string
         }
         Relationships: []
       }
@@ -2714,6 +2755,7 @@ export type Database = {
           source_url: string | null
           tweet_id: string
           warnings: string[] | null
+          x_account: string
         }
         Insert: {
           ab_test_picks?: Json | null
@@ -2736,6 +2778,7 @@ export type Database = {
           source_url?: string | null
           tweet_id: string
           warnings?: string[] | null
+          x_account?: string
         }
         Update: {
           ab_test_picks?: Json | null
@@ -2758,6 +2801,7 @@ export type Database = {
           source_url?: string | null
           tweet_id?: string
           warnings?: string[] | null
+          x_account?: string
         }
         Relationships: [
           {
@@ -3378,6 +3422,36 @@ export type Database = {
         }
         Relationships: []
       }
+      x_watch_feed_views: {
+        Row: {
+          feed_rank: number
+          impressions: number | null
+          observed_at: string
+          tweet_id: number
+          views_to_come: number | null
+          walked_at: string
+          x_account: string
+        }
+        Insert: {
+          feed_rank: number
+          impressions?: number | null
+          observed_at: string
+          tweet_id: number
+          views_to_come?: number | null
+          walked_at: string
+          x_account: string
+        }
+        Update: {
+          feed_rank?: number
+          impressions?: number | null
+          observed_at?: string
+          tweet_id?: number
+          views_to_come?: number | null
+          walked_at?: string
+          x_account?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       everything_creator_visits: {
@@ -3598,6 +3672,18 @@ export type Database = {
       everything_context_paragraph: {
         Args: { p_passage: string; p_text: string }
         Returns: string
+      }
+      everything_corrections_page: {
+        Args: {
+          p_after_at?: string
+          p_after_note_id?: string
+          p_limit?: number
+        }
+        Returns: {
+          corrected_at: string
+          evidence_url: string
+          note_id: string
+        }[]
       }
       everything_cost_since: { Args: { since: string }; Returns: number }
       everything_create_minisite: {
@@ -3891,6 +3977,7 @@ export type Database = {
           list_date: string | null
           list_open: boolean
           list_rank: number
+          list_readers: number
           list_requested: boolean
           list_team_count: number
           priority: number
@@ -4160,7 +4247,24 @@ export type Database = {
           vote_score: number
         }[]
       }
+      everything_quote_check_candidates: {
+        Args: never
+        Returns: {
+          claim_id: string
+          context_quote: string
+          item_id: string
+          url: string
+        }[]
+      }
       everything_reader_cost_since: { Args: { since: string }; Returns: number }
+      everything_reader_weight: { Args: never; Returns: number }
+      everything_recent_page_readers: {
+        Args: never
+        Returns: {
+          page_url: string
+          readers: number
+        }[]
+      }
       everything_recent_posts: {
         Args: {
           last_posts: number
@@ -4660,6 +4764,10 @@ export type Database = {
         }
       }
       x_sync_ab_tests: { Args: { p_tests: Json }; Returns: undefined }
+      x_watch_best_scores: {
+        Args: { p_account: string; p_since: string }
+        Returns: { best_scores: number[]; history_from: string | null }[]
+      }
     }
     Enums: {
       [_ in never]: never

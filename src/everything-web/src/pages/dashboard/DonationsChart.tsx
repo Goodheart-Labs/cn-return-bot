@@ -24,10 +24,10 @@ const TEAM_VOTE_CHOICES: readonly { id: TeamVotes; label: string }[] = [
 
 const TOTAL_COLOR = "var(--cn-fg)";
 const CHARITY_COLORS: Record<CharityId, string> = {
-  give_directly: "var(--cn-primary)",
-  givewell: "var(--cn-pending-solid)",
-  ace: "var(--cn-positive-solid)",
-  ea_ltff: "var(--cn-caution-solid)",
+  give_directly: "var(--cn-category-1)",
+  givewell: "var(--cn-category-2)",
+  ace: "var(--cn-category-3)",
+  ea_ltff: "var(--cn-category-4)",
 };
 
 const DAY_MS = 24 * 3600_000;

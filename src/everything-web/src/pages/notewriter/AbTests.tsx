@@ -149,8 +149,8 @@ function IntervalBar({ interval, domain, kind, width }: { interval: Interval; do
   return (
     <svg width={width} height={ROW_HEIGHT} className="block">
       {kind === "diff" && <line x1={x(0)} x2={x(0)} y1={0} y2={ROW_HEIGHT} stroke={AXIS_COLOR} />}
-      <rect x={x(interval.lo)} y={6} width={Math.max(2, x(interval.hi) - x(interval.lo))} height={ROW_HEIGHT - 12} rx={3} fill="var(--cn-positive-selected)" stroke="var(--cn-positive-solid)" />
-      <line x1={x(interval.point)} x2={x(interval.point)} y1={3} y2={ROW_HEIGHT - 3} stroke="var(--cn-positive-solid)" strokeWidth={2} />
+      <rect x={x(interval.lo)} y={6} width={Math.max(2, x(interval.hi) - x(interval.lo))} height={ROW_HEIGHT - 12} rx={3} fill="var(--cn-tint)" stroke="var(--cn-category-1)" />
+      <line x1={x(interval.point)} x2={x(interval.point)} y1={3} y2={ROW_HEIGHT - 3} stroke="var(--cn-category-1)" strokeWidth={2} />
     </svg>
   );
 }
