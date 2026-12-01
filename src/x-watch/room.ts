@@ -26,9 +26,12 @@
  * then, so that the next free slot has several notes to choose from.
  */
 
-/** Nathan, 2026-12-01: read about three times the posts and submit the
- *  best-scored notes. 1 is the old rule, where every note is submitted. */
-export const DRAFTS_PER_SLOT = 3;
+/** How many notes the account writes for each note X lets it submit. Nathan,
+ *  2026-12-01, allowed about 110 posts a day. Claude writes a note on about 8
+ *  of 100 posts, so 2 notes a slot at a limit of 5 take about 125 posts a day,
+ *  and 3 would take about 190. 1 is the old rule, where every note is
+ *  submitted. */
+export const DRAFTS_PER_SLOT = 2;
 
 export const TEST_NOTES_FOR_ADMISSION = 50;
 export const NEW_WRITER_DAILY_LIMIT = 10;

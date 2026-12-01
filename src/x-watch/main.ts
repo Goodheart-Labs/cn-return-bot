@@ -19,7 +19,7 @@
  * the examples, Jim's taste sentences and the research nudge. Its runner
  * finds the post's pipeline_runs row, and the note Claude saves there
  * is submitted when X has a slot for it. Once admitted the account writes
- * about three notes for each slot and submits the ones X's evaluate_note
+ * several notes for each slot (DRAFTS_PER_SLOT) and submits the ones X's evaluate_note
  * scores best (room.ts, submit.ts). The account's share of the notewriter plan
  * is its own (src/claude-notes/xShare.ts). While it is used up, new posts
  * wait.
