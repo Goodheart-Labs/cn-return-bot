@@ -96,6 +96,19 @@ export function cnPostPicks(itemId: string): Record<string, string> {
   };
 }
 
+/** The prompt's limit on background notes ("at most two"), enforced where a draft is saved. */
+export const MAX_BACKGROUND_NOTES_PER_POST = 2;
+
+/** Why a background note on this post is not posted, or null when it may be.
+ *  The prompt asks for the same, but a note goes up at once, so the arm and
+ *  the limit are checked in code: a post in the arm off gets none, and a post
+ *  checked again gets no third. */
+export function backgroundNoteRefusal(itemId: string, alreadyOnPost: number): string | null {
+  if (cnPostPicks(itemId)[CLAUDE_CN_BACKGROUND_TEST.name] !== "on") return "this post is not in the background notes test";
+  if (alreadyOnPost >= MAX_BACKGROUND_NOTES_PER_POST) return `this post already has ${alreadyOnPost} background notes`;
+  return null;
+}
+
 /**
  * Run all A/B tests in order, starting from a fresh DEFAULT_CONFIG. Returns the
  * resolved config. Also returns a picks dictionary that maps each test name to

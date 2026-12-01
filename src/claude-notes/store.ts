@@ -18,6 +18,7 @@ import { passagesOverlap } from "../everything/passageRequests";
 import type { SubtitleCue } from "../pipeline/media/youtubeCaptions";
 import type { NoteTallyFields } from "../everything-core/noteBelief";
 import { noteStatus } from "../everything-core/noteScore";
+import { backgroundNoteRefusal } from "../pipeline/ab-testing/abTests";
 import { CLAUDE_CODE_BOT } from "../pipeline/orchestration/claudeTweets";
 import { CLAUDE_NOTEWRITER } from "../notewriters/ids";
 import { shuffled, type JudgedNote, type JudgeExample, type Judgement } from "./judge";
@@ -172,6 +173,18 @@ async function sameDraft(draft: NewDraft): Promise<DraftRow | null> {
   return data;
 }
 
+/** How many background notes of Claude's the post has. */
+async function backgroundNotesOnPost(itemId: string): Promise<number> {
+  const { count, error } = await db()
+    .from("everything_claude_drafts")
+    .select("id", { count: "exact", head: true })
+    .eq("item_id", itemId)
+    .eq("kind", "background")
+    .eq("outcome", "note");
+  if (error) throw new Error(JSON.stringify(error));
+  return count ?? 0;
+}
+
 /** Saves what a note-finding agent found on one passage. A note is posted as
  *  an AI note at once. A draft saved before is not saved again. */
 export async function addDraft(draft: NewDraft): Promise<DraftRow> {
@@ -187,6 +200,11 @@ export async function addDraft(draft: NewDraft): Promise<DraftRow> {
       outcome: "no_note_needed",
       reasoning: `Not posted, because ${covering.author_name ?? "a person"} already wrote a note on this passage: "${covering.note}" ${draft.reasoning}`,
     };
+  }
+  const refusal = draft.outcome === "note" && draft.kind === "background" ? backgroundNoteRefusal(draft.itemId, await backgroundNotesOnPost(draft.itemId)) : null;
+  if (refusal) {
+    console.warn(`This background note was saved but not posted, because ${refusal}.`);
+    draft = { ...draft, outcome: "no_note_needed", reasoning: `Not posted, because ${refusal}. ${draft.reasoning}` };
   }
   const row = unwrap(
     await db()
