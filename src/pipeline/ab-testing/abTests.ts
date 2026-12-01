@@ -17,11 +17,14 @@
  */
 
 import { AsyncLocalStorage } from "node:async_hooks";
+import { createHash } from "node:crypto";
 import type { BotConfig } from "./botConfig";
 import { DEFAULT_CONFIG } from "./botConfig";
 import {
   AB_TESTS,
   BOT_TEST,
+  CLAUDE_CN_BACKGROUND_TEST,
+  CLAUDE_CN_TASTE_TEST,
   PANGRAM_NOTE_TEST,
   type ABTest,
   type ABVariant,
@@ -80,6 +83,17 @@ export function pickVariantName(
   return forced !== undefined
     ? findVariantByName(test, forced).name
     : sampleVariantByWeight(test.variants, rng).name;
+}
+
+/** The picks of a Common Notes post for the Claude note writer. The background
+ *  test is drawn from the post's id, so every check of a post, on any machine,
+ *  lands in the same arm. */
+export function cnPostPicks(itemId: string): Record<string, string> {
+  const draw = createHash("sha256").update(`${CLAUDE_CN_BACKGROUND_TEST.name}:${itemId}`).digest().readUInt32BE(0) / 2 ** 32;
+  return {
+    [CLAUDE_CN_TASTE_TEST.name]: pickVariantName(CLAUDE_CN_TASTE_TEST),
+    [CLAUDE_CN_BACKGROUND_TEST.name]: pickVariantName(CLAUDE_CN_BACKGROUND_TEST, undefined, () => draw),
+  };
 }
 
 /**

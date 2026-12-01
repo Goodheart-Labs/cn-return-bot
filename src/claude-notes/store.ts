@@ -37,7 +37,7 @@ export interface NewDraft {
   itemId: string;
   passage: string;
   claim: string;
-  kind: "small_mistake" | "missing_context" | "wrong_or_misleading";
+  kind: "small_mistake" | "missing_context" | "wrong_or_misleading" | "background";
   outcome: "note" | "no_note_needed" | "too_hard";
   note: string;
   reasoning: string;
