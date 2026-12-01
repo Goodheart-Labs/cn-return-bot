@@ -1,3 +1,4 @@
+import { signedInUser } from "./auth";
 import { supabase } from "./supabase";
 
 /** The database caps everything_note_requests.page_text at this length
@@ -33,7 +34,7 @@ export async function submitNoteRequest(params: {
   creatorFeedUrl?: string | null;
   steer?: string | null;
 }): Promise<string> {
-  const { data } = await supabase.auth.getSession();
+  const user = await signedInUser();
   const token = crypto.randomUUID();
   const { error } = await supabase.from("everything_note_requests").insert({
     page_url: params.pageUrl,
@@ -42,7 +43,7 @@ export async function submitNoteRequest(params: {
     page_text: params.pageText?.slice(0, MAX_PAGE_TEXT_LENGTH) || null,
     feed_url: params.creatorFeedUrl ?? null,
     steer: params.steer?.trim().slice(0, MAX_REQUEST_STEER_LENGTH) || null,
-    user_id: data.session?.user.id ?? null,
+    user_id: user?.id ?? null,
     client_token: token,
   });
   if (error) throw new Error(error.message);

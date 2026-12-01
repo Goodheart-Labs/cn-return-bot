@@ -6,6 +6,7 @@ import { fetchPrioritizedCreatorUrls } from "@cn/core/creators";
 import { submitNoteRequest } from "@cn/core/noteRequests";
 import { canonicalizePageUrl } from "@cn/core/pageUrls";
 import { signInWithTwitterInPopup } from "@cn/core/auth";
+import { answerRelayMessage } from "@cn/core/sessionRelayHost";
 import { track } from "@cn/core/analytics";
 import { initBackgroundAnalytics, trackDailyActivity } from "../utils/analytics";
 import { authorFeedForTab, TAB_CREATOR_MESSAGE_TYPE } from "../utils/authorFeed";
@@ -427,6 +428,14 @@ export default defineBackground(() => {
   });
 
   browser.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
+    // A content script holds no session, so its database requests and its
+    // sign-in calls are made here (everything-core/sessionRelay.ts).
+    // A failure answers in both shapes the two kinds of caller read.
+    const relayed = sender.id === browser.runtime.id ? answerRelayMessage(message) : null;
+    if (relayed) {
+      relayed.then(sendResponse, (error: Error) => sendResponse({ networkError: error.message, data: { session: null, user: null }, error: { name: "AuthRelayError", message: error.message } }));
+      return true; // Keep the message channel open for the async reply.
+    }
     // This reloads the unpacked extension from disk when a content script asks
     // for it. See utils/devReload.ts. Store builds compile it out.
     if (import.meta.env.VITE_CN_DEV_RELOAD && (message as { type?: string })?.type === "cn-dev-reload") {
