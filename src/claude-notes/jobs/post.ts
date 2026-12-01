@@ -8,8 +8,7 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from "fs";
 import * as path from "path";
 import type { Json } from "../../everything-core/database.types";
-import { pickVariantName } from "../../pipeline/ab-testing/abTests";
-import { CLAUDE_CN_TASTE_TEST } from "../../pipeline/ab-testing/abTestsData";
+import { cnPostPicks } from "../../pipeline/ab-testing/abTests";
 import { CLAUDE_CODE_BOT } from "../../pipeline/orchestration/claudeTweets";
 import { EXAMPLES_PATH, postPrompt } from "../prompts";
 import { claudeQueue } from "../queue";
@@ -35,7 +34,7 @@ const postRunFile = (runDir: string) => path.join(runDir, "run.json");
 const reportFile = (runDir: string) => path.join(runDir, "report.json");
 
 async function startPostRunFor(item: QueueItem, runDir: string): Promise<PostRun> {
-  const picks = { bot: CLAUDE_CODE_BOT, [CLAUDE_CN_TASTE_TEST.name]: pickVariantName(CLAUDE_CN_TASTE_TEST) };
+  const picks = { bot: CLAUDE_CODE_BOT, ...cnPostPicks(item.id) };
   const postRun = { runId: await startPostRun(item.id, picks), picks };
   writeFileSync(postRunFile(runDir), JSON.stringify(postRun));
   return postRun;

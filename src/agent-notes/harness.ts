@@ -100,7 +100,7 @@ const draftSource = z.object({
 const draftParameters = z.object({
   passage: z.string().describe("Copied verbatim from the post, the shortest span that carries the claim"),
   claim: z.string().describe("The passage's claim in neutral self-contained words"),
-  kind: z.enum(["small_mistake", "missing_context", "wrong_or_misleading"]),
+  kind: z.enum(["small_mistake", "missing_context", "wrong_or_misleading", "background"]),
   outcome: z.enum(["note", "no_note_needed", "too_hard"]),
   note: z.string().describe("The note text, without links, or empty"),
   reasoning: z.string().describe("2 to 4 sentences: what you found and why the note says what it says"),
