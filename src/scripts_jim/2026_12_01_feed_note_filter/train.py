@@ -1,10 +1,14 @@
 """Train and compare note filters on the feed dataset (GOO-835, GOO-902).
 
-Every filter gives each post a score. The threshold is chosen on the
-validation posts so that 90% (or 95%) of their helpful-note posts pass, and is
-then applied unchanged to the test posts. A filter is good when the test posts
-it passes hold that share of the helpful-note posts while being as few as
-possible.
+Every filter gives each post a score, and a threshold on the score decides
+which posts pass to the note writers. Each threshold keeps some share of the
+helpful-note posts and filters out some share of the other posts. We report
+both on the validation posts, at the thresholds that keep 90% and 95% of the
+helpful-note posts. The test posts stay unused until the design is settled.
+
+The trees learn on the training posts only. Their settings are fixed, and the
+number of trees is chosen by early stopping on a random 15% of the training
+posts, so nothing is tuned on the validation posts.
 
 The filters compared:
 - one number alone: velocity (views per hour of age), or the live formula's
@@ -16,8 +20,8 @@ The filters compared:
 - the same without the note requests, whose reading is not always from before
   the decision.
 
-Both evaluated on all posts, and on the posts that clear the X run's floor of
-200,000 predicted views to come, which are the ones the X run picks from today.
+Each is evaluated on all validation posts, and on those that clear the X run's
+floor of 200,000 predicted views to come, which are the ones it picks from today.
 
 Run from the worktree root:
   uv run --with pandas --with pyarrow --with scikit-learn src/scripts_jim/2026_12_01_feed_note_filter/train.py
@@ -35,11 +39,13 @@ COUNTS = ["impressions", "likes", "retweets", "replies", "quotes", "bookmarks"]
 TIER_RANK = {"small": 0, "large": 1, "xl": 2}
 VIEWS_TO_COME_FLOOR = 200_000
 TARGET_RECALLS = (0.90, 0.95)
-LEARNING_RATES = (0.03, 0.1)
-LEAF_SIZES = (40, 120)
+LEARNING_RATE = 0.05
+MIN_POSTS_PER_LEAF = 80
 MAX_ITERATIONS = 2000
 EARLY_STOPPING_ROUNDS = 50
+EARLY_STOPPING_SHARE = 0.15
 BOOTSTRAP_SAMPLES = 2000
+OUTCOMES_OTHER_THAN_HELPFUL = ("noted, none helpful", "no notes")
 
 
 def raw_features(df: pd.DataFrame) -> pd.DataFrame:
@@ -93,50 +99,6 @@ def engineered_features(df: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(features, index=df.index)
 
 
-def fit(features: pd.DataFrame, labels: np.ndarray, val_features: pd.DataFrame, val_labels: np.ndarray) -> HistGradientBoostingClassifier:
-    """Picks the learning rate, leaf size and number of trees on the
-    validation posts, by AUC, and returns the best model."""
-    best, best_auc = None, -1.0
-    for learning_rate in LEARNING_RATES:
-        for leaf_size in LEAF_SIZES:
-            model = HistGradientBoostingClassifier(
-                learning_rate=learning_rate, max_iter=MAX_ITERATIONS, max_leaf_nodes=15, min_samples_leaf=leaf_size,
-                l2_regularization=1.0, early_stopping=True, validation_fraction=0.15, n_iter_no_change=EARLY_STOPPING_ROUNDS,
-                scoring="roc_auc", random_state=0,
-            ).fit(features, labels)
-            auc = roc_auc_score(val_labels, model.predict_proba(val_features)[:, 1])
-            if auc > best_auc:
-                best, best_auc = model, auc
-    return best
-
-
-def threshold_for_recall(scores: np.ndarray, labels: np.ndarray, recall: float) -> float:
-    positive_scores = np.sort(scores[labels])
-    return positive_scores[int(np.floor((1 - recall) * len(positive_scores)))]
-
-
-def evaluate(name: str, val_scores, test_scores, val: pd.DataFrame, test: pd.DataFrame) -> dict:
-    """Two views of one filter. "Best possible" puts the threshold where it
-    keeps exactly the target share of the test's helpful-note posts, which
-    compares filters without the noise of a threshold set on about 110
-    validation positives. The "aim" rows use the validation threshold, as a
-    live filter would."""
-    test_labels = test["helpful"].to_numpy()
-    row = {"filter": name, "test AUC": roc_auc_score(test_labels, test_scores)}
-    for recall in TARGET_RECALLS:
-        threshold = threshold_for_recall(np.asarray(test_scores), test_labels, recall)
-        row[f"best possible pass rate at {int(recall * 100)}% recall"] = (np.asarray(test_scores) >= threshold).mean()
-    for recall in TARGET_RECALLS:
-        threshold = threshold_for_recall(np.asarray(val_scores), val["helpful"].to_numpy(), recall)
-        passed = np.asarray(test_scores) >= threshold
-        pct = int(recall * 100)
-        row[f"recall (aim {pct}%)"] = passed[test["helpful"].to_numpy()].mean()
-        row[f"pass rate (aim {pct}%)"] = passed.mean()
-        for outcome in ("noted, none helpful", "no notes"):
-            row[f"pass {outcome} (aim {pct}%)"] = passed[(test["outcome"] == outcome).to_numpy()].mean()
-    return row
-
-
 FEATURE_SETS = {
     "tree, raw inputs": raw_features,
     "tree, raw inputs + formula and ratios": lambda d: pd.concat([raw_features(d), engineered_features(d)], axis=1),
@@ -144,37 +106,58 @@ FEATURE_SETS = {
 }
 
 
-def score_all(df: pd.DataFrame) -> pd.DataFrame:
-    """Each filter's score for every post. The trees learn on all training
-    posts, whatever their predicted views."""
+def fit(features: pd.DataFrame, labels: np.ndarray) -> HistGradientBoostingClassifier:
+    return HistGradientBoostingClassifier(
+        learning_rate=LEARNING_RATE, max_iter=MAX_ITERATIONS, max_leaf_nodes=15, min_samples_leaf=MIN_POSTS_PER_LEAF,
+        l2_regularization=1.0, early_stopping=True, validation_fraction=EARLY_STOPPING_SHARE,
+        n_iter_no_change=EARLY_STOPPING_ROUNDS, scoring="roc_auc", random_state=0,
+    ).fit(features, labels)
+
+
+def score_validation(df: pd.DataFrame) -> pd.DataFrame:
+    """Each filter's score for every validation post."""
     train, val = df[df["split"] == "train"], df[df["split"] == "val"]
     scores = pd.DataFrame({
-        "velocity alone": df["impressions_1"] / df["age_hours"].clip(lower=0.25),
-        "views-to-come formula alone": df["views_to_come"],
-    }, index=df.index)
+        "velocity alone": val["impressions_1"] / val["age_hours"].clip(lower=0.25),
+        "views-to-come formula alone": val["views_to_come"],
+    }, index=val.index)
     for name, build in FEATURE_SETS.items():
-        model = fit(build(train), train["helpful"].to_numpy(), build(val), val["helpful"].to_numpy())
-        scores[name] = model.predict_proba(build(df))[:, 1]
+        scores[name] = fit(build(train), train["helpful"].to_numpy()).predict_proba(build(val))[:, 1]
     return scores
 
 
-def compare(df: pd.DataFrame, scores: pd.DataFrame, title: str) -> None:
-    val, test = df[df["split"] == "val"], df[df["split"] == "test"]
-    rows = [evaluate(name, scores.loc[val.index, name], scores.loc[test.index, name], val, test) for name in scores.columns]
-    print(f"\n{title}: val {len(val)} posts ({val['helpful'].mean():.1%} helpful), test {len(test)} ({test['helpful'].mean():.1%})")
+def threshold_for_recall(scores: np.ndarray, labels: np.ndarray, recall: float) -> float:
+    positive_scores = np.sort(scores[labels])
+    return positive_scores[int(np.floor((1 - recall) * len(positive_scores)))]
+
+
+def evaluate(name: str, scores: np.ndarray, posts: pd.DataFrame) -> dict:
+    labels = posts["helpful"].to_numpy()
+    row = {"filter": name, "AUC": roc_auc_score(labels, scores)}
+    for recall in TARGET_RECALLS:
+        passed = scores >= threshold_for_recall(scores, labels, recall)
+        pct = int(recall * 100)
+        row[f"other posts filtered out, keeping {pct}%"] = 1 - passed[~labels].mean()
+        for outcome in OUTCOMES_OTHER_THAN_HELPFUL:
+            row[f"  of them {outcome}, keeping {pct}%"] = 1 - passed[(posts["outcome"] == outcome).to_numpy()].mean()
+    return row
+
+
+def compare(posts: pd.DataFrame, scores: pd.DataFrame, title: str) -> None:
+    rows = [evaluate(name, scores.loc[posts.index, name].to_numpy(), posts) for name in scores.columns]
+    print(f"\n{title}: {len(posts)} validation posts, {int(posts['helpful'].sum())} with a helpful note")
     print(pd.DataFrame(rows).set_index("filter").T.round(3).to_string())
 
 
-def bootstrap_auc_gain(df: pd.DataFrame, scores: pd.DataFrame, better: str, worse: str) -> str:
-    """A 90% interval for how much higher `better`'s test AUC is, from
-    resampling the test posts."""
-    test = df[df["split"] == "test"]
-    labels = test["helpful"].to_numpy()
-    a, b = scores.loc[test.index, better].to_numpy(), scores.loc[test.index, worse].to_numpy()
+def bootstrap_auc_gain(posts: pd.DataFrame, scores: pd.DataFrame, better: str, worse: str) -> str:
+    """A 90% interval for how much higher `better`'s AUC is, from resampling
+    the validation posts."""
+    labels = posts["helpful"].to_numpy()
+    a, b = scores.loc[posts.index, better].to_numpy(), scores.loc[posts.index, worse].to_numpy()
     rng = np.random.default_rng(0)
     gains = []
     for _ in range(BOOTSTRAP_SAMPLES):
-        sample = rng.integers(0, len(test), len(test))
+        sample = rng.integers(0, len(posts), len(posts))
         if labels[sample].any():
             gains.append(roc_auc_score(labels[sample], a[sample]) - roc_auc_score(labels[sample], b[sample]))
     low, high = np.quantile(gains, [0.05, 0.95])
@@ -184,33 +167,34 @@ def bootstrap_auc_gain(df: pd.DataFrame, scores: pd.DataFrame, better: str, wors
 def can_trees_learn_the_formula(df: pd.DataFrame) -> None:
     """Jim's question: can the tree model build the views-to-come formula out of
     the raw inputs by itself? Here a tree regressor of the same kind learns the
-    formula's own output from the raw inputs, with a lot of trees and no limit
-    from a noisy label, and we see how close it gets on the test posts."""
-    train, test = df[df["split"] == "train"], df[df["split"] == "test"]
+    formula's own output from the raw inputs, with no noise in the target, and
+    we see how close it gets on the validation posts."""
+    train, val = df[df["split"] == "train"], df[df["split"] == "val"]
     target = lambda d: np.log10(d["views_to_come"] + 1)
-    for name, columns in [("raw inputs", None), ("the two view readings, the gap between them and the age", ["log_impressions_0", "log_impressions_1", "minutes_between_readings", "age_hours"])]:
-        x_train, x_test = raw_features(train), raw_features(test)
+    reading_columns = ["log_impressions_0", "log_impressions_1", "minutes_between_readings", "age_hours"]
+    for name, columns in [("all raw inputs", None), ("only the two view readings, the gap between them and the age", reading_columns)]:
+        x_train, x_val = raw_features(train), raw_features(val)
         if columns:
-            x_train, x_test = x_train[columns], x_test[columns]
-        model = HistGradientBoostingRegressor(max_iter=MAX_ITERATIONS, learning_rate=0.05, early_stopping=True, n_iter_no_change=EARLY_STOPPING_ROUNDS, random_state=0).fit(x_train, target(train))
-        error = np.abs(model.predict(x_test) - target(test))
-        print(f"tree learning log10(views to come) from {name}: R² {r2_score(target(test), model.predict(x_test)):.3f}, "
+            x_train, x_val = x_train[columns], x_val[columns]
+        model = HistGradientBoostingRegressor(max_iter=MAX_ITERATIONS, learning_rate=LEARNING_RATE, early_stopping=True, n_iter_no_change=EARLY_STOPPING_ROUNDS, random_state=0).fit(x_train, target(train))
+        error = np.abs(model.predict(x_val) - target(val))
+        print(f"tree learning log10(views to come) from {name}: R² {r2_score(target(val), model.predict(x_val)):.3f}, "
               f"median error a factor of {10 ** np.median(error):.2f}, 90th percentile a factor of {10 ** np.quantile(error, 0.9):.1f}")
 
 
 def main() -> None:
     df = pd.read_parquet(DATA_DIR / "dataset.parquet")
     print(pd.crosstab(df["split"], df["outcome"]).to_string())
-    scores = score_all(df)
-    scores.to_parquet(DATA_DIR / "scores.parquet")
-    compare(df, scores, "All posts that entered the feed")
-    above_floor = df[df["views_to_come"] >= VIEWS_TO_COME_FLOOR]
+    scores = score_validation(df)
+    scores.to_parquet(DATA_DIR / "scores_val.parquet")
+    val = df[df["split"] == "val"]
+    above_floor = val[val["views_to_come"] >= VIEWS_TO_COME_FLOOR]
+    compare(val, scores, "All posts that entered the feed")
     compare(above_floor, scores, f"Posts above the X run's floor of {VIEWS_TO_COME_FLOOR:,} predicted views to come")
     print()
-    print(bootstrap_auc_gain(df, scores, "tree, raw inputs + formula and ratios", "tree, raw inputs"))
-    print(bootstrap_auc_gain(df, scores, "tree, raw inputs + formula and ratios", "views-to-come formula alone"))
-    print(bootstrap_auc_gain(above_floor, scores, "tree, raw inputs + formula and ratios", "tree, raw inputs"))
-    print(bootstrap_auc_gain(above_floor, scores, "tree, raw inputs + formula and ratios", "views-to-come formula alone"))
+    for posts in (val, above_floor):
+        print(bootstrap_auc_gain(posts, scores, "tree, raw inputs + formula and ratios", "tree, raw inputs"))
+        print(bootstrap_auc_gain(posts, scores, "tree, raw inputs + formula and ratios", "views-to-come formula alone"))
     print()
     can_trees_learn_the_formula(df)
 
