@@ -142,7 +142,7 @@ News outlets post thousands of videos on every subject, so they fill most of the
 
 1. `accounts.json` is the list of accounts with a kind, a leaning and a country for each. Three research agents and Claude collected the candidates from rankings, studies and news reports. Kind and leaning are a judgement per account.
 2. `fetch.py` reads each account's public profile and every video it posted in the last 91 days, with TikTok's view count, and saves one file per account in `~/dev/data/goo-904/accounts/`. It uses yt-dlp, which pages through TikTok's own web listing without a login.
-3. `review.py` lists the handles that turned out to be someone else's small or empty account, and removes them from the list. About half of the candidate handles were such wrong guesses.
+3. `review.py` lists the handles that turned out to be someone else's small or empty account, and removes them from the list. More than a third of the roughly 520 candidate handles were such wrong guesses.
 4. `build.py` counts and ranks, and writes this file and the data file of the page.
 
 ## What it leaves out

@@ -157,7 +157,7 @@ readme = [
     "2. `fetch.py` reads each account's public profile and every video it posted in the last 91 days, with TikTok's view count, and saves one file per account "
     "in `~/dev/data/goo-904/accounts/`. It uses yt-dlp, which pages through TikTok's own web listing without a login.",
     "3. `review.py` lists the handles that turned out to be someone else's small or empty account, and removes them from the list. "
-    "About half of the candidate handles were such wrong guesses.",
+    "More than a third of the roughly 520 candidate handles were such wrong guesses.",
     "4. `build.py` counts and ranks, and writes this file and the data file of the page.",
     "",
     "## What it leaves out",
