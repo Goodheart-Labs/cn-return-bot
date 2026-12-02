@@ -30,8 +30,7 @@ import { readItem } from "../claude-notes/store";
 import { db } from "../serviceDb";
 import { isWholePageChecked } from "../everything-core/wholePageChecked";
 import { openPassageRequests } from "../everything/passageRequests";
-import { pickVariantName } from "../pipeline/ab-testing/abTests";
-import { CLAUDE_CN_TASTE_TEST } from "../pipeline/ab-testing/abTestsData";
+import { cnPostPicks } from "../pipeline/ab-testing/abTests";
 import { SERPER_COST_PER_SEARCH } from "../pipeline/cost-tracking/pricing";
 import { closeBrowser } from "../pipeline/utils/browserManager";
 import { runJob, type HarnessSettings, type ReasoningEffort, type RunRecord } from "./harness";
@@ -89,7 +88,7 @@ async function postJob(itemIdOrUrl: string): Promise<Job> {
   if (!item.full_text) throw new Error(`${item.url} has no stored text. The dry run reads only stored text.`);
   const requests = await openPassageRequests(item.id);
   const fixedPicks = Object.fromEntries(values.pick.map((pick) => pick.split("=")));
-  const picks = { [CLAUDE_CN_TASTE_TEST.name]: pickVariantName(CLAUDE_CN_TASTE_TEST), ...fixedPicks };
+  const picks = { ...cnPostPicks(item.id), ...fixedPicks };
   return { kind: "post", item, asked: { requests, onlyThese: requests.length > 0 && isWholePageChecked(item) }, picks };
 }
 
