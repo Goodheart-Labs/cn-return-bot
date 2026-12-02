@@ -1,8 +1,5 @@
-import { expect, mock, test } from "bun:test";
-
-// Routing loads analytics, which needs the Supabase client.
-void mock.module("./analytics", () => ({ capturePageview: () => {} }));
-const { projectTitle, routeTitle, SITE_TITLE } = await import("./pageTitle");
+import { expect, test } from "bun:test";
+import { projectTitle, routeTitle, SITE_TITLE } from "./pageTitle";
 
 test("each public list has its own title and the homepage keeps the site's", () => {
   expect(routeTitle({ view: "home", section: null })).toBe(SITE_TITLE);

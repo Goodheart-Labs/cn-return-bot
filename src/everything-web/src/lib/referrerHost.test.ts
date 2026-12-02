@@ -9,5 +9,6 @@ test("keeps only the host of the site that sent the visitor", () => {
 test("is null without a referrer, for our own pages and for text that is no address", () => {
   expect(referrerHost("", "commonnotes.net")).toBeNull();
   expect(referrerHost("https://commonnotes.net/notes/zvi", "commonnotes.net")).toBeNull();
+  expect(referrerHost("https://www.commonnotes.net/", "commonnotes.net")).toBeNull();
   expect(referrerHost("not an address", "commonnotes.net")).toBeNull();
 });

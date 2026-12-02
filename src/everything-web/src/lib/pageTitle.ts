@@ -6,6 +6,9 @@ export const SITE_TITLE = "Common Notes: Community Notes 4 Everything";
 
 const titled = (page: string) => `${page} · Common Notes`;
 
+/** The title of the list of creators. */
+export const CREATORS_TITLE = titled("Creators");
+
 /** The title of a creator's page. */
 export const projectTitle = (name: string) => titled(`Notes on ${name}`);
 
@@ -14,7 +17,7 @@ export const projectTitle = (name: string) => titled(`Notes on ${name}`);
  *  own title once the creator's name has loaded. */
 export function routeTitle(route: Route): string | null {
   switch (route.view) {
-    case "notes": return route.project ? null : titled("Creators");
+    case "notes": return route.project ? null : CREATORS_TITLE;
     case "allNotes": return titled("All notes");
     case "leaderboard": return titled("Leaderboard");
     case "corrections": return titled("Corrections");
