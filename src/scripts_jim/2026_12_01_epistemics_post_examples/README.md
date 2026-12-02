@@ -17,7 +17,8 @@ Real cases of wrong or one-sided claims on YouTube, podcasts, X and Substack, co
 - “Sidney Powell is lying” in private, “we do not dismiss it” on air: Tucker Carlson's texts (Saying what the audience pays for)
 - Millions died in the camps because there was “no plan”: Darryl Cooper on Tucker Carlson (Saying what the audience pays for)
 - Human error causes “94% of accidents”: Veritasium, paid for by Waymo (Explainer videos built on a shaky fact)
-- A Pfizer executive “admits” the vaccine was never tested for transmission (The dunk on the other side's worst case)
+- “Price gouging plain and simple”: Elizabeth Warren on Wendy's menu boards (Mocking the weakest advocate of a reasonable position)
+- “Laziness is a virtue”: Fox News interviews a forum's volunteer moderator (Mocking the weakest advocate of a reasonable position)
 - Kurzgesagt deletes one of its most successful videos (Good work that still leaves something out)
 - The poverty line is really $140,000: Michael W. Green (On Substack itself)
 - An invented whistleblower with AI-made proof (Other kinds worth a line)
@@ -537,36 +538,101 @@ Caveat: The fact-check rates its own confidence as moderate, so say “unsupport
 
 Rating: Use with care. Found by our note writers.
 
-## The dunk on the other side's worst case
+## Mocking the weakest advocate of a reasonable position
 
-The most shareable post is a clip of the other side's weakest moment. The dunk itself is often fair. What misleads is the conclusion the audience draws: that their own side is right on the substance, when the evidence says otherwise.
+Every reasonable position has some bad advocates: a clumsy spokesman, a company with money at stake, an activist who goes too far, an alarmist headline. A clip of that person is among the most shareable things there are, and the mockery is often deserved. What misleads is the conclusion the audience draws, that the position is as foolish as the person defending it. Each case here has the same four steps: the reasonable position, its bad advocate, the dunk, and what the audience takes away.
 
-### A Pfizer executive “admits” the vaccine was never tested for transmission
+### “Price gouging plain and simple”: Elizabeth Warren on Wendy's menu boards
 
-*Rob Roos (Dutch member of the European Parliament). X, 11 Oct 2022. More than 170,000 reposts*
+*The chief executive of Wendy's (the bad advocate), Senator Elizabeth Warren (the dunk). X, 28 Feb 2024. 1.7 million views. The post now carries a Community Note*
 
-Roos asked a Pfizer executive whether the vaccine had been tested for stopping transmission before it was sold. She said no. His clip presents the answer as a confession and concludes that “get vaccinated for others” was always a lie. The trials were never designed to test transmission, which had been public since 2020, and later studies found that vaccination did reduce it.
+The new boss of a burger chain uses the phrase “dynamic pricing” on a call with investors. News sites turn it into surge pricing for burgers, and a senator calls it price gouging. The company had meant discounts at quiet times.
 
-> In COVID hearing, #Pfizer director admits: #vaccine was never tested on preventing transmission. “Get vaccinated for others” was always a lie.
+- **The reasonable position:** Prices that move with demand usually help customers: cheaper at quiet times, shorter queues at busy ones. In a panel of leading economists, 37 agreed that surge pricing for taxi rides makes consumers better off, and 2 disagreed.
+- **Its bad advocate:** Kirk Tanner, in his first weeks as chief executive of Wendy's. On a call with investors on 15 February 2024 he said the chain would test “more enhanced features like dynamic pricing and daypart offerings” on new digital menu boards. He did not say what that would mean for customers.
+- **The dunk:** Two weeks later news sites reported that Wendy's would charge more at busy times, as Uber does. Senator Elizabeth Warren posted: “It's price gouging plain and simple, and American families have had enough.”
+- **What the audience takes away:** That prices which change are a trick to charge people more. The evening before her post, Wendy's had said that it had “no plans” to raise prices at busy times and had meant discounts at slow ones. Readers on X later added a Community Note to her post that says so.
+
+> It's price gouging plain and simple, and American families have had enough.
 
 The claim:
-- The post, quoted and linked by Science Feedback: https://science.feedback.org/review/scientific-studies-show-pfizer-biontech-covid-19-vaccine-reduces-transmission-claim-rob-roos-misleading/
+- Warren's post, with the Community Note under it: https://x.com/SenWarren/status/1762848417288475038
 
 Why it is wrong or incomplete:
-- Science Feedback: misleading, with the studies that show reduced transmission. https://science.feedback.org/review/scientific-studies-show-pfizer-biontech-covid-19-vaccine-reduces-transmission-claim-rob-roos-misleading/
-- FactCheck.org: “It's Not News, Nor ‘Scandalous,’ That Pfizer Trial Didn't Test Transmission”. https://www.factcheck.org/2022/10/scicheck-its-not-news-nor-scandalous-that-pfizer-trial-didnt-test-transmission
+- CBS News: what the chief executive said on the call, and the company's statement. https://www.cbsnews.com/news/wendys-surge-pricing-dynamic-pricing-uber
+- Fortune: Wendy's has “no plans” to raise prices when its restaurants are busiest. https://fortune.com/2024/02/28/wendys-surge-pricing-dynamic-company-statement/
+- The Clark Center panel of economists on surge pricing: 37 agree, 4 are uncertain, 2 disagree. https://www.kentclarkcenter.org/surveys/surge-pricing/
 
-Why it is expected: A company representative saying “no” on camera reads as a confession. The context that makes it harmless does not fit in a post.
+Why it is expected: “Surge pricing for burgers” is a ready-made villain story. A politician gains from putting a brand that everyone knows next to the word “gouging”.
 
-Caveat: Officials did oversell what the vaccines did for transmission, so the dunk has a real target. The effect on transmission was real but partial, and it faded with later variants.
+Caveat: This is as much a misreading as a dunk on a bad advocate, because the executive's only fault was investor jargon. The economists were asked about taxi rides, not burgers, and customers' anger at changing prices is a real cost for a restaurant.
+
+Rating: Strong. Documented case.
+
+### “Laziness is a virtue”: Fox News interviews a forum's volunteer moderator
+
+*A volunteer moderator of Reddit's r/antiwork (the bad advocate), Jesse Watters of Fox News (the dunk). Fox News, then YouTube and Reddit, 25 Jan 2022. About 3.6 million viewers that night, and 2.4 million views for one copy on YouTube*
+
+A forum where 1.7 million people complained about bad jobs is represented on national television by one moderator, who had not asked the others. The host laughs, and within a day the forum falls apart.
+
+- **The reasonable position:** Many jobs pay too little and treat people badly, and workers are right to ask for more. By January 2022 this was the mood of r/antiwork, a forum on Reddit that had grown to 1.7 million members.
+- **Its bad advocate:** One of the forum's volunteer moderators, a 30-year-old dog walker, who gave the interview over the objection of other moderators and without asking the members. Asked whether the forum encourages people to be lazy, the moderator said that laziness is a virtue.
+- **The dunk:** The host, Jesse Watters, opened with “Why do you like the idea of being home, not working, but still getting paid by corporate America?” When the moderator said they would like to teach philosophy, he closed with “I would love to take your class”.
+- **What the audience takes away:** That people who complain about work simply do not want to work. The members were furious about the interview. The forum shut its doors for a while the next day, and a new one with the motto “Food, Healthcare, and Homes: for ALL WAGES” gained more than 400,000 members within 24 hours.
+
+> I think laziness is a virtue in a society where people constantly want you to be productive 24/7
+
+The claim:
+- The interview, from 1:07: https://youtu.be/3yUMIFYBMnc?t=67
+
+Why it is wrong or incomplete:
+- Vice: the moderator gave the interview “over the objection of other moderators and without consulting the community”. https://www.vice.com/en/article/ok-wtf-is-going-on-with-the-antiwork-subreddit-and-the-fox-news-ambush
+- Wikipedia on the forum: its size, the audience of the show, and the new forum that members founded the next day. https://en.wikipedia.org/wiki/R/antiwork
+
+Why it is expected: A prime-time opinion show gains more from one unprepared guest than from a labour economist. The clip then travels as “this is what these people are like”.
+
+Caveat: The forum was founded by anarchists who really did want to abolish work, so the moderator was closer to its origins than to most of its 1.7 million members. The moderator received threats afterwards, which is why this text leaves out the name.
+
+Rating: Strong. Documented case.
+
+### “More math tutoring, fewer sleepovers”: the worst argument for skilled immigration
+
+*Vivek Ramaswamy (the bad advocate), Nikki Haley (the dunk). X, 26 Dec 2024. 130 million views on his post, 4.3 million on her answer*
+
+A businessman defends visas for skilled foreign workers by telling Americans that their culture is mediocre. The reply writes itself, and a position that nearly all economists hold ends up looking like contempt for Americans.
+
+- **The reasonable position:** Letting in more highly educated foreign workers makes the average American better off. In a panel of leading economists, 34 of the 36 who answered agreed and none disagreed.
+- **Its bad advocate:** Vivek Ramaswamy, a businessman and former presidential candidate. During a fight on the American right about H-1B visas, which let companies hire skilled foreigners, he wrote that companies hire them because American culture “has venerated mediocrity over excellence”. He blamed 1990s sitcoms and asked for “More math tutoring, fewer sleepovers”.
+- **The dunk:** Nikki Haley, a former governor and presidential candidate, answered two hours later: “There is nothing wrong with American workers or American culture.” She added that the country should be “prioritizing in Americans, not foreign workers”. His post drew 47,000 replies.
+- **What the audience takes away:** That the people who want skilled immigration look down on Americans, so the visas should go. The sitcom theory was a bad argument, and the economics does not rest on it. A study of refused visas found that the companies then hired abroad instead, 0.4 workers for every refusal.
+
+> Our American culture has venerated mediocrity over excellence for way too long [...] More math tutoring, fewer sleepovers.
+
+The claim:
+- Ramaswamy's post: https://x.com/VivekGRamaswamy/status/1872312139945234507
+- Haley's answer: https://x.com/NikkiHaley/status/1872344248915554712
+- Her second post the next day, with 1.6 million views: https://x.com/NikkiHaley/status/1872667361473368504
+
+Why it is wrong or incomplete:
+- The Clark Center panel of economists: 34 agree, 2 are uncertain, none disagrees. https://www.kentclarkcenter.org/surveys/high-skilled-immigrants/
+- Britta Glennon's study of the H-1B visa: for every refused visa, the companies hired 0.4 workers abroad. https://www.nber.org/papers/w27538
+
+Why it is expected: A post that calls its readers' culture mediocre invites the easiest reply there is. The reply is shorter than the argument, and it flatters the reader.
+
+Caveat: Mocking the sitcom theory is fair. The H-1B visa itself is more disputed than skilled immigration in general, for example over outsourcing firms and over how the visas are handed out. Both people here are on the political right.
 
 Rating: Strong. Documented case.
 
 ### The man who called weedkiller safe to drink and would not drink it
 
-*Patrick Moore (advocate for genetically modified crops), interviewed by Canal+. French television, then Salon, HuffPost, Democracy Now and many others, Mar 2015. Over a million views on YouTube, according to the filmmaker*
+*Patrick Moore (the bad advocate), Salon, HuffPost, Democracy Now and many others (the dunk). French television, then news sites and social media, Mar 2015. Over a million views on YouTube, according to the filmmaker*
 
-Moore says a person could drink a quart of the weedkiller glyphosate without harm. Offered a glass, he says “I'm not stupid” and walks out. The clip spread on the left as proof that genetically modified food is dangerous. The US National Academies found no difference in risk to health between genetically engineered and conventional crops.
+A man who campaigns for genetically modified crops says a weedkiller is safe to drink and then refuses to drink it on camera. The clip becomes proof that such crops are dangerous.
+
+- **The reasonable position:** Food from genetically modified crops is as safe to eat as other food. The US National Academies of Sciences reviewed the studies in 2016 and found no difference in risk to health.
+- **Its bad advocate:** Patrick Moore, who campaigns for these crops. In an interview with the French channel Canal+ he says of glyphosate, a weedkiller that is sprayed on many of them: “You can drink a whole quart of it and it won't hurt you.” The reporter offers him a glass. He refuses and says “I'm not stupid”.
+- **The dunk:** The clip went round news sites and social media, often with the claim that Moore was a lobbyist for Monsanto, the maker of the weedkiller. He was not, and TIME had to correct that.
+- **What the audience takes away:** That even the defenders of these crops know they are poison. The clip shows one man's boast. It says nothing about the food, and nobody claims that weedkiller is a drink.
 
 > You can drink a whole quart of it and it won't hurt you.
 
@@ -579,19 +645,25 @@ Why it is wrong or incomplete:
 
 Why it is expected: Hypocrisy in one visual beat needs no knowledge of chemistry, and it confirms what the audience believed already.
 
-Caveat: Moore's claim was foolish, so the dunk on him is fair. He was never a lobbyist for Monsanto, which TIME had to correct. On glyphosate the agreement is weaker than on genetically modified food: the WHO's cancer agency classed it as “probably carcinogenic” in 2015.
+Caveat: Moore's claim was foolish, so mocking him is fair. On glyphosate itself the agreement is weaker than on genetically modified food: the WHO's cancer agency classed it as “probably carcinogenic” in 2015, and the EU's food safety agency found no critical concern in 2023.
 
 Rating: Good. Documented case.
 
 ### “They lied and said I was taking horse dewormer”: Joe Rogan and CNN's doctor
 
-*Joe Rogan, guest Sanjay Gupta (CNN). The Joe Rogan Experience #1718, clipped across X and YouTube, 13 Oct 2021. Not measured*
+*CNN (the bad advocate), Joe Rogan with CNN's Sanjay Gupta (the dunk). The Joe Rogan Experience #1718, clipped across YouTube and X, 13 Oct 2021. 2.0 million views for one clip on YouTube*
 
-Rogan presses CNN's chief medical correspondent about CNN calling his prescribed ivermectin a horse dewormer. Gupta concedes: “They shouldn't have said that.” The clip spread as CNN admitting a lie, and many took it as a win for ivermectin. Rogan was right about the wording. Large trials later found that ivermectin does not help against COVID.
+CNN describes the medicine that Joe Rogan took for COVID as a drug for livestock. Rogan gets CNN's own doctor to admit that this was wrong, and the clip becomes a win for the medicine.
+
+- **The reasonable position:** Ivermectin does not help against COVID. Large trials that compared it with a dummy pill found no meaningful benefit.
+- **Its bad advocate:** CNN. When Rogan had COVID in 2021 and took ivermectin that a doctor had prescribed, CNN called it “a drug used for livestock”. Ivermectin is also a common medicine for people, so this was easy to show as wrong.
+- **The dunk:** On his own show Rogan asks CNN's chief medical correspondent Sanjay Gupta: “Does it bother you that the news network you work for out and out lied?” Gupta answers: “They shouldn't have said that.”
+- **What the audience takes away:** That CNN lied because the medicine works. Rogan was right about the wording. Whether a drug is also made for people says nothing about whether it treats COVID, and the trials say it does not.
 
 > They lied and said I was taking horse dewormer.
 
 The claim:
+- Watch from 2:42: https://youtu.be/DkTXEexNB2E?t=162
 - Transcript of the exchange: https://www.rev.com/transcripts/joe-rogan-cnn-sanjay-gupta-podcast-transcript-ivermectin
 
 Why it is wrong or incomplete:
@@ -599,15 +671,73 @@ Why it is wrong or incomplete:
 
 Why it is expected: A famous expert who concedes on camera is the most clippable minute of a three-hour show. The concession travels and the rest does not.
 
-Caveat: This is a fair dunk on a bad argument, and only the conclusion the audience drew from it is wrong.
+Caveat: The dunk on CNN is fair. Only the conclusion that the audience drew from it is wrong.
 
 Rating: Good. Documented case.
 
+### “Wrong for 55 years”: Paul Ehrlich as the face of the extinction crisis
+
+*Paul Ehrlich (the bad advocate), Alex Epstein and Elon Musk (the dunk). CBS 60 Minutes, then X, 1 and 2 Jan 2023. 8.5 million views on Epstein's post, 7.0 million on Musk's reply*
+
+A television report on disappearing species features the scientist who is best known for a famine prediction that failed. The posts about him get millions of views, and the other scientists in the report are forgotten.
+
+- **The reasonable position:** Animal and plant species are dying out much faster than is normal. The intergovernmental science panel on biodiversity found in 2019 that around 1 million species are threatened with extinction.
+- **Its bad advocate:** Paul Ehrlich, a biologist at Stanford. His 1968 book “The Population Bomb” predicted famines that never came, which the report itself admits: “He was wrong about that.” On the programme he says that “humanity is not sustainable” and that our way of life would need “five more Earths”.
+- **The dunk:** Alex Epstein, an author who argues for fossil fuels, posted: “Why is @60Minutes featuring Paul Ehrlich, the anti-human ecologist who has been 180° wrong for 55 years??!!” Elon Musk replied: “Ehrlich despises humanity. Nothing he says should be given the slightest credibility.”
+- **What the audience takes away:** That warnings about nature come from doom-mongers who are always wrong. Other scientists in the same report made the case with data, among them Tony Barnosky: “I don't think you'll find a scientist that will say we're not in an extinction crisis.”
+
+> Why is @60Minutes featuring Paul Ehrlich, the anti-human ecologist who has been 180° wrong for 55 years??!!
+
+The claim:
+- Epstein's post: https://x.com/AlexEpstein/status/1609738622974193664
+- Musk's reply: https://x.com/elonmusk/status/1609953605582262272
+
+Why it is wrong or incomplete:
+- The 60 Minutes report as text: Ehrlich's words, the admission that he was wrong in 1968, and the other scientists. https://www.cbsnews.com/news/earth-mass-extinction-60-minutes-2023-01-01/
+- The intergovernmental panel on biodiversity, 2019: “around 1 million animal and plant species are now threatened with extinction”. https://www.ipbes.net/news/Media-Release-Global-Assessment
+
+Why it is expected: A man with a famous failed prediction is the easiest target that extinction research could be given. “Wrong for 55 years” fits in a post, and the fossil record does not.
+
+Caveat: The programme chose Ehrlich, not the people who mocked him, and the criticism of his record is fair. Musk's reply is about Ehrlich alone. The step from him to the whole field happens in Epstein's wording and in the audience.
+
+Rating: Good. Documented case.
+
+### A Pfizer executive “admits” the vaccine was never tested for transmission
+
+*A Pfizer executive (the bad advocate), Rob Roos, Dutch member of the European Parliament (the dunk). European Parliament, then X, 10 and 11 Oct 2022. 232,600 likes and 138,500 shares in less than two days*
+
+A Pfizer manager gives a breezy answer at a hearing. A politician posts the clip as a confession, and it becomes proof that asking people to get vaccinated for the sake of others was a lie.
+
+- **The reasonable position:** COVID vaccination also protected other people, because vaccinated people passed the virus on less often. Studies measured this in 2021. The protection was partial and faded with later variants.
+- **Its bad advocate:** Janine Small, a Pfizer executive, at a hearing of the European Parliament. Asked whether the vaccine had been tested for stopping transmission before it went on sale, she said: “No. We had to really move at the speed of science to really understand what is taking place in the market.”
+- **The dunk:** Rob Roos, the Dutch member who had asked the question, posted the clip with the words: “#Pfizer director admits: #vaccine was never tested on preventing transmission. ‘Get vaccinated for others’ was always a lie.”
+- **What the audience takes away:** That the company confessed to a fraud and the vaccine never protected anyone else. The first trials tested whether the vaccine prevents illness, and that was public from the start. Nobody had claimed otherwise, and later studies did find less transmission.
+
+> In COVID hearing, #Pfizer director admits: #vaccine was never tested on preventing transmission. “Get vaccinated for others” was always a lie.
+
+The claim:
+- The post, quoted and linked by Science Feedback: https://science.feedback.org/review/scientific-studies-show-pfizer-biontech-covid-19-vaccine-reduces-transmission-claim-rob-roos-misleading/
+
+Why it is wrong or incomplete:
+- Science Feedback: misleading, with the studies that show reduced transmission. https://science.feedback.org/review/scientific-studies-show-pfizer-biontech-covid-19-vaccine-reduces-transmission-claim-rob-roos-misleading/
+- FactCheck.org: “It's Not News, Nor ‘Scandalous,’ That Pfizer Trial Didn't Test Transmission”. https://www.factcheck.org/2022/10/scicheck-its-not-news-nor-scandalous-that-pfizer-trial-didnt-test-transmission
+
+Why it is expected: A company representative saying “no” on camera reads as a confession. The context that makes it harmless does not fit in a post.
+
+Caveat: Some officials did oversell what the vaccines did for transmission, so the dunk has a real target. The effect on transmission was real but partial.
+
+Rating: Strong. Documented case.
+
 ### Greta Thunberg's “end of the world prediction was for today”
 
-*Donald Trump Jr. and others. Instagram and Facebook, 21 Jun 2023. More than 99,000 likes on one post*
+*An alarmist headline shared by Greta Thunberg (the bad advocate), Donald Trump Jr. and others (the dunk). Instagram and Facebook, 21 Jun 2023. More than 99,000 likes on one post*
 
-In 2018 Thunberg shared an article with an alarmist headline about the next five years. On the fifth anniversary, posts mocked it as a failed prophecy. Her tweet did not say that humanity would end within five years, and the scientist in the article called its headline a distortion. The posts leave the impression that climate warnings as such have failed.
+Greta Thunberg once shared an article with a wildly overstated headline. Five years later the headline is mocked as her failed prophecy, and climate warnings in general with it.
+
+- **The reasonable position:** Climate change is real, and scientists' warnings about it concern risks over decades. The scientist in this story had said that the permanent ice of the Arctic could only be saved by action within five years.
+- **Its bad advocate:** A news site that turned his lecture into the headline “Top Climate Scientist: Humans Will Go Extinct if We Don't Fix Climate Change by 2023”, and Thunberg, then 15, who tweeted a line from that article in June 2018 and later deleted it.
+- **The dunk:** On the fifth anniversary, posts by Donald Trump Jr. and others announced: “Greta Thunberg's beginning of the end of the world prediction was for today, June 21st.”
+- **What the audience takes away:** That climate warnings are prophecies which keep failing. Her tweet did not predict the end of the world for 2023. It said that fossil fuel use had to stop within five years, and it overstated what the scientist had said.
 
 > Greta Thunberg's beginning of the end of the world prediction was for today, June 21st.
 
@@ -619,27 +749,36 @@ Why it is wrong or incomplete:
 
 Why it is expected: A dated prophecy from the other side's best-known face is ready-made for an anniversary post.
 
-Caveat: The article she shared was alarmist, so the mockery has a real target.
+Caveat: The article she shared was alarmist and her tweet repeated it, so the mockery has a real target.
 
 Rating: Good. Documented case.
 
-### The man with 17,700 bottles of hand sanitizer
+### One professional against 20 amateurs: Jubilee's “Surrounded”
 
-*Matt Colvin (online seller), profiled by The New York Times. News sites, then every platform, 14 Mar 2020. Not measured*
+*Jubilee (the producer), with Charlie Kirk, Mehdi Hasan and Ben Shapiro as the professionals. YouTube, 2024 and 2025. 46 million views (Kirk), 19 million (Hasan), 18 million (Shapiro)*
 
-A man who had bought 17,700 bottles of hand sanitizer to resell became the villain of the first week of the pandemic. The story spread as proof that laws against price gouging are needed. In a panel of leading economists, 20 opposed such a law and 3 supported it, because high prices bring in new supply and discourage hoarding.
+A whole show built on this pattern, in both political directions. A producer picks about 20 ordinary people to stand for one side and seats a professional debater from the other side in the middle. The clips that travel are the ones in which an amateur looks foolish.
+
+- **The reasonable position:** Whatever the 20 believe. In one episode they are liberal students, in another voters for Kamala Harris, in a third people on the far right. The show's casting call asks for groups such as “Conspiracy Theorists” and “Conservative Christians”.
+- **Its bad advocate:** The weakest of the 20. In the episode with the progressive journalist Mehdi Hasan, a participant says “I, frankly, don't care being called a Nazi at all”. Hasan wrote afterwards that he had not known they would be “actual outright open fascists”. The episode's title calls them “Far-Right Conservatives”.
+- **The dunk:** The professional's best moments, cut into short clips. Each side shares the clips in which its own champion wins.
+- **What the audience takes away:** That the other side consists of people like the weakest of the 20. A writer in UnHerd describes the point of the show as clips that let supporters of either side think: “Wow, look how stupid the other side is”.
 
 The claim:
-- The New York Times story, as republished by Boston.com: https://www.boston.com/news/national-news-2/2020/03/14/17700-bottles-hand-sanitizer
+- Charlie Kirk against 25 liberal college students: https://youtu.be/WV29R1M25n8
+- Mehdi Hasan against 20 far-right conservatives: https://youtu.be/2S-WJN3L5eo
+- Ben Shapiro against 25 Kamala Harris voters: https://youtu.be/QK-liQhqPjs
 
 Why it is wrong or incomplete:
-- The Clark Center panel of economists on a price gouging law. https://kentclarkcenter.org/surveys/price-gouging/
+- NBC News on the Hasan episode and on how the show recruits its participants. https://www.nbcnews.com/tech/internet/jubilee-debate-video-fascist-participant-roils-internet-rcna220303
+- UnHerd: “more of a game show than a forum for political dialogue”. https://unherd.com/newsroom/the-mehdi-hasan-jubilee-debate-was-made-for-outrage/
+- Vox, with the research: such debates “almost never happen in real life”. https://www.vox.com/culture/376748/jubilee-politics-debate-charlie-kirk-ben-shapiro-liberal-conservative
 
-Why it is expected: One greedy man with a garage full of supplies is a perfect villain. “Prices are signals” makes no picture.
+Why it is expected: The producer is paid for views and the professional for clips of wins. Both get more of them from a weak opponent than from a strong one.
 
-Caveat: This is the economics example, and it is the shakiest. Colvin is a villain, not an advocate, the anger came from all sides, and the economists' view is mostly theory. Readers on the left may simply disagree with it.
+Caveat: Many of the amateurs hold their own, and the participants in the Hasan episode did describe themselves as far right. There are no timestamps here: I checked the view counts and the press reports and did not watch the episodes.
 
-Rating: Use with care. Documented case.
+Rating: Good. Documented case.
 
 ## Good work that still leaves something out
 
@@ -1009,7 +1148,7 @@ Rating: Good. Documented case.
 
 **Kinds first.** I started from the six kinds on the idea list, split the podcast kind in two (a guest says it, the host says it himself) and added Substack and a group of other kinds.
 
-**Our own notes.** I queried the production database for notes that our note writers wrote on large creators, ranked by the note judge's scores and by reader votes. That gave the freshest cases, all from the last weeks, with the passage, the second it starts at, and sources. 11 of the 45 cases come from there.
+**Our own notes.** I queried the production database for notes that our note writers wrote on large creators, ranked by the note judge's scores and by reader votes. That gave the freshest cases, all from the last weeks, with the passage, the second it starts at, and sources. 11 of the 49 cases come from there.
 
 **Five research agents.** In parallel, five agents searched and read the web, one each for podcasts and Tucker Carlson, wrong numbers, dunks, good work with gaps, and Substack plus other kinds. Each reported the claim, the link, the rebuttal, the incentive, the weaknesses of the case and the leads it dropped. One of them found the bed nets episode.
 
@@ -1017,16 +1156,20 @@ Rating: Good. Documented case.
 
 **Every rebuttal page read.** I read more than 70 source pages through our page reader and checked that the sentence or number each case relies on is on the page. That changed several details and removed some claims that only a secondary source supported.
 
-**View counts.** They come from the YouTube Data API on 1 December 2026.
+**View counts.** They come from the YouTube Data API on 1 and 2 December 2026. For posts on X they come from a public mirror of X's data, api.fxtwitter.com, read on 2 December.
 
-**What did not work.** Grok's search of X is out of credits, so no case was found through X itself. YouTube refused caption requests for about 20 minutes at the start.
+**What did not work.** Grok's search of X is out of credits, so no case was found by searching X itself. The posts on X in the dunk cases were found in news reports and then read through the mirror. YouTube refused caption requests for about 20 minutes at the start.
 
-**Leads left out.** Jordan Peterson on climate models (2022, more opinion than fact). Bret Weinstein on AIDS (the 2026 Rogan episode is the stronger version). The Ray Epps theory (no clip to link). Andrew Huberman and his sponsors, and Hasan Minhaj's invented stories (only paraphrases or secondary sources). The Kellogg “cereal for dinner” clip and “greedflation” (economists disagree). Biden's “you're not going to get covid” (same pattern as the Pfizer clip). The black plastic spatula study, the dire wolf, the DeepSeek $6 million and the ChatGPT brain study (the errors were in news headlines, and no large creator could be pinned to them). TIME, CNBC and PBS repeating numbers (media, not creators). A housing dunk (no single viral post could be verified). This American Life's retraction, which outdrew the original episode because the same show aired it, is a counterexample worth knowing.
+**Second round, 2 December.** Jim chose four cases as his top picks, so the page now lists his picks and mine apart. I checked Tucker Carlson's private messages against Fox's own transcripts of his show, which made that case stronger: he told viewers he did not dismiss a claim on the day he wrote in private that it was a lie. Andrew Yang's claim is now linked in his Joe Rogan interview. The article in The Ringer gave way to a sketch with 3.4 million views, found by searching YouTube and sorting by views.
+
+**Dunks, done again.** The first version of this kind was hard to follow and did not match the idea, which is that a clearly bad advocate of a reasonable position gets mocked. Two more agents searched for such cases, one for positions that economists agree on and one for culture and politics in both directions. I kept five of their finds after reading the posts and sources myself, and rewrote the four older cases in the same four steps.
+
+**Leads left out.** Jordan Peterson on climate models (2022, more opinion than fact). Bret Weinstein on AIDS (the 2026 Rogan episode is the stronger version). The Ray Epps theory (no clip to link). Andrew Huberman and his sponsors, and Hasan Minhaj's invented stories (only paraphrases or secondary sources). The Kellogg “cereal for dinner” clip and “greedflation” (economists disagree). Biden's “you're not going to get covid” (same pattern as the Pfizer clip). The black plastic spatula study, the dire wolf, the DeepSeek $6 million and the ChatGPT brain study (the errors were in news headlines, and no large creator could be pinned to them). TIME, CNBC and PBS repeating numbers (media, not creators). A housing dunk (no single viral post could be verified). This American Life's retraction, which outdrew the original episode because the same show aired it, is a counterexample worth knowing. From the second round: the Kellogg chief's “cereal for dinner” and the Oasis ticket prices (the person mocked was not arguing for the position). Libs of TikTok (its targets are private people). Jordan Klepper's rally interviews and the “destroys a college student” videos (no good source on how the clips are chosen). The soup on Van Gogh's Sunflowers (the loudest critics were on the activists' own side). Sam Bankman-Fried as the face of effective altruism, and the Nestlé chairman on water (no viral post with numbers). The man with 17,700 bottles of hand sanitizer was in the first version and is out, because he was a villain and not an advocate.
 
 ## Caveats
 
-- Timestamps are for the YouTube uploads as they were on 1 December 2026. Quotes come from automatic captions. I corrected the spelling of names, and YouTube bleeps swear words.
+- Timestamps are for the YouTube uploads as they were on 1 and 2 December 2026. Quotes come from automatic captions. I corrected the spelling of names, and YouTube bleeps swear words.
 - Many cases are from October and November 2026, after the period my training covers. For those I rely only on the linked sources and on our notes.
-- The podcast cases lean one way politically, because Rogan and Carlson have the documented record. The cases that cut the other way are the weedkiller clip, John Oliver, price gouging, the $400 statistic, Empire of AI and the Reddit hoax. Mix them if the post should not read as partisan.
-- Every statement about a named person is tied to a linked source. Our reader could not open four of them, so I did not read these myself: Anthropic's filing at the SEC, the ivermectin trial on PubMed, Wageningen University's page on microplastics and the review in the journal Addiction. Before a case goes into the post, watch the clip yourself once.
+- The podcast cases lean one way politically, because Rogan and Carlson have the documented record. The cases that cut the other way are John Oliver, Elizabeth Warren on Wendy's, the weedkiller clip, Yang's $500 statistic, Empire of AI and the Reddit hoax, and the dunk cases come from both sides. Mix them if the post should not read as partisan.
+- Every statement about a named person is tied to a linked source. Our reader could not open four of them, so I did not read these myself: Anthropic's filing at the SEC, the ivermectin trial on PubMed, Wageningen University's page on microplastics and the review in the journal Addiction. I also did not watch the three Jubilee episodes. Before a case goes into the post, watch the clip yourself once.
 - The ratings are mine. “Strong” means the claim is checkable, the source is solid and the case survives the obvious objection. “Use with care” means the rebuttal is itself disputed or the case may backfire with this audience.
