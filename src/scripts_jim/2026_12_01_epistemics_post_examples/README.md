@@ -17,11 +17,11 @@ Real cases of wrong or one-sided claims on YouTube, podcasts, X and Substack, co
 - “Sidney Powell is lying” in private, “we do not dismiss it” on air: Tucker Carlson's texts (Saying what the audience pays for)
 - Millions died in the camps because there was “no plan”: Darryl Cooper on Tucker Carlson (Saying what the audience pays for)
 - Human error causes “94% of accidents”: Veritasium, paid for by Waymo (Explainer videos built on a shaky fact)
-- “Price gouging plain and simple”: Elizabeth Warren on Wendy's menu boards (Mocking the weakest advocate of a reasonable position)
-- “Laziness is a virtue”: Fox News interviews a forum's volunteer moderator (Mocking the weakest advocate of a reasonable position)
+- “Laziness is a virtue”: Fox News interviews a forum's volunteer moderator (Mocking a bad argument for a good position)
 - Kurzgesagt deletes one of its most successful videos (Good work that still leaves something out)
 - The poverty line is really $140,000: Michael W. Green (On Substack itself)
 - An invented whistleblower with AI-made proof (Other kinds worth a line)
+- “Price gouging plain and simple”: Elizabeth Warren on Wendy's menu boards (Other kinds worth a line)
 
 ## A host lets a guest say false things
 
@@ -538,36 +538,9 @@ Caveat: The fact-check rates its own confidence as moderate, so say “unsupport
 
 Rating: Use with care. Found by our note writers.
 
-## Mocking the weakest advocate of a reasonable position
+## Mocking a bad argument for a good position
 
-Every reasonable position has some bad advocates: a clumsy spokesman, a company with money at stake, an activist who goes too far, an alarmist headline. A clip of that person is among the most shareable things there are, and the mockery is often deserved. What misleads is the conclusion the audience draws, that the position is as foolish as the person defending it. Each case here has the same four steps: the reasonable position, its bad advocate, the dunk, and what the audience takes away.
-
-### “Price gouging plain and simple”: Elizabeth Warren on Wendy's menu boards
-
-*The chief executive of Wendy's (the bad advocate), Senator Elizabeth Warren (the dunk). X, 28 Feb 2024. 1.7 million views. The post now carries a Community Note*
-
-The new boss of a burger chain uses the phrase “dynamic pricing” on a call with investors. News sites turn it into surge pricing for burgers, and a senator calls it price gouging. The company had meant discounts at quiet times.
-
-- **The reasonable position:** Prices that move with demand usually help customers: cheaper at quiet times, shorter queues at busy ones. In a panel of leading economists, 37 agreed that surge pricing for taxi rides makes consumers better off, and 2 disagreed.
-- **Its bad advocate:** Kirk Tanner, in his first weeks as chief executive of Wendy's. On a call with investors on 15 February 2024 he said the chain would test “more enhanced features like dynamic pricing and daypart offerings” on new digital menu boards. He did not say what that would mean for customers.
-- **The dunk:** Two weeks later news sites reported that Wendy's would charge more at busy times, as Uber does. Senator Elizabeth Warren posted: “It's price gouging plain and simple, and American families have had enough.”
-- **What the audience takes away:** That prices which change are a trick to charge people more. The evening before her post, Wendy's had said that it had “no plans” to raise prices at busy times and had meant discounts at slow ones. Readers on X later added a Community Note to her post that says so.
-
-> It's price gouging plain and simple, and American families have had enough.
-
-The claim:
-- Warren's post, with the Community Note under it: https://x.com/SenWarren/status/1762848417288475038
-
-Why it is wrong or incomplete:
-- CBS News: what the chief executive said on the call, and the company's statement. https://www.cbsnews.com/news/wendys-surge-pricing-dynamic-pricing-uber
-- Fortune: Wendy's has “no plans” to raise prices when its restaurants are busiest. https://fortune.com/2024/02/28/wendys-surge-pricing-dynamic-company-statement/
-- The Clark Center panel of economists on surge pricing: 37 agree, 4 are uncertain, 2 disagree. https://www.kentclarkcenter.org/surveys/surge-pricing/
-
-Why it is expected: “Surge pricing for burgers” is a ready-made villain story. A politician gains from putting a brand that everyone knows next to the word “gouging”.
-
-Caveat: This is as much a misreading as a dunk on a bad advocate, because the executive's only fault was investor jargon. The economists were asked about taxi rides, not burgers, and customers' anger at changing prices is a real cost for a restaurant.
-
-Rating: Strong. Documented case.
+Every good position has some bad advocates: a spokesman with a silly argument, an activist who cannot explain the case, a volunteer who was never meant to speak for anyone. A clip of that person arguing badly is among the most shareable things there are, and the mockery is often deserved. What misleads is the conclusion the audience draws, that the position is as foolish as the argument made for it. This kind does not cover mockery of an extreme position, where the view of the mocked person really is the problem. Each case here has the same four steps: the good position, its bad advocate, the dunk, and what the audience takes away.
 
 ### “Laziness is a virtue”: Fox News interviews a forum's volunteer moderator
 
@@ -675,84 +648,6 @@ Caveat: The dunk on CNN is fair. Only the conclusion that the audience drew from
 
 Rating: Good. Documented case.
 
-### “Wrong for 55 years”: Paul Ehrlich as the face of the extinction crisis
-
-*Paul Ehrlich (the bad advocate), Alex Epstein and Elon Musk (the dunk). CBS 60 Minutes, then X, 1 and 2 Jan 2023. 8.5 million views on Epstein's post, 7.0 million on Musk's reply*
-
-A television report on disappearing species features the scientist who is best known for a famine prediction that failed. The posts about him get millions of views, and the other scientists in the report are forgotten.
-
-- **The reasonable position:** Animal and plant species are dying out much faster than is normal. The intergovernmental science panel on biodiversity found in 2019 that around 1 million species are threatened with extinction.
-- **Its bad advocate:** Paul Ehrlich, a biologist at Stanford. His 1968 book “The Population Bomb” predicted famines that never came, which the report itself admits: “He was wrong about that.” On the programme he says that “humanity is not sustainable” and that our way of life would need “five more Earths”.
-- **The dunk:** Alex Epstein, an author who argues for fossil fuels, posted: “Why is @60Minutes featuring Paul Ehrlich, the anti-human ecologist who has been 180° wrong for 55 years??!!” Elon Musk replied: “Ehrlich despises humanity. Nothing he says should be given the slightest credibility.”
-- **What the audience takes away:** That warnings about nature come from doom-mongers who are always wrong. Other scientists in the same report made the case with data, among them Tony Barnosky: “I don't think you'll find a scientist that will say we're not in an extinction crisis.”
-
-> Why is @60Minutes featuring Paul Ehrlich, the anti-human ecologist who has been 180° wrong for 55 years??!!
-
-The claim:
-- Epstein's post: https://x.com/AlexEpstein/status/1609738622974193664
-- Musk's reply: https://x.com/elonmusk/status/1609953605582262272
-
-Why it is wrong or incomplete:
-- The 60 Minutes report as text: Ehrlich's words, the admission that he was wrong in 1968, and the other scientists. https://www.cbsnews.com/news/earth-mass-extinction-60-minutes-2023-01-01/
-- The intergovernmental panel on biodiversity, 2019: “around 1 million animal and plant species are now threatened with extinction”. https://www.ipbes.net/news/Media-Release-Global-Assessment
-
-Why it is expected: A man with a famous failed prediction is the easiest target that extinction research could be given. “Wrong for 55 years” fits in a post, and the fossil record does not.
-
-Caveat: The programme chose Ehrlich, not the people who mocked him, and the criticism of his record is fair. Musk's reply is about Ehrlich alone. The step from him to the whole field happens in Epstein's wording and in the audience.
-
-Rating: Good. Documented case.
-
-### A Pfizer executive “admits” the vaccine was never tested for transmission
-
-*A Pfizer executive (the bad advocate), Rob Roos, Dutch member of the European Parliament (the dunk). European Parliament, then X, 10 and 11 Oct 2022. 232,600 likes and 138,500 shares in less than two days*
-
-A Pfizer manager gives a breezy answer at a hearing. A politician posts the clip as a confession, and it becomes proof that asking people to get vaccinated for the sake of others was a lie.
-
-- **The reasonable position:** COVID vaccination also protected other people, because vaccinated people passed the virus on less often. Studies measured this in 2021. The protection was partial and faded with later variants.
-- **Its bad advocate:** Janine Small, a Pfizer executive, at a hearing of the European Parliament. Asked whether the vaccine had been tested for stopping transmission before it went on sale, she said: “No. We had to really move at the speed of science to really understand what is taking place in the market.”
-- **The dunk:** Rob Roos, the Dutch member who had asked the question, posted the clip with the words: “#Pfizer director admits: #vaccine was never tested on preventing transmission. ‘Get vaccinated for others’ was always a lie.”
-- **What the audience takes away:** That the company confessed to a fraud and the vaccine never protected anyone else. The first trials tested whether the vaccine prevents illness, and that was public from the start. Nobody had claimed otherwise, and later studies did find less transmission.
-
-> In COVID hearing, #Pfizer director admits: #vaccine was never tested on preventing transmission. “Get vaccinated for others” was always a lie.
-
-The claim:
-- The post, quoted and linked by Science Feedback: https://science.feedback.org/review/scientific-studies-show-pfizer-biontech-covid-19-vaccine-reduces-transmission-claim-rob-roos-misleading/
-
-Why it is wrong or incomplete:
-- Science Feedback: misleading, with the studies that show reduced transmission. https://science.feedback.org/review/scientific-studies-show-pfizer-biontech-covid-19-vaccine-reduces-transmission-claim-rob-roos-misleading/
-- FactCheck.org: “It's Not News, Nor ‘Scandalous,’ That Pfizer Trial Didn't Test Transmission”. https://www.factcheck.org/2022/10/scicheck-its-not-news-nor-scandalous-that-pfizer-trial-didnt-test-transmission
-
-Why it is expected: A company representative saying “no” on camera reads as a confession. The context that makes it harmless does not fit in a post.
-
-Caveat: Some officials did oversell what the vaccines did for transmission, so the dunk has a real target. The effect on transmission was real but partial.
-
-Rating: Strong. Documented case.
-
-### Greta Thunberg's “end of the world prediction was for today”
-
-*An alarmist headline shared by Greta Thunberg (the bad advocate), Donald Trump Jr. and others (the dunk). Instagram and Facebook, 21 Jun 2023. More than 99,000 likes on one post*
-
-Greta Thunberg once shared an article with a wildly overstated headline. Five years later the headline is mocked as her failed prophecy, and climate warnings in general with it.
-
-- **The reasonable position:** Climate change is real, and scientists' warnings about it concern risks over decades. The scientist in this story had said that the permanent ice of the Arctic could only be saved by action within five years.
-- **Its bad advocate:** A news site that turned his lecture into the headline “Top Climate Scientist: Humans Will Go Extinct if We Don't Fix Climate Change by 2023”, and Thunberg, then 15, who tweeted a line from that article in June 2018 and later deleted it.
-- **The dunk:** On the fifth anniversary, posts by Donald Trump Jr. and others announced: “Greta Thunberg's beginning of the end of the world prediction was for today, June 21st.”
-- **What the audience takes away:** That climate warnings are prophecies which keep failing. Her tweet did not predict the end of the world for 2023. It said that fossil fuel use had to stop within five years, and it overstated what the scientist had said.
-
-> Greta Thunberg's beginning of the end of the world prediction was for today, June 21st.
-
-The claim:
-- FactCheck.org quotes and links the posts: https://www.factcheck.org/2023/06/viral-posts-distort-greta-thunberg-tweet-warning-about-climate-change
-
-Why it is wrong or incomplete:
-- FactCheck.org: what the tweet and the article actually said. https://www.factcheck.org/2023/06/viral-posts-distort-greta-thunberg-tweet-warning-about-climate-change
-
-Why it is expected: A dated prophecy from the other side's best-known face is ready-made for an anniversary post.
-
-Caveat: The article she shared was alarmist and her tweet repeated it, so the mockery has a real target.
-
-Rating: Good. Documented case.
-
 ### One professional against 20 amateurs: Jubilee's “Surrounded”
 
 *Jubilee (the producer), with Charlie Kirk, Mehdi Hasan and Ben Shapiro as the professionals. YouTube, 2024 and 2025. 46 million views (Kirk), 19 million (Hasan), 18 million (Shapiro)*
@@ -776,7 +671,7 @@ Why it is wrong or incomplete:
 
 Why it is expected: The producer is paid for views and the professional for clips of wins. Both get more of them from a weak opponent than from a strong one.
 
-Caveat: Many of the amateurs hold their own, and the participants in the Hasan episode did describe themselves as far right. There are no timestamps here: I checked the view counts and the press reports and did not watch the episodes.
+Caveat: Many of the amateurs hold their own, and the participants in the Hasan episode did describe themselves as far right. There are no timestamps here: I checked the view counts and the press reports and did not watch the episodes. The Hasan episode is also a different thing from the other two: its participants hold extreme positions, so mocking them is not a dunk on a bad argument for a good position.
 
 Rating: Good. Documented case.
 
@@ -1022,7 +917,7 @@ Rating: Use with care. Documented case.
 
 ## Other kinds worth a line
 
-Kinds that were not on the first list: invented stories with AI-made proof, corrections that nobody sees, confident advice that fails the arithmetic, and the owner of a platform posting on it.
+Kinds that were not on the first list: invented stories with AI-made proof, corrections that nobody sees, confident advice that fails the arithmetic, and the owner of a platform posting on it. Four more cases sit here because they were first filed as dunks and are something else: a mocked overstatement (Paul Ehrlich, Greta Thunberg), a clumsy answer sold as a confession (Pfizer) and a misread phrase (Wendy's).
 
 ### An invented whistleblower with AI-made proof
 
@@ -1144,6 +1039,111 @@ Caveat: A political example, and its reach is known only as “millions”.
 
 Rating: Good. Documented case.
 
+### “Price gouging plain and simple”: Elizabeth Warren on Wendy's menu boards
+
+*The chief executive of Wendy's (the bad advocate), Senator Elizabeth Warren (the dunk). X, 28 Feb 2024. 1.7 million views. The post now carries a Community Note*
+
+The new boss of a burger chain uses the phrase “dynamic pricing” on a call with investors. News sites turn it into surge pricing for burgers, and a senator calls it price gouging. The company had meant discounts at quiet times.
+
+- **The reasonable position:** Prices that move with demand usually help customers: cheaper at quiet times, shorter queues at busy ones. In a panel of leading economists, 37 agreed that surge pricing for taxi rides makes consumers better off, and 2 disagreed.
+- **Its bad advocate:** Kirk Tanner, in his first weeks as chief executive of Wendy's. On a call with investors on 15 February 2024 he said the chain would test “more enhanced features like dynamic pricing and daypart offerings” on new digital menu boards. He did not say what that would mean for customers.
+- **The dunk:** Two weeks later news sites reported that Wendy's would charge more at busy times, as Uber does. Senator Elizabeth Warren posted: “It's price gouging plain and simple, and American families have had enough.”
+- **What the audience takes away:** That prices which change are a trick to charge people more. The evening before her post, Wendy's had said that it had “no plans” to raise prices at busy times and had meant discounts at slow ones. Readers on X later added a Community Note to her post that says so.
+
+> It's price gouging plain and simple, and American families have had enough.
+
+The claim:
+- Warren's post, with the Community Note under it: https://x.com/SenWarren/status/1762848417288475038
+
+Why it is wrong or incomplete:
+- CBS News: what the chief executive said on the call, and the company's statement. https://www.cbsnews.com/news/wendys-surge-pricing-dynamic-pricing-uber
+- Fortune: Wendy's has “no plans” to raise prices when its restaurants are busiest. https://fortune.com/2024/02/28/wendys-surge-pricing-dynamic-company-statement/
+- The Clark Center panel of economists on surge pricing: 37 agree, 4 are uncertain, 2 disagree. https://www.kentclarkcenter.org/surveys/surge-pricing/
+
+Why it is expected: “Surge pricing for burgers” is a ready-made villain story. A politician gains from putting a brand that everyone knows next to the word “gouging”.
+
+Caveat: This is as much a misreading as a dunk on a bad advocate, because the executive's only fault was investor jargon. The economists were asked about taxi rides, not burgers, and customers' anger at changing prices is a real cost for a restaurant.
+
+Rating: Strong. Documented case.
+
+### “Wrong for 55 years”: Paul Ehrlich as the face of the extinction crisis
+
+*Paul Ehrlich (the bad advocate), Alex Epstein and Elon Musk (the dunk). CBS 60 Minutes, then X, 1 and 2 Jan 2023. 8.5 million views on Epstein's post, 7.0 million on Musk's reply*
+
+A television report on disappearing species features the scientist who is best known for a famine prediction that failed. The posts about him get millions of views, and the other scientists in the report are forgotten.
+
+- **The reasonable position:** Animal and plant species are dying out much faster than is normal. The intergovernmental science panel on biodiversity found in 2019 that around 1 million species are threatened with extinction.
+- **Its bad advocate:** Paul Ehrlich, a biologist at Stanford. His 1968 book “The Population Bomb” predicted famines that never came, which the report itself admits: “He was wrong about that.” On the programme he says that “humanity is not sustainable” and that our way of life would need “five more Earths”.
+- **The dunk:** Alex Epstein, an author who argues for fossil fuels, posted: “Why is @60Minutes featuring Paul Ehrlich, the anti-human ecologist who has been 180° wrong for 55 years??!!” Elon Musk replied: “Ehrlich despises humanity. Nothing he says should be given the slightest credibility.”
+- **What the audience takes away:** That warnings about nature come from doom-mongers who are always wrong. Other scientists in the same report made the case with data, among them Tony Barnosky: “I don't think you'll find a scientist that will say we're not in an extinction crisis.”
+
+> Why is @60Minutes featuring Paul Ehrlich, the anti-human ecologist who has been 180° wrong for 55 years??!!
+
+The claim:
+- Epstein's post: https://x.com/AlexEpstein/status/1609738622974193664
+- Musk's reply: https://x.com/elonmusk/status/1609953605582262272
+
+Why it is wrong or incomplete:
+- The 60 Minutes report as text: Ehrlich's words, the admission that he was wrong in 1968, and the other scientists. https://www.cbsnews.com/news/earth-mass-extinction-60-minutes-2023-01-01/
+- The intergovernmental panel on biodiversity, 2019: “around 1 million animal and plant species are now threatened with extinction”. https://www.ipbes.net/news/Media-Release-Global-Assessment
+
+Why it is expected: A man with a famous failed prediction is the easiest target that extinction research could be given. “Wrong for 55 years” fits in a post, and the fossil record does not.
+
+Caveat: The programme chose Ehrlich, not the people who mocked him, and the criticism of his record is fair. Musk's reply is about Ehrlich alone. The step from him to the whole field happens in Epstein's wording and in the audience.
+
+Rating: Good. Documented case.
+
+### Greta Thunberg's “end of the world prediction was for today”
+
+*An alarmist headline shared by Greta Thunberg (the bad advocate), Donald Trump Jr. and others (the dunk). Instagram and Facebook, 21 Jun 2023. More than 99,000 likes on one post*
+
+Greta Thunberg once shared an article with a wildly overstated headline. Five years later the headline is mocked as her failed prophecy, and climate warnings in general with it.
+
+- **The reasonable position:** Climate change is real, and scientists' warnings about it concern risks over decades. The scientist in this story had said that the permanent ice of the Arctic could only be saved by action within five years.
+- **Its bad advocate:** A news site that turned his lecture into the headline “Top Climate Scientist: Humans Will Go Extinct if We Don't Fix Climate Change by 2023”, and Thunberg, then 15, who tweeted a line from that article in June 2018 and later deleted it.
+- **The dunk:** On the fifth anniversary, posts by Donald Trump Jr. and others announced: “Greta Thunberg's beginning of the end of the world prediction was for today, June 21st.”
+- **What the audience takes away:** That climate warnings are prophecies which keep failing. Her tweet did not predict the end of the world for 2023. It said that fossil fuel use had to stop within five years, and it overstated what the scientist had said.
+
+> Greta Thunberg's beginning of the end of the world prediction was for today, June 21st.
+
+The claim:
+- FactCheck.org quotes and links the posts: https://www.factcheck.org/2023/06/viral-posts-distort-greta-thunberg-tweet-warning-about-climate-change
+
+Why it is wrong or incomplete:
+- FactCheck.org: what the tweet and the article actually said. https://www.factcheck.org/2023/06/viral-posts-distort-greta-thunberg-tweet-warning-about-climate-change
+
+Why it is expected: A dated prophecy from the other side's best-known face is ready-made for an anniversary post.
+
+Caveat: The article she shared was alarmist and her tweet repeated it, so the mockery has a real target.
+
+Rating: Good. Documented case.
+
+### A Pfizer executive “admits” the vaccine was never tested for transmission
+
+*A Pfizer executive (the bad advocate), Rob Roos, Dutch member of the European Parliament (the dunk). European Parliament, then X, 10 and 11 Oct 2022. 232,600 likes and 138,500 shares in less than two days*
+
+A Pfizer manager gives a breezy answer at a hearing. A politician posts the clip as a confession, and it becomes proof that asking people to get vaccinated for the sake of others was a lie.
+
+- **The reasonable position:** COVID vaccination also protected other people, because vaccinated people passed the virus on less often. Studies measured this in 2021. The protection was partial and faded with later variants.
+- **Its bad advocate:** Janine Small, a Pfizer executive, at a hearing of the European Parliament. Asked whether the vaccine had been tested for stopping transmission before it went on sale, she said: “No. We had to really move at the speed of science to really understand what is taking place in the market.”
+- **The dunk:** Rob Roos, the Dutch member who had asked the question, posted the clip with the words: “#Pfizer director admits: #vaccine was never tested on preventing transmission. ‘Get vaccinated for others’ was always a lie.”
+- **What the audience takes away:** That the company confessed to a fraud and the vaccine never protected anyone else. The first trials tested whether the vaccine prevents illness, and that was public from the start. Nobody had claimed otherwise, and later studies did find less transmission.
+
+> In COVID hearing, #Pfizer director admits: #vaccine was never tested on preventing transmission. “Get vaccinated for others” was always a lie.
+
+The claim:
+- The post, quoted and linked by Science Feedback: https://science.feedback.org/review/scientific-studies-show-pfizer-biontech-covid-19-vaccine-reduces-transmission-claim-rob-roos-misleading/
+
+Why it is wrong or incomplete:
+- Science Feedback: misleading, with the studies that show reduced transmission. https://science.feedback.org/review/scientific-studies-show-pfizer-biontech-covid-19-vaccine-reduces-transmission-claim-rob-roos-misleading/
+- FactCheck.org: “It's Not News, Nor ‘Scandalous,’ That Pfizer Trial Didn't Test Transmission”. https://www.factcheck.org/2022/10/scicheck-its-not-news-nor-scandalous-that-pfizer-trial-didnt-test-transmission
+
+Why it is expected: A company representative saying “no” on camera reads as a confession. The context that makes it harmless does not fit in a post.
+
+Caveat: Some officials did oversell what the vaccines did for transmission, so the dunk has a real target. The effect on transmission was real but partial.
+
+Rating: Strong. Documented case.
+
 ## How the search was done
 
 **Kinds first.** I started from the six kinds on the idea list, split the podcast kind in two (a guest says it, the host says it himself) and added Substack and a group of other kinds.
@@ -1162,7 +1162,7 @@ Rating: Good. Documented case.
 
 **Second round, 2 December.** Jim chose four cases as his top picks, so the page now lists his picks and mine apart. I checked Tucker Carlson's private messages against Fox's own transcripts of his show, which made that case stronger: he told viewers he did not dismiss a claim on the day he wrote in private that it was a lie. Andrew Yang's claim is now linked in his Joe Rogan interview. The article in The Ringer gave way to a sketch with 3.4 million views, found by searching YouTube and sorting by views.
 
-**Dunks, done again.** The first version of this kind was hard to follow and did not match the idea, which is that a clearly bad advocate of a reasonable position gets mocked. Two more agents searched for such cases, one for positions that economists agree on and one for culture and politics in both directions. I kept five of their finds after reading the posts and sources myself, and rewrote the four older cases in the same four steps.
+**Dunks, done again.** The first version of this kind was hard to follow and did not match the idea, which is that a clearly bad advocate of a reasonable position gets mocked. Two more agents searched for such cases, one for positions that economists agree on and one for culture and politics in both directions. I kept five of their finds after reading the posts and sources myself, and rewrote the four older cases in the same four steps. A third pass the same day moved four cases out of this kind, because in them nobody makes a bad argument for a good position: two mock an overstatement, one sells a clumsy answer as a confession, and one rests on a misread phrase.
 
 **Leads left out.** Jordan Peterson on climate models (2022, more opinion than fact). Bret Weinstein on AIDS (the 2026 Rogan episode is the stronger version). The Ray Epps theory (no clip to link). Andrew Huberman and his sponsors, and Hasan Minhaj's invented stories (only paraphrases or secondary sources). The Kellogg “cereal for dinner” clip and “greedflation” (economists disagree). Biden's “you're not going to get covid” (same pattern as the Pfizer clip). The black plastic spatula study, the dire wolf, the DeepSeek $6 million and the ChatGPT brain study (the errors were in news headlines, and no large creator could be pinned to them). TIME, CNBC and PBS repeating numbers (media, not creators). A housing dunk (no single viral post could be verified). This American Life's retraction, which outdrew the original episode because the same show aired it, is a counterexample worth knowing. From the second round: the Kellogg chief's “cereal for dinner” and the Oasis ticket prices (the person mocked was not arguing for the position). Libs of TikTok (its targets are private people). Jordan Klepper's rally interviews and the “destroys a college student” videos (no good source on how the clips are chosen). The soup on Van Gogh's Sunflowers (the loudest critics were on the activists' own side). Sam Bankman-Fried as the face of effective altruism, and the Nestlé chairman on water (no viral post with numbers). The man with 17,700 bottles of hand sanitizer was in the first version and is out, because he was a villain and not an advocate.
 
