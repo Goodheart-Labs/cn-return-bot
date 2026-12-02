@@ -36,7 +36,7 @@
       "id": "dunk",
       "short": "Dunks",
       "title": "Mocking the worst advocate of one side",
-      "pattern": "On a political topic where informed people disagree, each side has advocates who argue badly: a student at an open microphone, a passer-by at an activist's stand, an amateur on a debate show. A clip of that person losing is among the most shareable things there are, and the mockery is often deserved. What misleads is the conclusion the audience draws, that the whole side has no better argument. The first six cases are of this sort. The last two are about positions that the evidence supports and that a bad advocate made look foolish. This kind does not cover mockery of an extreme position, where the view of the mocked person really is the problem. Each case has the same four steps: the position, its bad advocate, the dunk, and what the audience takes away."
+      "pattern": "On a political topic where informed people disagree, each side has advocates who argue badly: a student at an open microphone, a passer-by at an activist's stand, an amateur on a debate show. A clip of that person losing is among the most shareable things there are, and the mockery is often deserved. What misleads is the conclusion the audience draws, that the whole side has no better argument. The first nine cases are of this sort. The last two are about positions that the evidence supports and that a bad advocate made look foolish. This kind does not cover mockery of an extreme position, where the view of the mocked person really is the problem. Each case has the same four steps: the position, its bad advocate, the dunk, and what the audience takes away."
     },
     {
       "id": "effort",
@@ -586,6 +586,66 @@
       "caveat": "The fact-check rates its own confidence as moderate, so say “unsupported”, not “false”."
     },
     {
+      "id": "dunk-cruz",
+      "kind": "dunk",
+      "pick": "claude",
+      "strength": "strong",
+      "found_by": "web",
+      "title": "“You don't know anything about Iran”: Tucker Carlson and Ted Cruz",
+      "who": "Senator Ted Cruz (the bad advocate), Tucker Carlson (the dunk)",
+      "where": "X",
+      "date": "17 Jun 2025",
+      "reach": "41 million views, 151,000 likes",
+      "what": "In June 2025 the United States was deciding whether to join Israel's strikes on Iran. A senator who wants Iran's government to fall cannot say how many people live there. The interviewer posts those seconds as a preview, and they become the argument about the war.",
+      "steps": [
+        { "label": "The reasonable position", "text": "The United States should use force to stop Iran from building a nuclear weapon. Analysts argue for this in detail, and others argue just as seriously that it would start a war without an end." },
+        { "label": "Its bad advocate", "text": "Ted Cruz, a senator from Texas, who had said that a change of government in Iran was in America's interest. Asked “How many people live in Iran, by the way?”, he answers “I don't know the population”, and then “I don't sit around memorizing population tables.”" },
+        { "label": "The dunk", "text": "Tucker Carlson replies “You don't know the population of the country you seek to topple?” and “You don't know anything about Iran.” He posted the exchange the evening before the full interview." },
+        { "label": "What the audience takes away", "text": "That the people who want to strike Iran know nothing about it, so there is no case for striking. A population figure is trivia. Analysts at the Center for Strategic and International Studies made the case on timing: Iran's air defences were down and would be rebuilt." }
+      ],
+      "quote": "You don't know the population of the country you seek to topple?",
+      "claim_links": [
+        { "label": "Carlson's post", "url": "https://x.com/TuckerCarlson/status/1935136085266387417" }
+      ],
+      "rebuttal_links": [
+        { "shows": "Center for Strategic and International Studies, “Why the United States Acted Now Against Iran”: an “operational window that may be fleeting”.", "url": "https://www.csis.org/analysis/why-united-states-acted-now-against-iran" },
+        { "shows": "NBC News with the exchange in full. Cruz called it “a ‘gotcha’ on the population of Iran”.", "url": "https://www.nbcnews.com/politics/politics-news/tucker-carlson-clashes-sen-ted-cruz-dont-know-anything-iran-rcna213697" }
+      ],
+      "incentive": "A one-line knockout between two famous men of the same camp is the most shareable preview an interview can have. The argument about strategy had to wait for the next day.",
+      "caveat": "Cruz is a senator, not an amateur, and a senator who wants to bring down a government can be expected to know the country. Both men are on the political right. Whether the strikes were wise is a question on which informed people disagree."
+    },
+    {
+      "id": "dunk-river",
+      "kind": "dunk",
+      "pick": "claude",
+      "strength": "good",
+      "found_by": "web",
+      "title": "“I don't know the river”: quizzing the people who chant “from the river to the sea”",
+      "who": "Demonstrators in Britain (the bad advocates), the Israel Advocacy Movement and others (the dunk)",
+      "where": "X, then the Wall Street Journal",
+      "date": "29 Oct 2023",
+      "reach": "993,000 views. A similar video by Triggernometry has 496,000",
+      "what": "Three weeks into the war in Gaza, an activist group asks demonstrators to name the river in their own chant and posts the ones who cannot. A professor then turns the same question into a survey of students and a newspaper column.",
+      "steps": [
+        { "label": "The reasonable position", "text": "Palestinians should be able to live as free and equal citizens in their homeland. People who hold this view argue with others, just as seriously, about what the slogan means and what would follow from it." },
+        { "label": "Its bad advocate", "text": "Demonstrators who cannot name the Jordan. One of them first says that he does not want Israelis pushed out of the country, and then: “I know the Mediterranean would be the sea but no, I don't know the river.”" },
+        { "label": "The dunk", "text": "The Israel Advocacy Movement posted the answers with the words “…they couldn't” and a facepalm. In December 2023 Ron Hassner, a professor at Berkeley, wrote in the Wall Street Journal that only 47% of the students in his survey who supported the chant could name the river and the sea." },
+        { "label": "What the audience takes away", "text": "That the people on the Palestinian side do not know what they are asking for. Not knowing the name of a river says little about a position. Yousef Munayyer sets the position out in Jewish Currents: the slogan answers “the fragmentation of Palestinian land and people”." }
+      ],
+      "quote": "I know the Mediterranean would be the sea but no, I don't know the river.",
+      "claim_links": [
+        { "label": "The Israel Advocacy Movement's post", "url": "https://x.com/israel_advocacy/status/1718742999591456921" },
+        { "label": "The demonstrator's words, written out by RealClearPolitics", "url": "https://www.realclearpolitics.com/video/2023/10/30/reporter_asks_from_the_river_to_the_sea_protestor_do_you_know_which_river_and_which_sea_they_mean.html" },
+        { "label": "Ron Hassner's column, on his institute's site", "url": "https://helendillerinstitute.berkeley.edu/node/267" },
+        { "label": "Triggernometry's video of the same kind", "url": "https://x.com/triggerpod/status/1747911672973378005" }
+      ],
+      "rebuttal_links": [
+        { "shows": "Yousef Munayyer, “What Does ‘From the River to the Sea’ Really Mean?”, Jewish Currents, 2021.", "url": "https://jewishcurrents.org/what-does-from-the-river-to-the-sea-really-mean" }
+      ],
+      "incentive": "A geography quiz makes a crowd look foolish with one question and no argument, and it can be repeated at every demonstration.",
+      "caveat": "Many people hear the slogan as a call to remove Israel, and that reading is not unreasonable. So the slogan itself is disputed, and not only the quiz. The survey asked 250 students, and its method was not published."
+    },
+    {
       "id": "dunk-reparations",
       "kind": "dunk",
       "pick": "claude",
@@ -640,6 +700,34 @@
       ],
       "incentive": "The show seats a professional among amateurs. The clip that travels is the one in which the amateur has nothing to answer.",
       "caveat": "Sisson's number is correct and the participant's claims were weak. The clip misleads only by what it leaves standing, that the economics is as settled as arithmetic. I read the clip's automatic subtitles and did not watch it, and I do not know what was said before and after."
+    },
+    {
+      "id": "dunk-blueberries",
+      "kind": "dunk",
+      "strength": "good",
+      "found_by": "web",
+      "title": "“Blueberries for their smoothies”: the worst argument against deportations",
+      "who": "Jenna Arnold, a Democratic strategist (the bad advocate), conservative accounts on X and Fox News (the dunk)",
+      "where": "CNN, then X",
+      "date": "29 Jan 2025",
+      "reach": "725,000 views for one post",
+      "what": "On a television panel about deportations, a strategist makes the economic argument in one careless sentence about smoothies. The sentence becomes proof that the side in favour of immigration wants cheap servants. It is the mirror image of the Harry Sisson clip, where the other side of the same topic is argued badly.",
+      "steps": [
+        { "label": "The reasonable position", "text": "Deporting large numbers of workers who are in the country illegally would hurt the economy, including workers born in the United States. Studies of earlier deportation programmes support this, and other economists stress the costs of low-skilled immigration." },
+        { "label": "Its bad advocate", "text": "Jenna Arnold on CNN's NewsNight: “I can't wait until American women can't get blueberries for their smoothies.”" },
+        { "label": "The dunk", "text": "The account Western Lensman posted the clip with the words “Every. Time.”, and Fox News made a story of the sentence." },
+        { "label": "What the audience takes away", "text": "That the case against deportations is about the comforts of well-off people. Chloe East of the Brookings Institution sums up the research differently: it “consistently points to deportations hurting the U.S. labor market”, also for workers born in the country." }
+      ],
+      "quote": "I can't wait until American women can't get blueberries for their smoothies.",
+      "claim_links": [
+        { "label": "The post on X", "url": "https://x.com/WesternLensman/status/1884588485295718530" },
+        { "label": "Fox News on the sentence", "url": "https://www.foxnews.com/media/cnn-democratic-guest-says-women-wont-have-blueberries-smoothies-illegal-immigrants-deported" }
+      ],
+      "rebuttal_links": [
+        { "shows": "Chloe East, “The labor market impact of deportations”, Brookings, 2024.", "url": "https://www.brookings.edu/articles/the-labor-market-impact-of-deportations/" }
+      ],
+      "incentive": "The sentence confirms what the other side already believed about its opponents, and it fits in a post.",
+      "caveat": "She was being sarcastic about a real effect on food prices and put it badly. The reach is modest next to the other cases."
     },
     {
       "id": "dunk-prochoice",
@@ -701,7 +789,6 @@
     {
       "id": "dunk-antiwork",
       "kind": "dunk",
-      "pick": "claude",
       "strength": "strong",
       "found_by": "web",
       "title": "“Laziness is a virtue”: Fox News interviews a forum's volunteer moderator",
@@ -1306,7 +1393,7 @@
   ],
   "process": [
     { "heading": "Kinds first.", "text": "I started from the six kinds on the idea list, split the podcast kind in two (a guest says it, the host says it himself) and added Substack and a group of other kinds." },
-    { "heading": "Our own notes.", "text": "I queried the production database for notes that our note writers wrote on large creators, ranked by the note judge's scores and by reader votes. That gave the freshest cases, all from the last weeks, with the passage, the second it starts at, and sources. 11 of the 52 cases come from there." },
+    { "heading": "Our own notes.", "text": "I queried the production database for notes that our note writers wrote on large creators, ranked by the note judge's scores and by reader votes. That gave the freshest cases, all from the last weeks, with the passage, the second it starts at, and sources. 11 of the 55 cases come from there." },
     { "heading": "Five research agents.", "text": "In parallel, five agents searched and read the web, one each for podcasts and Tucker Carlson, wrong numbers, dunks, good work with gaps, and Substack plus other kinds. Each reported the claim, the link, the rebuttal, the incentive, the weaknesses of the case and the leads it dropped. One of them found the bed nets episode." },
     { "heading": "Every video timestamp checked.", "text": "For each video I fetched the real captions with the pipeline's own YouTube reader and found the quote to the second. The agents had taken timestamps from podcast transcript sites. Several were off, the Tucker Carlson one by two minutes, and all links here are corrected." },
     { "heading": "Every rebuttal page read.", "text": "I read more than 70 source pages through our page reader and checked that the sentence or number each case relies on is on the page. That changed several details and removed some claims that only a secondary source supported." },
@@ -1314,8 +1401,8 @@
     { "heading": "What did not work.", "text": "Grok's search of X is out of credits, so no case was found by searching X itself. The posts on X in the dunk cases were found in news reports and then read through the mirror. YouTube refused caption requests for about 20 minutes at the start." },
     { "heading": "Second round, 2 December.", "text": "Jim chose four cases as his top picks, so the page now lists his picks and mine apart. I checked Tucker Carlson's private messages against Fox's own transcripts of his show, which made that case stronger: he told viewers he did not dismiss a claim on the day he wrote in private that it was a lie. Andrew Yang's claim is now linked in his Joe Rogan interview. The article in The Ringer gave way to a sketch with 3.4 million views, found by searching YouTube and sorting by views." },
     { "heading": "Dunks, done again.", "text": "The first version of this kind was hard to follow and did not match the idea, which is that a clearly bad advocate of a reasonable position gets mocked. Two more agents searched for such cases, one for positions that economists agree on and one for culture and politics in both directions. I kept five of their finds after reading the posts and sources myself, and rewrote the four older cases in the same four steps. A third pass the same day moved four cases out of this kind, because in them nobody makes a bad argument for a good position: two mock an overstatement, one sells a clumsy answer as a confession, and one rests on a misread phrase." },
-    { "heading": "Dunks on contested topics.", "text": "Jim then narrowed the kind once more, to political topics on which informed people disagree, and away from mockery of Trump supporters. For the ranking of political TikTok accounts (GOO-904) I had saved the captions of about 100,000 videos. I searched them for debate clips on such topics, read the automatic subtitles of 20 candidates, and added the three that fit: reparations, immigration and abortion." },
-    { "heading": "Leads left out.", "text": "Jordan Peterson on climate models (2022, more opinion than fact). Bret Weinstein on AIDS (the 2026 Rogan episode is the stronger version). The Ray Epps theory (no clip to link). Andrew Huberman and his sponsors, and Hasan Minhaj's invented stories (only paraphrases or secondary sources). The Kellogg “cereal for dinner” clip and “greedflation” (economists disagree). Biden's “you're not going to get covid” (same pattern as the Pfizer clip). The black plastic spatula study, the dire wolf, the DeepSeek $6 million and the ChatGPT brain study (the errors were in news headlines, and no large creator could be pinned to them). TIME, CNBC and PBS repeating numbers (media, not creators). A housing dunk (no single viral post could be verified). This American Life's retraction, which outdrew the original episode because the same show aired it, is a counterexample worth knowing. From the second round: the Kellogg chief's “cereal for dinner” and the Oasis ticket prices (the person mocked was not arguing for the position). Libs of TikTok (its targets are private people). Jordan Klepper's rally interviews and the “destroys a college student” videos (no good source on how the clips are chosen). The soup on Van Gogh's Sunflowers (the loudest critics were on the activists' own side). Sam Bankman-Fried as the face of effective altruism, and the Nestlé chairman on water (no viral post with numbers). The man with 17,700 bottles of hand sanitizer was in the first version and is out, because he was a villain and not an advocate." }
+    { "heading": "Dunks on contested topics.", "text": "Jim then narrowed the kind once more, to political topics on which informed people disagree, and away from mockery of Trump supporters. For the ranking of political TikTok accounts (GOO-904) I had saved the captions of about 100,000 videos. I searched them for debate clips on such topics, read the automatic subtitles of 20 candidates, and added the three that fit: reparations, immigration and abortion. One more agent searched other platforms for the topics the TikTok data lacked. I kept three of its seven finds after reading the posts and sources: Iran, Israel and Palestine, and deportations." },
+    { "heading": "Leads left out.", "text": "Jordan Peterson on climate models (2022, more opinion than fact). Bret Weinstein on AIDS (the 2026 Rogan episode is the stronger version). The Ray Epps theory (no clip to link). Andrew Huberman and his sponsors, and Hasan Minhaj's invented stories (only paraphrases or secondary sources). The Kellogg “cereal for dinner” clip and “greedflation” (economists disagree). Biden's “you're not going to get covid” (same pattern as the Pfizer clip). The black plastic spatula study, the dire wolf, the DeepSeek $6 million and the ChatGPT brain study (the errors were in news headlines, and no large creator could be pinned to them). TIME, CNBC and PBS repeating numbers (media, not creators). A housing dunk (no single viral post could be verified). This American Life's retraction, which outdrew the original episode because the same show aired it, is a counterexample worth knowing. From the second round: the Kellogg chief's “cereal for dinner” and the Oasis ticket prices (the person mocked was not arguing for the position). Libs of TikTok (its targets are private people). Jordan Klepper's rally interviews and the “destroys a college student” videos (no good source on how the clips are chosen). The soup on Van Gogh's Sunflowers (the loudest critics were on the activists' own side). Sam Bankman-Fried as the face of effective altruism, and the Nestlé chairman on water (no viral post with numbers). The man with 17,700 bottles of hand sanitizer was in the first version and is out, because he was a villain and not an advocate. From the search for dunks on contested topics: the press conference outside Columbia's Hamilton Hall, where a spokesperson asked for “basic humanitarian aid” (48 million views, but the occupation was the movement's most radical step, and no good essay defends it). Douglas Murray and Dave Smith on Joe Rogan, and the professor in “What Is a Woman?” (professionals, not bad advocates picked out of a crowd). Kamala Harris explaining Ukraine in 2022 (the clip cuts off the request to explain it simply). An LBC caller who wants every foreigner deported (an extreme position)." }
   ],
   "caveats": [
     "Timestamps are for the YouTube uploads as they were on 1 and 2 December 2026. Quotes come from automatic captions. I corrected the spelling of names, and YouTube bleeps swear words.",
