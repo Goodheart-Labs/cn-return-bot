@@ -39,6 +39,7 @@ const KIND_LABELS: Record<NonNullable<ReviewDraft["kind"]>, string> = {
   small_mistake: "Small mistake",
   missing_context: "Missing context",
   wrong_or_misleading: "Wrong or misleading",
+  background: "Background",
 };
 const NO_NOTE_LABELS: Record<Exclude<ReviewDraft["outcome"], "note">, string> = {
   no_note_needed: "No note needed",

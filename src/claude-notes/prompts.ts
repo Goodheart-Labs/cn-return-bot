@@ -36,6 +36,13 @@ export const NO_IMAGES = "Never download, save or open an image or screenshot fr
 const NO_IMAGES_POST = `${NO_IMAGES} If a claim can only be checked by looking at an image, treat that passage as too_hard.`;
 const NO_IMAGES_TWEET = `${NO_IMAGES} If the tweet can only be checked by looking at an image, run x-no-note with the reason that the image could not be checked.`;
 const WITH_THOUGHTS = "with_thoughts";
+/** The arm on of claude_cn_background (2026-12-01). The two kinds are the ones
+ *  Nathan was shown samples of; arguing with a thesis and confirming a claim
+ *  were left out. */
+const withBackground = (picks: Record<string, string>) => picks.claude_cn_background === "on";
+const CN_BACKGROUND = `
+
+We are also trying out background notes. Where a passage is not wrong or misleading, your research may still have found something most readers of it would want to know: a fact the post left out that changes how the passage reads, or the source of a claim the post gives without one. You may write a note on such a passage, with kind "background" and outcome "note". It needs a source with a checked quote like every other note. It only adds the fact or names the source: it does not argue with the author's opinion, and it does not merely say that a claim is right. Write at most two background notes on a post, the two its readers would miss most, and none when nothing is that useful.`;
 
 /** Where the examples are, in the words of the prompt's first paragraph. */
 const EXAMPLES_PLACE = "In your system prompt";
@@ -92,7 +99,7 @@ export function postTask(params: { modelName: string; examplesAt: string; picks:
 
 The post that you get might be smaller or larger. The longer the context the easier it is to miss something and the way that you can get around this is by using a lot of subagents. So you can do research to figure out what's true, but you should use subagents to check all the specific passages/points (where there's some chance that something could turn out to be misleading in some way). Please be very thorough.
 
-The post that you get might not be worth checking at all. There's not necessarily clean topics that are not worth checking, e.g. even a music video might have a part where someone makes a wrong claim about the world. But generally when people aren't really making claims about the world worth fact-checking or just telling personal stories and nothing else, just playing a game, just a music video, pure entertainment, then you can just not check anything.${askedPassagesSection(asked)}${alreadyCheckedSection(asked)}`;
+The post that you get might not be worth checking at all. There's not necessarily clean topics that are not worth checking, e.g. even a music video might have a part where someone makes a wrong claim about the world. But generally when people aren't really making claims about the world worth fact-checking or just telling personal stories and nothing else, just playing a game, just a music video, pure entertainment, then you can just not check anything.${withBackground(picks) ? CN_BACKGROUND : ""}${askedPassagesSection(asked)}${alreadyCheckedSection(asked)}`;
 }
 
 export function postPrompt(params: { item: QueueItem; dir: string; runDir: string; picks: Record<string, string>; asked: AskedPassages }): string {
@@ -108,7 +115,7 @@ To save a note, write a JSON file to your run folder and run \`bun run claude-no
 { "itemId": "${item.id}",
   "passage": "<copied verbatim from post.md, the shortest span that carries the claim>",
   "claim": "<the passage's claim in neutral self-contained words>",
-  "kind": "small_mistake | missing_context | wrong_or_misleading",
+  "kind": "small_mistake | missing_context | wrong_or_misleading${withBackground(picks) ? " | background" : ""}",
   "outcome": "note | no_note_needed | too_hard",
   "note": "<the note text, without links, or empty>",
   "reasoning": "<2 to 4 sentences: what you found and why the note says what it says>",

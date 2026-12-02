@@ -23,7 +23,7 @@ const VIEWS_WRITE_CHUNK = 1000;
 const runs = () => getSupabaseClient().from("pipeline_runs");
 
 /** The account's own keys in pipeline_state, such as `wsdm:writing_limit`. */
-export const stateKey = (name: "admitted_at" | "writing_limit" | "limit_hit_at" | "test_note_allowance" | "test_notes_announced" | "views_threshold") => `${currentXAccount()}:${name}`;
+export const stateKey = (name: "admitted_at" | "writing_limit" | "limit_hit_at" | "test_note_allowance" | "test_notes_announced" | "views_threshold" | "delete_not_helpful" | "deleted_notes") => `${currentXAccount()}:${name}`;
 
 async function count(query: PromiseLike<{ count: number | null; error: { message: string } | null }>, label: string): Promise<number> {
   const { count: rows, error } = await query;
@@ -52,6 +52,19 @@ export function countOpenNotes(): Promise<number> {
   );
 }
 
+/** The notes Claude wrote on posts handed over in the last 24 hours that no
+ *  longer wait: submitted, refused by X, or expired in the queue. */
+export function countSettledNotesLast24h(): Promise<number> {
+  return count(
+    runs().select("id", { count: "exact", head: true })
+      .eq("x_account", currentXAccount())
+      .in("outcome", ["submitted", "rejected"])
+      .not("note_text", "is", null)
+      .gte("created_at", new Date(Date.now() - SUBMISSION_WINDOW_HOURS * 3_600_000).toISOString()),
+    "settled notes",
+  );
+}
+
 export async function readWriterState(logger: SupabaseLogger): Promise<WriterState> {
   if (!(await logger.getPipelineState(stateKey("admitted_at")))) {
     const testNotesSubmitted = await count(
@@ -71,18 +84,30 @@ export async function readWriterState(logger: SupabaseLogger): Promise<WriterSta
   };
 }
 
-export type QueuedNote = { runId: string; tweetId: string; noteText: string; sourceUrl: string };
+/** evalScore is X's evaluate_note score, once it was saved on the run. */
+export type QueuedNote = { runId: string; tweetId: string; noteText: string; sourceUrl: string; evalScore: number | null };
 
 /** The account's notes that Claude wrote and that wait to be submitted, oldest first. */
 export async function queuedNotes(): Promise<QueuedNote[]> {
   const { data, error } = await runs()
-    .select("id, tweet_id, note_text, source_url")
+    .select("id, tweet_id, note_text, source_url, evalScore:logs->eval->score")
     .eq("x_account", currentXAccount())
     .eq("outcome", "candidate")
     .eq("outcome_reason", QUEUED_REASON)
     .order("created_at", { ascending: true });
   if (error) throw new Error(`Could not read the queued notes: ${error.message}`);
-  return data.map((row) => ({ runId: row.id, tweetId: row.tweet_id, noteText: row.note_text ?? "", sourceUrl: row.source_url ?? "" }));
+  return data.map((row) => ({ runId: row.id, tweetId: row.tweet_id, noteText: row.note_text ?? "", sourceUrl: row.source_url ?? "", evalScore: typeof row.evalScore === "number" ? row.evalScore : null }));
+}
+
+/** Saves X's evaluate_note score in the run's log as `eval.score`, where the
+ *  first account's runs keep theirs. Only cn-x-watch writes a queued run, so
+ *  reading the log and writing it back loses nothing. */
+export async function saveEvalScore(runId: string, score: number): Promise<void> {
+  const { data, error } = await runs().select("logs").eq("id", runId).single();
+  if (error) throw new Error(`Could not read the log of run ${runId}: ${error.message}`);
+  const logs = (data.logs ?? {}) as Record<string, unknown>;
+  const { error: writeError } = await runs().update({ logs: { ...logs, eval: { score } } }).eq("id", runId);
+  if (writeError) throw new Error(`Could not save the score of run ${runId}: ${writeError.message}`);
 }
 
 /** Stores the status X gives each of the account's public notes, such as
@@ -102,6 +127,15 @@ export async function storeNoteStatuses(written: WrittenNote[]): Promise<number>
     if (error) throw new Error(`Could not store the status of note ${note.id}: ${error.message}`);
   }
   return changed.length;
+}
+
+/** Adds a note the delete rule removed from X to the account's list in
+ *  pipeline_state `<account>:deleted_notes`. Its notes row keeps the status
+ *  it had, so the note still counts in our own reports. */
+export async function recordDeletedNote(logger: Pick<SupabaseLogger, "getPipelineState" | "setPipelineState">, noteId: string, now = new Date()): Promise<void> {
+  const stored = await logger.getPipelineState(stateKey("deleted_notes"));
+  const list = stored ? (JSON.parse(stored) as { id: string; at: string }[]) : [];
+  await logger.setPipelineState(stateKey("deleted_notes"), JSON.stringify([...list, { id: noteId, at: now.toISOString() }]));
 }
 
 export async function markTestNoteSubmitted(runId: string): Promise<void> {

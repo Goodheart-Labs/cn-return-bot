@@ -387,6 +387,22 @@ export const CLAUDE_CN_TASTE_TEST: ABTest = {
   ],
 };
 
+// 2026-12-01: background notes on Common Notes posts, on Nathan's word ("let's try and see
+// how much helpful it gets? But be sensitive if people hate it"). Until now the writer left a
+// note only where it found something wrong or misleading, so half of reader visits landed on
+// a post with no note. The arm on lets it also leave up to two sourced notes of the new kind
+// "background" on a post (src/claude-notes/prompts.ts). The arm is drawn from the post's id
+// (cnPostPicks), so a post that is checked again stays in its arm. Read it per post after
+// two weeks, about 2026-12-15: publicly Helpful notes a post in each arm, and the Not
+// helpful votes on the background notes. Not in AB_TESTS, like the taste test.
+export const CLAUDE_CN_BACKGROUND_TEST: ABTest = {
+  name: "claude_cn_background",
+  variants: [
+    { variant: { name: "off", overrides: {} }, weight: 50 },
+    { variant: { name: "on",  overrides: {} }, weight: 50 },
+  ],
+};
+
 // Standalone Pangram wording experiment; sampled in generatePangramCandidates only.
 // Do not add to AB_TESTS: ordinary notes receive neither treatment.
 export const PANGRAM_NOTE_TEST: ABTest = {
