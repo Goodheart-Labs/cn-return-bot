@@ -1,0 +1,59 @@
+{
+  "metadata": {
+    "recordedAt": "2026-11-29T23:56:54.895Z",
+    "cpu": "Intel(R) Core(TM) i7-14650HX",
+    "logicalCpus": 24,
+    "memoryGB": 31.71074676513672,
+    "platform": "win32",
+    "variants": [
+      "both"
+    ],
+    "repeats": 1,
+    "warmups": 3,
+    "indexSamples": 11,
+    "unrelatedUpdates": 4,
+    "articleUpdates": 2,
+    "settleMs": 800,
+    "note": "Local real extension and Supabase; intercepted Substack-shaped HTML; loopback permission granted; no live site or production database. CPU is renderer TaskDuration, not wall-clock wait time."
+  },
+  "results": [
+    {
+      "variant": "both",
+      "scenario": "short",
+      "repeat": 0,
+      "characters": 23377,
+      "indexMedianMs": 1.300000000745058,
+      "initialMarkerMs": 1570.5605,
+      "initialCpuMs": 244.26099999999997,
+      "unrelatedCpuMs": 27.335000000000026,
+      "unrelatedRebuilds": 0,
+      "contentCpuMs": 12.402999999999997,
+      "contentRebuilds": 2,
+      "replacementCpuMs": 30.600000000000016,
+      "replacementRebuilds": 2,
+      "markers": 1,
+      "themeChecked": true,
+      "movedRebuilds": 1,
+      "bundleHash": "bf0a8fcb5d828bb9a81cc1f1c97bfc9b0f69f0ca9db0c876b8e6f5b34c992604"
+    },
+    {
+      "variant": "both",
+      "scenario": "long",
+      "repeat": 0,
+      "characters": 560577,
+      "indexMedianMs": 13.100000001490116,
+      "initialMarkerMs": 479.96140000000014,
+      "initialCpuMs": 364.834,
+      "unrelatedCpuMs": 26.627999999999986,
+      "unrelatedRebuilds": 0,
+      "contentCpuMs": 80.125,
+      "contentRebuilds": 2,
+      "replacementCpuMs": 144.53800000000007,
+      "replacementRebuilds": 2,
+      "markers": 1,
+      "themeChecked": true,
+      "movedRebuilds": 1,
+      "bundleHash": "bf0a8fcb5d828bb9a81cc1f1c97bfc9b0f69f0ca9db0c876b8e6f5b34c992604"
+    }
+  ]
+}

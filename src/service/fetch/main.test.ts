@@ -7,7 +7,7 @@ import { fetchApi } from "../../pipeline/fetch/fetchApi";
 import { fetchPageWithLadder } from "../../pipeline/fetch/fetchLadder";
 import { readPage, readPageForModel } from "../../pipeline/fetch/readPage";
 import { callFetchService } from "../client";
-import { FETCH_IMAGE_PATH, FETCH_SERVICE_SOCKET_VARIABLE, type FetchedImage } from "../contract";
+import { FETCH_API_PATH, FETCH_IMAGE_PATH, type ApiAnswer, FETCH_SERVICE_SOCKET_VARIABLE, type FetchedImage } from "../contract";
 import { startFetchService } from "./main";
 
 // The ladder classifies anything shorter than a few hundred characters as too
@@ -87,6 +87,37 @@ describe("the fetcher", () => {
     await expect(callFetchService(socket, FETCH_IMAGE_PATH, { url: "file:///etc/hostname" })).rejects.toThrow(/not an http or https address/);
   });
 
+  test("shares overlapping API requests through the real socket without mixing ETags", async () => {
+    let release!: () => void;
+    let sawThree!: () => void;
+    const gate = new Promise<void>((done) => { release = done; });
+    const three = new Promise<void>((done) => { sawThree = done; });
+    const validators: (string | null)[] = [];
+    const origin = Bun.serve({ port: 0, fetch: async (request) => {
+      const validator = request.headers.get("If-None-Match");
+      validators.push(validator);
+      if (validators.length === 3) sawThree();
+      await gate;
+      return validator === '"v1"' ? new Response(null, { status: 304 }) : new Response("fresh body", { headers: { etag: '"v1"' } });
+    } });
+    try {
+      const url = `http://127.0.0.1:${origin.port}/conditional.json`;
+      const read = (etag?: string) => callFetchService<ApiAnswer>(socket, FETCH_API_PATH, { url, etag });
+      const pending = Promise.all([read('"v1"'), read('"v1"'), read('"v2"'), read()]);
+      await Promise.race([three, Bun.sleep(2000).then(() => { throw new Error("Conditional requests did not reach the upstream"); })]);
+      await Bun.sleep(25);
+      release();
+      const results = await pending;
+      expect(results[0]).toEqual({ type: "not_modified" });
+      expect(results[1]).toEqual({ type: "not_modified" });
+      expect(results[2]).toEqual({ type: "answer", body: "fresh body", etag: '"v1"' });
+      expect(results[3]).toEqual({ type: "answer", body: "fresh body", etag: '"v1"' });
+      expect(validators).toHaveLength(3);
+      expect(validators.filter((value) => value === '"v1"')).toHaveLength(1);
+      expect(await read('"v1"')).toEqual({ type: "not_modified" });
+      expect(validators).toHaveLength(4);
+    } finally { release(); origin.stop(true); }
+  });
   test("an unknown path is refused", async () => {
     await expect(callFetchService(socket, "/read-file", { path: "/etc/hostname" })).rejects.toThrow(/No such route/);
   });
