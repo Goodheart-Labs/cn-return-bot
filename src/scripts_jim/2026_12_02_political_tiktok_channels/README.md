@@ -1,6 +1,6 @@
 # The biggest political TikTok channels
 
-Jim wanted a sense of what political TikTok looks like (GOO-904). This ranks 329 political accounts by one measure: the number of videos an account posted in the window that TikTok shows with a million views or more. Ties are broken by the views on all of the account's videos from the window. The column # is the place among all accounts.
+Jim wanted a sense of what political TikTok looks like (GOO-904). This ranks 331 political accounts by one measure: the number of videos an account posted in the window that TikTok shows with a million views or more. Ties are broken by the views on all of the account's videos from the window. The column # is the place among all accounts.
 
 Window: videos posted from 2 September 2026 to 2 December 2026.
 
@@ -36,12 +36,12 @@ News outlets post thousands of videos on every subject, so they fill most of the
 | 46 | Raffy Tulfo (@raffytulfoinaction) | Politician | Neither | Philippines | 6.6M | 174 | 26 | 82.1M | 62K |
 | 47 | Jean-Luc Mélenchon (@jlmelenchon) | Politician | Left | France | 3.4M | 118 | 25 | 80.3M | 420K |
 | 48 | Imran Khan Official (@imrankhan.pti) | Politician | Neither | Pakistan | 13.2M | 56 | 25 | 79.8M | 841K |
-| 52 | MeidasTouch (@meidastouch) | Partisan media brand | Left | US | 2.8M | 437 | 21 | 116.1M | 54K |
-| 53 | Tucker Carlson (@tuckercarlson) | Commentator | Right | US | 3.8M | 261 | 21 | 109.6M | 168K |
-| 54 | Claudia Sheinbaum Pardo (@claudiasheinbaum) | Politician | Left | Mexico | 9.7M | 63 | 21 | 75.3M | 465K |
-| 55 | Cory (@corybooker) | Politician | Left | US | 2.0M | 409 | 20 | 99.9M | 4K |
-| 56 | VOX España 🇪🇸 (@vox_espana) | Campaign or party | Right | Spain | 1.2M | 980 | 19 | 111.2M | 28K |
-| 58 | PTI OFFICIAL (@ptiofficial) | Campaign or party | Neither | Pakistan | 7.7M | 433 | 18 | 128.5M | 143K |
+| 49 | Jubilee (@jubilee) | Show or podcast | Neither | US | 3.3M | 263 | 24 | 100.3M | 87K |
+| 53 | MeidasTouch (@meidastouch) | Partisan media brand | Left | US | 2.8M | 437 | 21 | 116.1M | 54K |
+| 54 | Tucker Carlson (@tuckercarlson) | Commentator | Right | US | 3.8M | 261 | 21 | 109.6M | 168K |
+| 55 | Claudia Sheinbaum Pardo (@claudiasheinbaum) | Politician | Left | Mexico | 9.7M | 63 | 21 | 75.3M | 465K |
+| 56 | Cory (@corybooker) | Politician | Left | US | 2.0M | 409 | 20 | 99.9M | 4K |
+| 57 | VOX España 🇪🇸 (@vox_espana) | Campaign or party | Right | Spain | 1.2M | 980 | 19 | 111.2M | 28K |
 
 ## The top 60 of all accounts
 
@@ -95,33 +95,33 @@ News outlets post thousands of videos on every subject, so they fill most of the
 | 46 | Raffy Tulfo (@raffytulfoinaction) | Politician | Neither | Philippines | 6.6M | 174 | 26 | 82.1M | 62K |
 | 47 | Jean-Luc Mélenchon (@jlmelenchon) | Politician | Left | France | 3.4M | 118 | 25 | 80.3M | 420K |
 | 48 | Imran Khan Official (@imrankhan.pti) | Politician | Neither | Pakistan | 13.2M | 56 | 25 | 79.8M | 841K |
-| 49 | C-SPAN (@cspanofficial) | News outlet | Neither | US | 4.2M | 656 | 22 | 100.0M | 21K |
-| 50 | LBC (@lbc) | News outlet | Neither | UK | 1.5M | 622 | 21 | 140.3M | 87K |
-| 51 | Daily Express (@dailyexpress) | News outlet | Neither | UK | 490K | 692 | 21 | 136.6M | 11K |
-| 52 | MeidasTouch (@meidastouch) | Partisan media brand | Left | US | 2.8M | 437 | 21 | 116.1M | 54K |
-| 53 | Tucker Carlson (@tuckercarlson) | Commentator | Right | US | 3.8M | 261 | 21 | 109.6M | 168K |
-| 54 | Claudia Sheinbaum Pardo (@claudiasheinbaum) | Politician | Left | Mexico | 9.7M | 63 | 21 | 75.3M | 465K |
-| 55 | Cory (@corybooker) | Politician | Left | US | 2.0M | 409 | 20 | 99.9M | 4K |
-| 56 | VOX España 🇪🇸 (@vox_espana) | Campaign or party | Right | Spain | 1.2M | 980 | 19 | 111.2M | 28K |
-| 57 | DW News (@dwnews) | News outlet | Neither | Germany | 2.0M | 1,140 | 19 | 98.7M | 13K |
-| 58 | PTI OFFICIAL (@ptiofficial) | Campaign or party | Neither | Pakistan | 7.7M | 433 | 18 | 128.5M | 143K |
-| 59 | The Times and Sunday Times (@thetimes) | News outlet | Neither | UK | 910K | 564 | 18 | 82.8M | 22K |
-| 60 | The Telegraph (@thetelegraph) | News outlet | Neither | UK | 1.1M | 855 | 17 | 98.4M | 7K |
+| 49 | Jubilee (@jubilee) | Show or podcast | Neither | US | 3.3M | 263 | 24 | 100.3M | 87K |
+| 50 | C-SPAN (@cspanofficial) | News outlet | Neither | US | 4.2M | 656 | 22 | 100.0M | 21K |
+| 51 | LBC (@lbc) | News outlet | Neither | UK | 1.5M | 622 | 21 | 140.3M | 87K |
+| 52 | Daily Express (@dailyexpress) | News outlet | Neither | UK | 490K | 692 | 21 | 136.6M | 11K |
+| 53 | MeidasTouch (@meidastouch) | Partisan media brand | Left | US | 2.8M | 437 | 21 | 116.1M | 54K |
+| 54 | Tucker Carlson (@tuckercarlson) | Commentator | Right | US | 3.8M | 261 | 21 | 109.6M | 168K |
+| 55 | Claudia Sheinbaum Pardo (@claudiasheinbaum) | Politician | Left | Mexico | 9.7M | 63 | 21 | 75.3M | 465K |
+| 56 | Cory (@corybooker) | Politician | Left | US | 2.0M | 409 | 20 | 99.9M | 4K |
+| 57 | VOX España 🇪🇸 (@vox_espana) | Campaign or party | Right | Spain | 1.2M | 980 | 19 | 111.2M | 28K |
+| 58 | DW News (@dwnews) | News outlet | Neither | Germany | 2.0M | 1,140 | 19 | 98.7M | 13K |
+| 59 | PTI OFFICIAL (@ptiofficial) | Campaign or party | Neither | Pakistan | 7.7M | 433 | 18 | 128.5M | 143K |
+| 60 | The Times and Sunday Times (@thetimes) | News outlet | Neither | UK | 910K | 564 | 18 | 82.8M | 22K |
 
 ## By leaning, US accounts without news outlets
 
 | Leaning | Accounts | Videos with 1M+ views | Views on all videos |
 |---|---:|---:|---:|
-| Left | 105 | 1,445 | 6.0B |
+| Left | 106 | 1,447 | 6.0B |
 | Right | 49 | 257 | 1.2B |
-| Neither | 10 | 69 | 319.1M |
+| Neither | 11 | 93 | 419.5M |
 
 ## By leaning, all accounts
 
 | Leaning | Accounts | Videos with 1M+ views | Views on all videos |
 |---|---:|---:|---:|
-| Neither | 113 | 3,859 | 19.0B |
-| Left | 142 | 1,588 | 6.7B |
+| Neither | 114 | 3,883 | 19.1B |
+| Left | 143 | 1,590 | 6.7B |
 | Right | 74 | 932 | 4.6B |
 
 ## By kind of account
@@ -129,12 +129,12 @@ News outlets post thousands of videos on every subject, so they fill most of the
 | Kind | Accounts | Videos with 1M+ views | Views on all videos |
 |---|---:|---:|---:|
 | News outlet | 92 | 3,995 | 19.8B |
-| Commentator | 55 | 942 | 3.8B |
+| Commentator | 56 | 944 | 3.9B |
 | Politician | 82 | 597 | 2.7B |
 | Partisan media brand | 20 | 312 | 1.4B |
 | Campaign or party | 29 | 224 | 1.2B |
 | Satire or late night | 10 | 127 | 507.0M |
-| Show or podcast | 22 | 97 | 566.8M |
+| Show or podcast | 23 | 121 | 667.1M |
 | Government | 5 | 69 | 319.9M |
 | Advocacy group | 14 | 16 | 69.3M |
 

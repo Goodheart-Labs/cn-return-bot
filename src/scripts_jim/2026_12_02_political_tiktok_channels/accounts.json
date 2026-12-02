@@ -327,5 +327,7 @@
   {"handle": "theonion", "type": "satire", "leaning": "left", "country": "US"},
   {"handle": "lastweektonighthbo", "type": "satire", "leaning": "left", "country": "US"},
   {"handle": "gutfeldfox", "type": "satire", "leaning": "right", "country": "US"},
-  {"handle": "iancarrollshow", "type": "show-or-podcast", "leaning": "other", "country": "US"}
+  {"handle": "iancarrollshow", "type": "show-or-podcast", "leaning": "other", "country": "US"},
+  {"handle": "jubilee", "type": "show-or-podcast", "leaning": "other", "country": "US"},
+  {"handle": "parkergetajob", "type": "commentator", "leaning": "left", "country": "US"}
 ]
