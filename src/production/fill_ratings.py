@@ -41,6 +41,10 @@ DOWNLOAD_LOOKBACK_DAYS = 7
 NOTE_FILE_TYPE, NOTE_PREFIX = "notes", "notes"
 RATING_FILE_TYPE, RATING_PREFIX = "noteRatings", "ratings"
 AUTHOR_ID = "813EB394B10809EBA8D09BCFA8E2E1C25A2DA0085186867F9E9C00696951C447"
+# The WSDM Cup account (`wsdm`). Read out of the 2026-12-02 dump by its note ids:
+# all 60 looked up carry this author.
+WSDM_AUTHOR_ID = "6E27A28EFD924D90DDE19726CF974DD8E883072F790E8943EB256A4CDF0C7EDE"
+OUR_AUTHOR_IDS = {AUTHOR_ID, WSDM_AUTHOR_ID}
 
 # Columns in the public-dump ratings TSV that are NOT per-tag flags.
 NON_TAG_HELPFUL_COLUMNS = {"helpful", "helpfulnessLevel"}
@@ -148,7 +152,7 @@ def load_our_note_ids() -> set[str]:
         with path.open() as f:
             reader = csv.DictReader(f, delimiter="\t")
             for row in reader:
-                if row.get("noteAuthorParticipantId") == AUTHOR_ID:
+                if row.get("noteAuthorParticipantId") in OUR_AUTHOR_IDS:
                     ids.add(row["noteId"])
         print(f"[notes] {fname}: {len(ids)} cumulative author notes")
     return ids
@@ -307,7 +311,7 @@ def main():
         our_note_ids = load_our_note_ids()
         print(f"\nOur notes in dump: {len(our_note_ids):,}\n")
         if not our_note_ids:
-            raise SystemExit("no notes found for author — check AUTHOR_ID and that notes-*.tsv are downloaded")
+            raise SystemExit("no notes found for author — check OUR_AUTHOR_IDS and that notes-*.tsv are downloaded")
 
         aggregates = aggregate_ratings(our_note_ids, stream=args.stream)
         print(f"\nNotes with at least one rating: {len(aggregates):,}\n")
