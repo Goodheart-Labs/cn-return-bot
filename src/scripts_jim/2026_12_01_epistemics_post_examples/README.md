@@ -17,7 +17,8 @@ Real cases of wrong or one-sided claims on YouTube, podcasts, X and Substack, co
 - “Sidney Powell is lying” in private, “we do not dismiss it” on air: Tucker Carlson's texts (Saying what the audience pays for)
 - Millions died in the camps because there was “no plan”: Darryl Cooper on Tucker Carlson (Saying what the audience pays for)
 - Human error causes “94% of accidents”: Veritasium, paid for by Waymo (Explainer videos built on a shaky fact)
-- “Laziness is a virtue”: Fox News interviews a forum's volunteer moderator (Mocking a bad argument for a good position)
+- “Why would I give you my money?”: a student asks for reparations at a Turning Point event (Mocking the worst advocate of one side)
+- “Laziness is a virtue”: Fox News interviews a forum's volunteer moderator (Mocking the worst advocate of one side)
 - Kurzgesagt deletes one of its most successful videos (Good work that still leaves something out)
 - The poverty line is really $140,000: Michael W. Green (On Substack itself)
 - An invented whistleblower with AI-made proof (Other kinds worth a line)
@@ -538,35 +539,85 @@ Caveat: The fact-check rates its own confidence as moderate, so say “unsupport
 
 Rating: Use with care. Found by our note writers.
 
-## Mocking a bad argument for a good position
+## Mocking the worst advocate of one side
 
-Every good position has some bad advocates: a spokesman with a silly argument, an activist who cannot explain the case, a volunteer who was never meant to speak for anyone. A clip of that person arguing badly is among the most shareable things there are, and the mockery is often deserved. What misleads is the conclusion the audience draws, that the position is as foolish as the argument made for it. This kind does not cover mockery of an extreme position, where the view of the mocked person really is the problem. Each case here has the same four steps: the good position, its bad advocate, the dunk, and what the audience takes away.
+On a political topic where informed people disagree, each side has advocates who argue badly: a student at an open microphone, a passer-by at an activist's stand, an amateur on a debate show. A clip of that person losing is among the most shareable things there are, and the mockery is often deserved. What misleads is the conclusion the audience draws, that the whole side has no better argument. The first six cases are of this sort. The last two are about positions that the evidence supports and that a bad advocate made look foolish. This kind does not cover mockery of an extreme position, where the view of the mocked person really is the problem. Each case has the same four steps: the position, its bad advocate, the dunk, and what the audience takes away.
 
-### “Laziness is a virtue”: Fox News interviews a forum's volunteer moderator
+### “Why would I give you my money?”: a student asks for reparations at a Turning Point event
 
-*A volunteer moderator of Reddit's r/antiwork (the bad advocate), Jesse Watters of Fox News (the dunk). Fox News, then YouTube and Reddit, 25 Jan 2022. About 3.6 million viewers that night, and 2.4 million views for one copy on YouTube*
+*A student at an open microphone (the bad advocate), a speaker for Turning Point USA (the dunk). TikTok, 23 Oct 2026. 2.5 million views, 174,000 likes*
 
-A forum where 1.7 million people complained about bad jobs is represented on national television by one moderator, who had not asked the others. The host laughs, and within a day the forum falls apart.
+A 39-second clip from an event of a conservative student organisation. A student asks where the reparations are, gets a sharp answer, and takes the demand back within seconds. The caption laughs at the reversal.
 
-- **The reasonable position:** Many jobs pay too little and treat people badly, and workers are right to ask for more. By January 2022 this was the mood of r/antiwork, a forum on Reddit that had grown to 1.7 million members.
-- **Its bad advocate:** One of the forum's volunteer moderators, a 30-year-old dog walker, who gave the interview over the objection of other moderators and without asking the members. Asked whether the forum encourages people to be lazy, the moderator said that laziness is a virtue.
-- **The dunk:** The host, Jesse Watters, opened with “Why do you like the idea of being home, not working, but still getting paid by corporate America?” When the moderator said they would like to teach philosophy, he closed with “I would love to take your class”.
-- **What the audience takes away:** That people who complain about work simply do not want to work. The members were furious about the interview. The forum shut its doors for a while the next day, and a new one with the motto “Food, Healthcare, and Homes: for ALL WAGES” gained more than 400,000 members within 24 hours.
+- **The reasonable position:** The United States should compensate Black Americans for slavery and for the housing and lending rules that kept them from building wealth long after it. Serious people argue this in detail, and serious people argue against it.
+- **Its bad advocate:** A student at the microphone, who asks “Where are our reparations?” and has no answer ready for what follows.
+- **The dunk:** The speaker asks “Are you a slave?” and says “Why would I give you my money? That is insane.” The student retreats to “We're not asking you for money”. Turning Point USA posted the exchange with the caption “So… are we asking for money or not?”
+- **What the audience takes away:** That the demand for reparations falls apart at the first question. The best-known case for it, by Ta-Nehisi Coates, does not rest on anyone alive having been a slave. It rests on policies such as redlining, which shut Black families out of ordinary mortgages for decades.
 
-> I think laziness is a virtue in a society where people constantly want you to be productive 24/7
+> Where are our reparations? [...] We're not asking you for money.
 
 The claim:
-- The interview, from 1:07: https://youtu.be/3yUMIFYBMnc?t=67
+- The clip: https://www.tiktok.com/@turningpointusaofficial/video/7699913645827968270
 
 Why it is wrong or incomplete:
-- Vice: the moderator gave the interview “over the objection of other moderators and without consulting the community”. https://www.vice.com/en/article/ok-wtf-is-going-on-with-the-antiwork-subreddit-and-the-fox-news-ambush
-- Wikipedia on the forum: its size, the audience of the show, and the new forum that members founded the next day. https://en.wikipedia.org/wiki/R/antiwork
+- Ta-Nehisi Coates, “The Case for Reparations”, The Atlantic, 2014: the argument from housing policy in living memory. https://www.theatlantic.com/magazine/archive/2014/06/the-case-for-reparations/361631/
 
-Why it is expected: A prime-time opinion show gains more from one unprepared guest than from a labour economist. The clip then travels as “this is what these people are like”.
+Why it is expected: A campus tour films hours of open microphone and posts the 39 seconds in which the other side trips. A stumble makes a better clip than a prepared answer.
 
-Caveat: The forum was founded by anarchists who really did want to abolish work, so the moderator was closer to its origins than to most of its 1.7 million members. The moderator received threats afterwards, which is why this text leaves out the name.
+Caveat: The student's answer did contradict the question, so the mockery is fair. I read the clip's automatic subtitles and did not watch it, and I do not know what was said before and after.
 
-Rating: Strong. Documented case.
+Rating: Good. Documented case.
+
+### “Like asking is two plus two equals four”: Harry Sisson and an opponent of immigration
+
+*A participant in Jubilee's “Surrounded” (the bad advocate), Harry Sisson (the dunk). TikTok, 1 Nov 2026. 961,000 views, 111,000 likes*
+
+A clip from the debate show that seats one prepared guest in a circle of amateurs. Here the guest is a Democratic commentator who knows the budget office's numbers, and the amateur argues that there is too much immigration without any numbers at all.
+
+- **The reasonable position:** The immigration of low-skilled workers has costs as well as benefits, above all for the workers who compete with the newcomers, and a country may reasonably want less of it. Economists disagree about how large those costs are.
+- **Its bad advocate:** A participant who says that immigrants “devalued our currency” and that companies want to leave Los Angeles because of them, and who gives no figure when asked how that is known.
+- **The dunk:** Harry Sisson cites the Congressional Budget Office: the recent rise in immigration adds trillions to the economy and lowers the deficit by $0.9 trillion. He tells the participant “you didn't have any data”, and says the economic data are so clear that it is “like asking is two plus two equals four”.
+- **What the audience takes away:** That the case against immigration is only ever made without data. The economist George Borjas makes it with data: more workers of one skill level lower the wages of that group, by his estimate at least 3% for every 10% more workers.
+
+> the economic data on immigration is abundantly clear [...] it's just like asking is two plus two equals four
+
+The claim:
+- The clip: https://www.tiktok.com/@jubilee/video/7703256286539861278
+
+Why it is wrong or incomplete:
+- George Borjas in Politico, 2016: “Anyone who tells you that immigration doesn't have any negative effects doesn't understand how it really works.” https://www.politico.com/magazine/story/2016/09/trump-clinton-immigration-economy-unemployment-jobs-214216/
+- The budget office's report that Sisson cites. His deficit number is right: $0.9 trillion less over 2024 to 2034. https://www.cbo.gov/publication/60165
+
+Why it is expected: The show seats a professional among amateurs. The clip that travels is the one in which the amateur has nothing to answer.
+
+Caveat: Sisson's number is correct and the participant's claims were weak. The clip misleads only by what it leaves standing, that the economics is as settled as arithmetic. I read the clip's automatic subtitles and did not watch it, and I do not know what was said before and after.
+
+Rating: Good. Documented case.
+
+### “What argument she thought she was making”: a pro-choice woman at a pro-life stand
+
+*A woman arguing with pro-life activists (the bad advocate), Students for Life of America (the dunk). TikTok, 26 Oct 2026. 680,000 views, 67,000 likes*
+
+A pro-life student group films a woman who argues with its activists, loses her thread and ends up on their side by accident. The group posts it with a caption that laughs at her.
+
+- **The reasonable position:** A woman should be able to end a pregnancy, because nobody can be made to keep someone else alive with their own body. Philosophers have argued this for fifty years, and others have argued against it just as seriously.
+- **Its bad advocate:** A woman who stops to argue with the activists. She says “My body is my choice”, then that a child is “not a baby until it's born”, then that she herself was born two months early and was a baby all the same.
+- **The dunk:** The activist answers “Maybe you're not actually pro-choice.” Students for Life posted the exchange with the caption “We're still trying to figure out what argument she thought she was making…”
+- **What the audience takes away:** That people who defend abortion cannot say why. The best-known argument for it, by the philosopher Judith Jarvis Thomson, starts by granting that the fetus is a person, and still concludes that abortion can be permissible.
+
+> My baby is not born until that baby comes out of me. [...] Just because I was born two months premature, does that mean that I'm not a baby?
+
+The claim:
+- The clip: https://www.tiktok.com/@studentsforlife/video/7701043568902802701
+
+Why it is wrong or incomplete:
+- Judith Jarvis Thomson, “A Defense of Abortion”, 1971: “I propose, then, that we grant that the fetus is a person from the moment of conception.” https://spot.colorado.edu/~heathwoo/Phil160,Fall02/thomson.htm
+
+Why it is expected: An activist group needs clips, and a confused opponent is the best clip there is. Nothing rewards the group for posting the opponents who argued well.
+
+Caveat: Her argument did fall apart, so the mockery is fair, and the reach is modest next to the other cases. I read the clip's automatic subtitles and did not watch it, and I do not know what was said before and after.
+
+Rating: Good. Documented case.
 
 ### “More math tutoring, fewer sleepovers”: the worst argument for skilled immigration
 
@@ -595,6 +646,59 @@ Why it is expected: A post that calls its readers' culture mediocre invites the 
 Caveat: Mocking the sitcom theory is fair. The H-1B visa itself is more disputed than skilled immigration in general, for example over outsourcing firms and over how the visas are handed out. Both people here are on the political right.
 
 Rating: Strong. Documented case.
+
+### “Laziness is a virtue”: Fox News interviews a forum's volunteer moderator
+
+*A volunteer moderator of Reddit's r/antiwork (the bad advocate), Jesse Watters of Fox News (the dunk). Fox News, then YouTube and Reddit, 25 Jan 2022. About 3.6 million viewers that night, and 2.4 million views for one copy on YouTube*
+
+A forum where 1.7 million people complained about bad jobs is represented on national television by one moderator, who had not asked the others. The host laughs, and within a day the forum falls apart.
+
+- **The reasonable position:** Many jobs pay too little and treat people badly, and workers are right to ask for more. By January 2022 this was the mood of r/antiwork, a forum on Reddit that had grown to 1.7 million members.
+- **Its bad advocate:** One of the forum's volunteer moderators, a 30-year-old dog walker, who gave the interview over the objection of other moderators and without asking the members. Asked whether the forum encourages people to be lazy, the moderator said that laziness is a virtue.
+- **The dunk:** The host, Jesse Watters, opened with “Why do you like the idea of being home, not working, but still getting paid by corporate America?” When the moderator said they would like to teach philosophy, he closed with “I would love to take your class”.
+- **What the audience takes away:** That people who complain about work simply do not want to work. The members were furious about the interview. The forum shut its doors for a while the next day, and a new one with the motto “Food, Healthcare, and Homes: for ALL WAGES” gained more than 400,000 members within 24 hours.
+
+> I think laziness is a virtue in a society where people constantly want you to be productive 24/7
+
+The claim:
+- The interview, from 1:07: https://youtu.be/3yUMIFYBMnc?t=67
+
+Why it is wrong or incomplete:
+- Vice: the moderator gave the interview “over the objection of other moderators and without consulting the community”. https://www.vice.com/en/article/ok-wtf-is-going-on-with-the-antiwork-subreddit-and-the-fox-news-ambush
+- Wikipedia on the forum: its size, the audience of the show, and the new forum that members founded the next day. https://en.wikipedia.org/wiki/R/antiwork
+
+Why it is expected: A prime-time opinion show gains more from one unprepared guest than from a labour economist. The clip then travels as “this is what these people are like”.
+
+Caveat: The forum was founded by anarchists who really did want to abolish work, so the moderator was closer to its origins than to most of its 1.7 million members. The moderator received threats afterwards, which is why this text leaves out the name.
+
+Rating: Strong. Documented case.
+
+### One professional against 20 amateurs: Jubilee's “Surrounded”
+
+*Jubilee (the producer), with Charlie Kirk, Mehdi Hasan and Ben Shapiro as the professionals. YouTube, 2024 and 2025. 46 million views (Kirk), 19 million (Hasan), 18 million (Shapiro)*
+
+A whole show built on this pattern, in both political directions. A producer picks about 20 ordinary people to stand for one side and seats a professional debater from the other side in the middle. The clips that travel are the ones in which an amateur looks foolish.
+
+- **The reasonable position:** Whatever the 20 believe. In one episode they are liberal students, in another voters for Kamala Harris, in a third people on the far right. The show's casting call asks for groups such as “Conspiracy Theorists” and “Conservative Christians”.
+- **Its bad advocate:** The weakest of the 20. In the episode with the progressive journalist Mehdi Hasan, a participant says “I, frankly, don't care being called a Nazi at all”. Hasan wrote afterwards that he had not known they would be “actual outright open fascists”. The episode's title calls them “Far-Right Conservatives”.
+- **The dunk:** The professional's best moments, cut into short clips. Each side shares the clips in which its own champion wins.
+- **What the audience takes away:** That the other side consists of people like the weakest of the 20. A writer in UnHerd describes the point of the show as clips that let supporters of either side think: “Wow, look how stupid the other side is”.
+
+The claim:
+- Charlie Kirk against 25 liberal college students: https://youtu.be/WV29R1M25n8
+- Mehdi Hasan against 20 far-right conservatives: https://youtu.be/2S-WJN3L5eo
+- Ben Shapiro against 25 Kamala Harris voters: https://youtu.be/QK-liQhqPjs
+
+Why it is wrong or incomplete:
+- NBC News on the Hasan episode and on how the show recruits its participants. https://www.nbcnews.com/tech/internet/jubilee-debate-video-fascist-participant-roils-internet-rcna220303
+- UnHerd: “more of a game show than a forum for political dialogue”. https://unherd.com/newsroom/the-mehdi-hasan-jubilee-debate-was-made-for-outrage/
+- Vox, with the research: such debates “almost never happen in real life”. https://www.vox.com/culture/376748/jubilee-politics-debate-charlie-kirk-ben-shapiro-liberal-conservative
+
+Why it is expected: The producer is paid for views and the professional for clips of wins. Both get more of them from a weak opponent than from a strong one.
+
+Caveat: Many of the amateurs hold their own, and the participants in the Hasan episode did describe themselves as far right. There are no timestamps here: I checked the view counts and the press reports and did not watch the episodes. The Hasan episode is also a different thing from the other two: its participants hold extreme positions, so mocking them is not a dunk on a bad argument for a good position.
+
+Rating: Good. Documented case.
 
 ### The man who called weedkiller safe to drink and would not drink it
 
@@ -645,33 +749,6 @@ Why it is wrong or incomplete:
 Why it is expected: A famous expert who concedes on camera is the most clippable minute of a three-hour show. The concession travels and the rest does not.
 
 Caveat: The dunk on CNN is fair. Only the conclusion that the audience drew from it is wrong.
-
-Rating: Good. Documented case.
-
-### One professional against 20 amateurs: Jubilee's “Surrounded”
-
-*Jubilee (the producer), with Charlie Kirk, Mehdi Hasan and Ben Shapiro as the professionals. YouTube, 2024 and 2025. 46 million views (Kirk), 19 million (Hasan), 18 million (Shapiro)*
-
-A whole show built on this pattern, in both political directions. A producer picks about 20 ordinary people to stand for one side and seats a professional debater from the other side in the middle. The clips that travel are the ones in which an amateur looks foolish.
-
-- **The reasonable position:** Whatever the 20 believe. In one episode they are liberal students, in another voters for Kamala Harris, in a third people on the far right. The show's casting call asks for groups such as “Conspiracy Theorists” and “Conservative Christians”.
-- **Its bad advocate:** The weakest of the 20. In the episode with the progressive journalist Mehdi Hasan, a participant says “I, frankly, don't care being called a Nazi at all”. Hasan wrote afterwards that he had not known they would be “actual outright open fascists”. The episode's title calls them “Far-Right Conservatives”.
-- **The dunk:** The professional's best moments, cut into short clips. Each side shares the clips in which its own champion wins.
-- **What the audience takes away:** That the other side consists of people like the weakest of the 20. A writer in UnHerd describes the point of the show as clips that let supporters of either side think: “Wow, look how stupid the other side is”.
-
-The claim:
-- Charlie Kirk against 25 liberal college students: https://youtu.be/WV29R1M25n8
-- Mehdi Hasan against 20 far-right conservatives: https://youtu.be/2S-WJN3L5eo
-- Ben Shapiro against 25 Kamala Harris voters: https://youtu.be/QK-liQhqPjs
-
-Why it is wrong or incomplete:
-- NBC News on the Hasan episode and on how the show recruits its participants. https://www.nbcnews.com/tech/internet/jubilee-debate-video-fascist-participant-roils-internet-rcna220303
-- UnHerd: “more of a game show than a forum for political dialogue”. https://unherd.com/newsroom/the-mehdi-hasan-jubilee-debate-was-made-for-outrage/
-- Vox, with the research: such debates “almost never happen in real life”. https://www.vox.com/culture/376748/jubilee-politics-debate-charlie-kirk-ben-shapiro-liberal-conservative
-
-Why it is expected: The producer is paid for views and the professional for clips of wins. Both get more of them from a weak opponent than from a strong one.
-
-Caveat: Many of the amateurs hold their own, and the participants in the Hasan episode did describe themselves as far right. There are no timestamps here: I checked the view counts and the press reports and did not watch the episodes. The Hasan episode is also a different thing from the other two: its participants hold extreme positions, so mocking them is not a dunk on a bad argument for a good position.
 
 Rating: Good. Documented case.
 
@@ -1148,7 +1225,7 @@ Rating: Strong. Documented case.
 
 **Kinds first.** I started from the six kinds on the idea list, split the podcast kind in two (a guest says it, the host says it himself) and added Substack and a group of other kinds.
 
-**Our own notes.** I queried the production database for notes that our note writers wrote on large creators, ranked by the note judge's scores and by reader votes. That gave the freshest cases, all from the last weeks, with the passage, the second it starts at, and sources. 11 of the 49 cases come from there.
+**Our own notes.** I queried the production database for notes that our note writers wrote on large creators, ranked by the note judge's scores and by reader votes. That gave the freshest cases, all from the last weeks, with the passage, the second it starts at, and sources. 11 of the 52 cases come from there.
 
 **Five research agents.** In parallel, five agents searched and read the web, one each for podcasts and Tucker Carlson, wrong numbers, dunks, good work with gaps, and Substack plus other kinds. Each reported the claim, the link, the rebuttal, the incentive, the weaknesses of the case and the leads it dropped. One of them found the bed nets episode.
 
@@ -1164,6 +1241,8 @@ Rating: Strong. Documented case.
 
 **Dunks, done again.** The first version of this kind was hard to follow and did not match the idea, which is that a clearly bad advocate of a reasonable position gets mocked. Two more agents searched for such cases, one for positions that economists agree on and one for culture and politics in both directions. I kept five of their finds after reading the posts and sources myself, and rewrote the four older cases in the same four steps. A third pass the same day moved four cases out of this kind, because in them nobody makes a bad argument for a good position: two mock an overstatement, one sells a clumsy answer as a confession, and one rests on a misread phrase.
 
+**Dunks on contested topics.** Jim then narrowed the kind once more, to political topics on which informed people disagree, and away from mockery of Trump supporters. For the ranking of political TikTok accounts (GOO-904) I had saved the captions of about 100,000 videos. I searched them for debate clips on such topics, read the automatic subtitles of 20 candidates, and added the three that fit: reparations, immigration and abortion.
+
 **Leads left out.** Jordan Peterson on climate models (2022, more opinion than fact). Bret Weinstein on AIDS (the 2026 Rogan episode is the stronger version). The Ray Epps theory (no clip to link). Andrew Huberman and his sponsors, and Hasan Minhaj's invented stories (only paraphrases or secondary sources). The Kellogg “cereal for dinner” clip and “greedflation” (economists disagree). Biden's “you're not going to get covid” (same pattern as the Pfizer clip). The black plastic spatula study, the dire wolf, the DeepSeek $6 million and the ChatGPT brain study (the errors were in news headlines, and no large creator could be pinned to them). TIME, CNBC and PBS repeating numbers (media, not creators). A housing dunk (no single viral post could be verified). This American Life's retraction, which outdrew the original episode because the same show aired it, is a counterexample worth knowing. From the second round: the Kellogg chief's “cereal for dinner” and the Oasis ticket prices (the person mocked was not arguing for the position). Libs of TikTok (its targets are private people). Jordan Klepper's rally interviews and the “destroys a college student” videos (no good source on how the clips are chosen). The soup on Van Gogh's Sunflowers (the loudest critics were on the activists' own side). Sam Bankman-Fried as the face of effective altruism, and the Nestlé chairman on water (no viral post with numbers). The man with 17,700 bottles of hand sanitizer was in the first version and is out, because he was a villain and not an advocate.
 
 ## Caveats
@@ -1171,5 +1250,5 @@ Rating: Strong. Documented case.
 - Timestamps are for the YouTube uploads as they were on 1 and 2 December 2026. Quotes come from automatic captions. I corrected the spelling of names, and YouTube bleeps swear words.
 - Many cases are from October and November 2026, after the period my training covers. For those I rely only on the linked sources and on our notes.
 - The podcast cases lean one way politically, because Rogan and Carlson have the documented record. The cases that cut the other way are John Oliver, Elizabeth Warren on Wendy's, the weedkiller clip, Yang's $500 statistic, Empire of AI and the Reddit hoax, and the dunk cases come from both sides. Mix them if the post should not read as partisan.
-- Every statement about a named person is tied to a linked source. Our reader could not open four of them, so I did not read these myself: Anthropic's filing at the SEC, the ivermectin trial on PubMed, Wageningen University's page on microplastics and the review in the journal Addiction. I also did not watch the three Jubilee episodes. Before a case goes into the post, watch the clip yourself once.
+- Every statement about a named person is tied to a linked source. Our reader could not open four of them, so I did not read these myself: Anthropic's filing at the SEC, the ivermectin trial on PubMed, Wageningen University's page on microplastics and the review in the journal Addiction. I also did not watch the three Jubilee episodes or the three TikTok clips, whose automatic subtitles I read. Before a case goes into the post, watch the clip yourself once.
 - The ratings are mine. “Strong” means the claim is checkable, the source is solid and the case survives the obvious objection. “Use with care” means the rebuttal is itself disputed or the case may backfire with this audience.
