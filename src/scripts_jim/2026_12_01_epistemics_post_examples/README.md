@@ -2,15 +2,20 @@
 
 Real cases of wrong or one-sided claims on YouTube, podcasts, X and Substack, collected for the opening of the post that asks Substack to try Community Notes. Each case gives the claim, a link to the exact place where it is made, the best source that shows what is wrong, and the incentive that makes it unsurprising.
 
-## Top picks
+## Jim's top picks
 
 - Bed nets “created widespread hunger”: Forrest Galante on Joe Rogan (A host lets a guest say false things)
+- “57% of Americans can't afford an unexpected $500 bill”: Andrew Yang on Joe Rogan (Honest people repeat a wrong number)
+- “95% of AI-driven projects fail”: Fireship builds a video on the MIT number (Explainer videos built on a shaky fact)
+- John Oliver on rent, without the case against rent control (Good work that still leaves something out)
+
+## Claude's top picks
+
 - A football tackle was “a vaccine cardiac arrest”: Peter McCullough on Joe Rogan (A host lets a guest say false things)
 - Three friends cured of stage four cancer by a dewormer: Mel Gibson on Joe Rogan (A host lets a guest say false things)
 - HIV does not cause AIDS, says the host: Joe Rogan to Jocko Willink (The host repeats it himself)
-- A fact-check is “measurably hurting the company”: Tucker Carlson's texts (Saying what the audience pays for)
+- “Sidney Powell is lying” in private, “we do not dismiss it” on air: Tucker Carlson's texts (Saying what the audience pays for)
 - Millions died in the camps because there was “no plan”: Darryl Cooper on Tucker Carlson (Saying what the audience pays for)
-- “95% of AI-driven projects fail”: Fireship builds a video on the MIT number (Explainer videos built on a shaky fact)
 - Human error causes “94% of accidents”: Veritasium, paid for by Waymo (Explainer videos built on a shaky fact)
 - A Pfizer executive “admits” the vaccine was never tested for transmission (The dunk on the other side's worst case)
 - Kurzgesagt deletes one of its most successful videos (Good work that still leaves something out)
@@ -197,23 +202,30 @@ Rating: Strong. Found by our note writers.
 
 When a show lives on the trust of an audience that wants one story, the truth becomes a business risk. Tucker Carlson's own messages say so in plain words.
 
-### A fact-check is “measurably hurting the company”: Tucker Carlson's texts
+### “Sidney Powell is lying” in private, “we do not dismiss it” on air: Tucker Carlson's texts
 
-*Tucker Carlson, then a Fox News host. Private messages, published in the court filings of Dominion v. Fox, Nov 2020, published Feb 2023. Fox later paid Dominion $787.5 million*
+*Tucker Carlson, then a Fox News host. His Fox News show, and his private messages from the court filings of Dominion v. Fox, Nov 2020, messages published Feb 2023. Fox later paid Dominion $787.5 million*
 
-A Fox reporter fact-checked a Trump tweet that said voting machines had deleted votes. Carlson asked a colleague to get her fired, because the fact-check was hurting the share price. Her tweet was deleted. Six days later he wrote that Trump's lawyer was lying about the fraud. In his own words, he knew what was true and treated saying it as a risk to the business.
+After the 2020 election, Donald Trump's lawyers said that voting machines from the company Dominion had moved millions of votes to Joe Biden. Dominion sued Fox News for spreading this, and the court published the hosts' private messages. On 7 November Carlson called the software claim “absurd”. On 12 November a Fox reporter fact-checked it, and he asked a colleague to get her fired, because the fact-check was hurting the share price. On 16 November he wrote that Trump's lawyer Sidney Powell “is lying”. That same evening he told his viewers that her claim was shocking, “but we do not dismiss it out of hand”, and that nobody in power would even consider that something was wrong with the software. Three days later he said on air that she had shown no evidence, and added that he was hopeful she would. In 2023, in front of a pro-Trump crowd, he mocked the idea that Biden's 81 million votes and the voting software were sound.
 
-> Please get her fired. [...] It needs to stop immediately, like tonight. It's measurably hurting the company. The stock price is down. Not a joke.
+> In private, 16 Nov 2020: “Sidney Powell is lying.” On air, the same day: “That is a shocking claim, but we do not dismiss it out of hand.”
 
 The claim:
-- The messages, with dates and recipients: https://www.newsweek.com/tucker-carlson-fox-news-texts-about-election-five-bombshells-1782130
+- Fox's transcript of his show on 16 Nov 2020. Search the page for “dismiss it out of hand”: https://www.foxnews.com/transcript/tucker-carlson-this-show-is-not-going-anywhere-its-getting-bigger
+- His monologue of 19 Nov 2020: no evidence so far, and “we are certainly hopeful that she will” come forward: https://www.foxnews.com/opinion/tucker-carlson-rudy-giuliani-sidney-powell-election-fraud
+- His speech of 15 Jul 2023, from 27:12: 81 million votes “seems like a lot”: https://youtu.be/jxRjIvzJkZs?t=1632
 
 Why it is wrong or incomplete:
+- The New York Times sets his private messages next to his broadcasts, day by day. https://www.boston.com/news/politics/2023/02/25/what-fox-news-hosts-said-privately-vs-publicly-about-voter-fraud/
+- Snopes on the court filing: “Sidney Powell is lying”, written to a producer on 16 Nov 2020. https://www.snopes.com/news/2023/02/17/tucker-carlson-trump-demonic-force-destroyer/
+- The messages with dates and recipients, including “Please get her fired. [...] It's measurably hurting the company. The stock price is down.” https://www.newsweek.com/tucker-carlson-fox-news-texts-about-election-five-bombshells-1782130
+- Reason on the 2023 speech: he now lends weight to a story that he “publicly called unsubstantiated and privately called a lie”. https://reason.com/2023/07/17/tucker-carlson-lends-credence-to-the-stolen-election-story-he-dismissed-as-a-lie/
+- Rolling Stone: in January 2021 he wrote about Trump “I hate him passionately”, while defending him on air. https://www.rollingstone.com/politics/politics-news/tucker-carlson-trump-hate-him-passionately-dominion-lawsuit-1234692527/
 - Associated Press on the filing: the reporter's fact-check was deleted, and viewers were leaving Fox for Newsmax. https://wjla.com/news/nation-world/dominion-voting-case-lawsuit-election-fear-fox-news-lies-2020-machines-trump-president-donald-audience-joe-biden-arizona-suzanne-scott-tucker-carlson-sean-hannity-neil-cavuto-newsmax
 
-Why it is expected: Viewers were leaving for a channel that told them what they wanted to hear. The messages say plainly that the truth was costing money.
+Why it is expected: Viewers were leaving for a channel that told them what they wanted to hear, and his messages say plainly that the truth was costing money. When he did criticise the lawyer on air, his own viewers turned on him.
 
-Caveat: The messages do not show him saying the opposite on his own show. On air he asked the lawyer for evidence. Use this case as proof of the incentive, not as proof that he lied about the 2020 election.
+Caveat: He never said on his show that the machine claims were true, and on 19 November he told viewers that the lawyer had shown no evidence. So he did not state something he knew to be false. He presented as an open question what he privately called absurd and a lie. That is how the New York Times puts it too: the private and public statements “weren't always contradictory”.
 
 Rating: Strong. Documented case.
 
@@ -264,24 +276,26 @@ Rating: Good. Documented case.
 
 None of these people is lying. A striking number arrives with a trusted name on it, checking it would take an afternoon, and the number is too good to leave out.
 
-### “95 percent of businesses” got nothing from AI: The Ringer
+### “95% of AI projects don't even make a profit”: a sketch with 3.4 million views
 
-*Brian Phillips (writer). The Ringer, 4 Nov 2025. Not measured*
+*Alberta Tech (short comedy videos about the tech industry). YouTube Shorts, 3 Oct 2025. 3.4 million views, and 1.2 million on the follow-up. The debunk has 14,000*
 
-Three months after the “MIT study” went round, a respected writer uses it as the key fact of an explainer on the AI bubble. The report says something else. 80% of the companies it surveyed never ran a pilot, and of those that did, about a quarter succeeded. Its 5% figure rests on 52 interviews.
+Six weeks after the “MIT study” went round, its number is the first line of a comedy sketch, as something everybody has heard. In a follow-up the creator says the study found that 95% of AI projects make no profit. The report did not measure the profit of AI projects. 80% of the companies it surveyed never ran a pilot, about a quarter of those that did succeeded, and its 5% figure rests on 52 interviews. Firstpost, an Indian news channel, told 1.2 million viewers that “95% of enterprise AI pilots fail”.
 
-> Yet according to an MIT study released in August, 95 percent of businesses that have deployed generative AI have gotten no value from it.
+> Did you hear that 95% of AI projects don't even make a profit?
 
 The claim:
-- The article: https://www.theringer.com/2025/11/04/tech/ai-bubble-burst-popping-explained-collapse-or-not-chatgpt
+- The sketch, from the first second: https://youtu.be/VJN9nmGX_Ew
+- The follow-up: “there was this MIT study that went viral”: https://youtu.be/wqbWsMLJ48s
+- Firstpost, from 0:27: https://youtu.be/Zsh6VgcYCdI?t=27
 
 Why it is wrong or incomplete:
 - 80,000 Hours takes the report apart: what the 95% measures, the sample, and what the authors sell. This is the video from the idea list. https://youtu.be/D5lWbeBxzPs?t=42
 - The same as a transcript, with its sources. https://80000hours.org/podcast/episodes/ai-workplace-mit-study/
 
-Why it is expected: An explainer needs one hard number to anchor it, and “MIT” makes a number feel safe to repeat.
+Why it is expected: A number that everybody has heard makes a good first line for a joke. Nobody checks the premise of a joke, and the joke then teaches the number to three million more people.
 
-Caveat: It is one sentence in a long and balanced article. The host of the debunk says he took the study seriously himself at first.
+Caveat: The sketch is comedy, and its real point, that companies add AI to please investors, does not depend on the number. This case replaces an article in The Ringer that used the same number.
 
 Rating: Good. Documented case.
 
@@ -307,25 +321,27 @@ Caveat: Sleep does matter, and Walker is a real expert. The example shows overcl
 
 Rating: Strong. Documented case.
 
-### “Almost half can't afford an unexpected $400 bill”: Andrew Yang
+### “57% of Americans can't afford an unexpected $500 bill”: Andrew Yang on Joe Rogan
 
-*Andrew Yang (then a presidential candidate), and many others since. NPR Morning Edition, 23 Oct 2019. National radio*
+*Andrew Yang (then a presidential candidate), host Joe Rogan. The Joe Rogan Experience #1245, YouTube, 12 Feb 2019. 6.8 million views on YouTube*
 
-Yang, the candidate known for numbers, uses two famous ones in a single sentence. The Federal Reserve survey behind the second asks how people would pay, not whether they can: 63% would use cash or the same as cash, and 12% could not pay at all. The first comes from a 2017 poll of full-time workers by a job site. Bernie Sanders used a 60% version in 2025. Two of the clearest rebuttals are Substack posts.
+This is the interview that made Yang known. He argues for a basic income and backs it with two famous numbers, and both come from surveys that asked something else. The 57% matches a Bankrate poll that asked how people would pay a surprise $500 bill: about 40% from savings, 21% with a credit card, 20% by cutting other spending. The Federal Reserve asks the same about $400, and 12% say they could not pay at all. “Paycheck to paycheck” comes from polls by a job site and a lender. Eight months later Yang said on national radio that 78% live paycheck to paycheck and almost half cannot afford a $400 bill, and Bernie Sanders uses a 60% version. Two of the clearest rebuttals are Substack posts.
 
-> 78% of us are living paycheck to paycheck and almost half can't afford an unexpected $400 bill.
+> we all know that right now most Americans are living paycheck to paycheck. 57% of Americans can't afford an unexpected $500 bill.
 
 The claim:
-- The interview transcript: https://www.nprillinois.org/politics/2019-10-23/democratic-presidential-candidate-andrew-yang-on-his-universal-basic-income-plan
+- Watch from 9:54: https://youtu.be/cTsEzmFamZ8?t=594
+- On NPR in October 2019: “78% of us are living paycheck to paycheck and almost half can't afford an unexpected $400 bill”: https://www.nprillinois.org/politics/2019-10-23/democratic-presidential-candidate-andrew-yang-on-his-universal-basic-income-plan
 
 Why it is wrong or incomplete:
+- Slow Boring: “This economic myth needs to go away”. The share who cannot afford a sudden $400 expense is 13%. https://www.slowboring.com/p/this-economic-myth-needs-to-go-away
+- Noah Smith on where the 60% comes from: a lender's survey with a secret method, contradicted by several government surveys. https://www.noahpinion.blog/p/paycheck-to-paycheck-and-five-other
 - The Federal Reserve's own report: 63% would pay with cash or its equivalent, 12% could not pay by any means. https://www.federalreserve.gov/publications/2026-economic-well-being-of-us-households-in-2025-savings-investments.htm
-- Slow Boring: “This economic myth needs to go away”. https://www.slowboring.com/p/this-economic-myth-needs-to-go-away
-- Noah Smith on where the 60% comes from. https://www.noahpinion.blog/p/paycheck-to-paycheck-and-five-other
+- CBS News on the Bankrate poll behind the 57%: about four in ten would pay from savings, 21% with a credit card, 20% by cutting other spending. https://www.cbsnews.com/news/most-americans-cant-afford-a-500-emergency-expense
 
 Why it is expected: A round number that puts most people one bill from ruin fits any speech. The correction needs a paragraph about how a survey question was worded.
 
-Caveat: 12% is still millions of people, so the claim is overstated, not invented. The speakers are politicians, not creators, and “paycheck to paycheck” has no fixed meaning.
+Caveat: 12% is still millions of people, so the claim is overstated, not invented. Yang is a politician, not a creator, and “paycheck to paycheck” has no fixed meaning.
 
 Rating: Good. Documented case.
 

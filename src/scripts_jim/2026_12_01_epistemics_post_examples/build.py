@@ -19,14 +19,15 @@ KINDS = DATA["kinds"]
 EXAMPLES = DATA["examples"]
 STRENGTH_LABELS = {"strong": "Strong", "good": "Good", "careful": "Use with care"}
 SOURCE_LABELS = {"notes": "Found by our note writers", "web": "Documented case"}
+PICKERS = {"jim": "Jim's", "claude": "Claude's"}
 
 
 def examples_of(kind_id: str) -> list[dict]:
     return [example for example in EXAMPLES if example["kind"] == kind_id]
 
 
-def top_picks() -> list[dict]:
-    return [example for example in EXAMPLES if example.get("top_pick")]
+def picks_of(picker: str) -> list[dict]:
+    return [example for example in EXAMPLES if example.get("pick") == picker]
 
 
 # ---------------------------------------------------------------------------
@@ -39,6 +40,8 @@ def markdown_example(example: dict) -> str:
     lines.append(f"*{example['who']}. {example['where']}, {example['date']}. {example['reach']}*")
     lines.append("")
     lines.append(example["what"])
+    if example.get("steps"):
+        lines += [""] + [f"- **{step['label']}:** {step['text']}" for step in example["steps"]]
     if example.get("quote"):
         lines += ["", f"> {example['quote']}"]
     lines += ["", "The claim:"]
@@ -54,9 +57,10 @@ def markdown_example(example: dict) -> str:
 
 def build_markdown() -> str:
     parts = [f"# {DATA['title']}", "", DATA["intro"], ""]
-    parts += ["## Top picks", ""]
-    parts += [f"- {example['title']} ({kind_title(example['kind'])})" for example in top_picks()]
-    parts.append("")
+    for picker, owner in PICKERS.items():
+        parts += [f"## {owner} top picks", ""]
+        parts += [f"- {example['title']} ({kind_title(example['kind'])})" for example in picks_of(picker)]
+        parts.append("")
     for kind in KINDS:
         parts += [f"## {kind['title']}", "", kind["pattern"], ""]
         parts += [markdown_example(example) for example in examples_of(kind["id"])]
@@ -95,15 +99,19 @@ def html_example(example: dict) -> str:
     )
     quote = f'<blockquote class="claim"><mark>{escape(example["quote"])}</mark></blockquote>' if example.get("quote") else ""
     caveat = f'<p class="caveat"><span class="field">Caveat</span>{escape(example["caveat"])}</p>' if example.get("caveat") else ""
-    pick = '<span class="pill pick">Top pick</span>' if example.get("top_pick") else ""
+    picker = example.get("pick")
+    pick = f'<span class="pill pick {picker}">{PICKERS[picker]} pick</span>' if picker else ""
+    steps = "".join(f"<div><dt>{escape(step['label'])}</dt><dd>{escape(step['text'])}</dd></div>" for step in example.get("steps", []))
+    steps = f'<dl class="steps">{steps}</dl>' if steps else ""
     return f"""
-<article class="case" id="{escape(example['id'])}" data-kind="{escape(example['kind'])}" data-pick="{'yes' if example.get('top_pick') else 'no'}">
+<article class="case" id="{escape(example['id'])}" data-kind="{escape(example['kind'])}" data-pick="{picker or 'none'}">
   <header>
     <h3>{escape(example['title'])}</h3>
     <p class="meta">{escape(example['who'])} <span class="dot">·</span> {escape(example['where'])} <span class="dot">·</span> {escape(example['date'])} <span class="dot">·</span> {escape(example['reach'])}</p>
     <p class="pills">{pick}<span class="pill {escape(example['strength'])}">{STRENGTH_LABELS[example['strength']]}</span><span class="pill source">{SOURCE_LABELS[example['found_by']]}</span></p>
   </header>
   <p class="what">{escape(example['what'])}</p>
+  {steps}
   {quote}
   <div class="links">
     <h4>The claim</h4>
@@ -134,10 +142,13 @@ def build_html() -> str:
         f'<button type="button" class="chip" data-filter="{escape(kind["id"])}">{escape(kind["short"])} <span class="count">{len(examples_of(kind["id"]))}</span></button>'
         for kind in KINDS
     )
-    picks = "".join(
-        f'<li><a href="#{escape(example["id"])}">{escape(example["title"])}</a><span class="pick-kind">{escape(kind_title(example["kind"]))}</span></li>'
-        for example in top_picks()
-    )
+    pick_lists = {
+        picker: "".join(
+            f'<li><a href="#{escape(example["id"])}">{escape(example["title"])}</a><span class="pick-kind">{escape(kind_title(example["kind"]))}</span></li>'
+            for example in picks_of(picker)
+        )
+        for picker in PICKERS
+    }
     process = "".join(f"<li><strong>{escape(step['heading'])}</strong> {escape(step['text'])}</li>" for step in DATA["process"])
     caveats = "".join(f"<li>{escape(caveat)}</li>" for caveat in DATA["caveats"])
     replacements = {
@@ -145,7 +156,8 @@ def build_html() -> str:
         "{{INTRO}}": escape(DATA["intro"]),
         "{{COUNT}}": str(len(EXAMPLES)),
         "{{CHIPS}}": chips,
-        "{{PICKS}}": picks,
+        "{{JIM_PICKS}}": pick_lists["jim"],
+        "{{CLAUDE_PICKS}}": pick_lists["claude"],
         "{{KINDS}}": "".join(html_kind(kind) for kind in KINDS),
         "{{PROCESS}}": process,
         "{{CAVEATS}}": caveats,
@@ -158,4 +170,4 @@ def build_html() -> str:
 (FOLDER / "README.md").write_text(build_markdown())
 if len(sys.argv) > 1:
     Path(sys.argv[1]).write_text(build_html())
-print(f"{len(EXAMPLES)} examples in {len(KINDS)} kinds, {len(top_picks())} top picks")
+print(f"{len(EXAMPLES)} examples in {len(KINDS)} kinds, {len(picks_of('jim'))} picked by Jim, {len(picks_of('claude'))} picked by Claude")
