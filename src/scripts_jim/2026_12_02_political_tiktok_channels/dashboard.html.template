@@ -1,0 +1,417 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+  .pt { display: flex; flex-direction: column; gap: var(--cds-gap-xl); color: var(--color-fg); font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-body); min-width: 0; }
+  .pt-head { display: flex; flex-direction: column; gap: var(--cds-gap-sm); }
+  .pt-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; text-wrap: balance; }
+  .pt-takeaway { margin: 0; max-width: 70ch; }
+  .pt-caption { margin: 0; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+  .pt-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: var(--cds-gap-md); }
+  .pt-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: flex; flex-direction: column; gap: var(--cds-gap-sm); min-width: 0; }
+  .pt-figure { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; min-height: 1.2em; }
+  .pt-heading { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0; text-wrap: balance; }
+  .pt-controls { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); align-items: end; }
+  .pt-field { display: flex; flex-direction: column; gap: var(--cds-gap-xs); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .pt-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); margin: 0; padding: 0; list-style: none; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .pt-legend li { display: flex; align-items: center; gap: var(--cds-gap-xs); }
+  .pt-swatch, .pt-dot { display: inline-block; width: 0.7em; height: 0.7em; border-radius: 50%; flex: none; }
+  .pt-chart { position: relative; }
+  .pt-chart-tall { min-height: 34rem; }
+  .pt-chart-short { min-height: 8rem; }
+  .pt-bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+  .pt-bar-row { display: grid; grid-template-columns: minmax(6rem, 14rem) minmax(3rem, 1fr) 4.5rem; gap: var(--cds-gap-sm); align-items: center; }
+  .pt-bar-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pt-bar-track { display: block; height: 0.9rem; }
+  .pt-bar-fill { display: block; height: 100%; min-width: 2px; border-radius: 2px; }
+  .pt-bar-value { text-align: right; font-variant-numeric: tabular-nums; }
+  .pt-tip { position: absolute; left: var(--cds-pad-sm); z-index: 2; max-width: min(22rem, 90%); background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: var(--cds-pad-sm) var(--cds-pad-md); font-size: var(--cds-font-size-caption); pointer-events: none; }
+  .pt-tip-title { font-weight: var(--cds-font-weight-medium); }
+  .pt-tip-line { color: var(--cds-text-secondary); }
+  .pt-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: var(--cds-gap-md); }
+  .pt-scroll { overflow-x: auto; min-width: 0; }
+  .pt-table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); }
+  .pt-table th, .pt-table td { padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--color-border-line); text-align: left; white-space: nowrap; vertical-align: baseline; }
+  .pt-table .pt-num { text-align: right; font-variant-numeric: tabular-nums; }
+  .pt-table th { color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); }
+  .pt-sort { all: unset; cursor: pointer; }
+  .pt-sort:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+  .pt-table th[aria-sort="descending"] .pt-sort::after { content: " ↓"; }
+  .pt-handle { color: var(--color-fg-muted); }
+  .pt-link { color: inherit; }
+  .pt-notes { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); max-width: 75ch; }
+  .pt-notes summary { cursor: pointer; color: var(--color-fg); }
+  .pt-notes li { margin-top: var(--cds-gap-xs); }
+</style>
+
+<div class="pt">
+  <header class="pt-head">
+    <h1 class="pt-title" id="title">Political TikTok Channels</h1>
+    <p class="pt-takeaway" id="takeaway">
+      <b class="dash-skeleton" data-draw="summary" data-source="summary" data-field="first_name" data-row="0">—</b> posted
+      <b class="dash-skeleton" data-draw="summary" data-source="summary" data-field="first_count" data-row="0">—</b> videos that reached a million views or more, ahead of
+      <b class="dash-skeleton" data-draw="summary" data-source="summary" data-field="second_name" data-row="0">—</b> with
+      <b class="dash-skeleton" data-draw="summary" data-source="summary" data-field="second_count" data-row="0">—</b>.
+      The ten biggest accounts posted
+      <b class="dash-skeleton" data-draw="summary" data-source="summary" data-field="top_ten_share" data-format="percent" data-row="0">—</b> of all such videos.
+    </p>
+    <p class="pt-caption" id="window">Videos posted from <span class="dash-skeleton" data-draw="window" data-source="accounts">—</span>. A video counts when TikTok shows it with a million views or more.</p>
+  </header>
+
+  <section class="pt-tiles" id="totals">
+    <div class="pt-card" id="tile-accounts">
+      <span class="pt-caption">Accounts read</span>
+      <span class="pt-figure dash-skeleton" data-draw="summary" data-source="summary" data-field="accounts" data-row="0">—</span>
+    </div>
+    <div class="pt-card" id="tile-million">
+      <span class="pt-caption">Videos with 1M+ views, all accounts</span>
+      <span class="pt-figure dash-skeleton" data-draw="summary" data-source="summary" data-field="million_videos" data-row="0">—</span>
+    </div>
+    <div class="pt-card" id="tile-views">
+      <span class="pt-caption">Views on all videos from the window</span>
+      <span class="pt-figure dash-skeleton" data-draw="summary" data-source="summary" data-field="views" data-format="short" data-row="0">—</span>
+    </div>
+  </section>
+
+  <section class="pt-controls" id="controls">
+    <label class="pt-field" for="pt-sort">Rank by
+      <select class="dash-select pt-control" id="pt-sort" data-view="sort">
+        <option value="million_videos">Videos with 1M+ views</option>
+        <option value="views">Views on all videos</option>
+        <option value="followers">Followers</option>
+        <option value="median_views">Median views per video</option>
+      </select>
+    </label>
+    <label class="pt-field" for="pt-leaning">Leaning
+      <select class="dash-select pt-control" id="pt-leaning" data-view="leaning">
+        <option value="">All</option>
+        <option>Left</option>
+        <option>Right</option>
+        <option>Neither</option>
+      </select>
+    </label>
+    <label class="pt-field" for="pt-kind">Kind of account
+      <select class="dash-select pt-control" id="pt-kind" data-view="kind">
+        <option value="">All kinds</option>
+        <option>Commentator</option>
+        <option>Politician</option>
+        <option>Campaign or party</option>
+        <option>Government</option>
+        <option>Advocacy group</option>
+        <option>Partisan media brand</option>
+        <option>Show or podcast</option>
+        <option>Satire or late night</option>
+        <option>News outlet</option>
+      </select>
+    </label>
+    <label class="pt-field" for="pt-country">Country
+      <select class="dash-select pt-control" id="pt-country" data-view="country" data-draw="countries" data-source="accounts"></select>
+    </label>
+  </section>
+
+  <section class="pt-card" id="biggest">
+    <h2 class="pt-heading">The biggest accounts, by <span data-draw="metric">—</span></h2>
+    <ul class="pt-legend" aria-label="Colors by political leaning">
+      <li><span class="pt-swatch" data-leaning="Left"></span>Left</li>
+      <li><span class="pt-swatch" data-leaning="Right"></span>Right</li>
+      <li><span class="pt-swatch" data-leaning="Neither"></span>Neither</li>
+    </ul>
+    <div class="pt-chart pt-chart-tall dash-skeleton" data-draw="bars" data-source="accounts"></div>
+  </section>
+
+  <section class="pt-pair" id="groups">
+    <div class="pt-card" id="by-leaning">
+      <h2 class="pt-heading">Videos with 1M+ views, by leaning</h2>
+      <div class="pt-chart pt-chart-short dash-skeleton" data-draw="leaning-bars" data-source="by_leaning"></div>
+    </div>
+    <div class="pt-card" id="by-kind">
+      <h2 class="pt-heading">Videos with 1M+ views, by kind of account</h2>
+      <div class="pt-chart pt-chart-short dash-skeleton" data-draw="kind-bars" data-source="by_kind"></div>
+    </div>
+  </section>
+
+  <section class="pt-card" id="all-accounts">
+    <h2 class="pt-heading">All accounts</h2>
+    <p class="pt-caption"><span data-draw="shown">—</span> accounts match the filters. Select a column heading to rank by it.</p>
+    <div class="pt-scroll">
+      <table class="pt-table" data-source="accounts" data-row-key="handle">
+        <thead>
+          <tr>
+            <th class="pt-num" data-field="rank">#</th>
+            <th data-field="name">Account</th>
+            <th data-field="kind">Kind</th>
+            <th data-field="leaning">Leaning</th>
+            <th data-field="country">Country</th>
+            <th class="pt-num" data-field="followers"><button type="button" class="pt-sort" data-sort="followers">Followers</button></th>
+            <th class="pt-num" data-field="videos">Videos</th>
+            <th class="pt-num" data-field="million_videos"><button type="button" class="pt-sort" data-sort="million_videos">With 1M+ views</button></th>
+            <th class="pt-num" data-field="million_share">Share with 1M+</th>
+            <th class="pt-num" data-field="views"><button type="button" class="pt-sort" data-sort="views">Views on all videos</button></th>
+            <th class="pt-num" data-field="median_views"><button type="button" class="pt-sort" data-sort="median_views">Median views</button></th>
+            <th class="pt-num" data-field="top_views">Most viewed video</th>
+          </tr>
+        </thead>
+        <tbody data-draw="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <details class="pt-notes" id="method">
+    <summary>How this was counted, and what it leaves out</summary>
+    <ul>
+      <li>For each account, every video it posted in the last 91 days was read from TikTok's own public listing, with the view count TikTok shows.</li>
+      <li>TikTok rounds view counts. Above a million it gives one decimal of a million, so the line of a million is in fact a little below it.</li>
+      <li>Videos from the last few days have not finished collecting views, so recent weeks are slightly undercounted for every account alike.</li>
+      <li>The list of accounts was collected by hand from rankings, studies and news reports. An account that nobody listed is missing here, however big it is.</li>
+      <li>Kind and leaning are a judgement made per account, not something TikTok states. News outlets post about much more than politics, and all of their videos are counted.</li>
+      <li>An account that is private or that TikTok does not show without a login could not be read and is not in the table.</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+  const LEANINGS = ['Left', 'Right', 'Neither'];
+  const BARS_SHOWN = 25;
+  const RANKINGS = {
+    million_videos: 'videos with a million views or more',
+    views: 'views on all videos from the window',
+    followers: 'followers',
+    median_views: 'median views per video',
+  };
+  const view = {sort: 'million_videos', leaning: '', kind: '', country: ''};
+  const whole = d3.format(',');
+  const percent = d3.format('.0%');
+  const day = d3.utcFormat('%-d %B %Y');
+
+  function short(number) {
+    if (number == null || Number.isNaN(+number)) return '—';
+    const size = Math.abs(+number);
+    if (size >= 1e9) return (number / 1e9).toFixed(1) + 'B';
+    if (size >= 1e6) return (number / 1e6).toFixed(1) + 'M';
+    if (size >= 1e3) return Math.round(number / 1e3) + 'K';
+    return String(number);
+  }
+
+  function colorOfLeaning(leaning) {
+    const position = LEANINGS.indexOf(leaning);
+    return position >= 0 ? dash.colors[position] : 'var(--cds-chart-muted)';
+  }
+
+  function matching(accounts) {
+    return accounts
+      .filter((account) => (!view.leaning || account.leaning === view.leaning) && (!view.kind || account.kind === view.kind) && (!view.country || account.country === view.country))
+      .sort((a, b) => d3.descending(+a[view.sort], +b[view.sort]) || d3.descending(+a.views, +b.views));
+  }
+
+  function settle(el, source, failureText) {
+    // Takes the placeholder away once the source has answered, and says so in place when it failed.
+    if (source.status !== 'loading') el.classList.remove('dash-skeleton');
+    if (source.status === 'error') { el.textContent = failureText; return false; }
+    if (source.status !== 'ok') { el.textContent = ''; return false; }
+    return true;
+  }
+
+  function element(tag, className, text) {
+    const made = document.createElement(tag);
+    if (className) made.className = className;
+    if (text != null) made.textContent = text;
+    return made;
+  }
+
+  function barChart(el, bars) {
+    const longest = d3.max(bars, (bar) => bar.value) || 1;
+    const tip = element('div', 'pt-tip');
+    tip.hidden = true;
+    const list = element('ol', 'pt-bars');
+    for (const bar of bars) {
+      const row = element('li', 'pt-bar-row');
+      const fill = element('span', 'pt-bar-fill');
+      fill.style.width = (100 * bar.value / longest) + '%';
+      fill.style.background = bar.color;
+      const track = element('span', 'pt-bar-track');
+      track.append(fill);
+      row.append(element('span', 'pt-bar-name', bar.label), track, element('span', 'pt-bar-value', bar.valueText));
+      row.addEventListener('pointerenter', () => {
+        tip.replaceChildren(element('div', 'pt-tip-title', bar.label), ...bar.details.map((line) => element('div', 'pt-tip-line', line)));
+        tip.style.top = (row.offsetTop + row.offsetHeight + 4) + 'px';
+        tip.hidden = false;
+      });
+      row.addEventListener('pointerleave', () => { tip.hidden = true; });
+      list.append(row);
+    }
+    el.replaceChildren(list, tip);
+  }
+
+  dash.calc('summary', {
+    inputs: ['accounts'],
+    title: 'Totals and the two biggest accounts',
+    description: 'Totals over every account read, and the two accounts with the most videos at a million views or more.',
+    fn: (accounts) => {
+      const ranked = [...accounts].sort((a, b) => b.million_videos - a.million_videos || b.views - a.views);
+      const millionVideos = d3.sum(ranked, (account) => account.million_videos);
+      const fromTopTen = d3.sum(ranked.slice(0, 10), (account) => account.million_videos);
+      return [{
+        accounts: ranked.length,
+        million_videos: millionVideos,
+        views: d3.sum(ranked, (account) => account.views),
+        top_ten_share: millionVideos ? fromTopTen / millionVideos : 0,
+        first_name: ranked.length > 0 ? ranked[0].name : '',
+        first_count: ranked.length > 0 ? ranked[0].million_videos : 0,
+        second_name: ranked.length > 1 ? ranked[1].name : '',
+        second_count: ranked.length > 1 ? ranked[1].million_videos : 0,
+      }];
+    },
+  });
+
+  dash.calc('by_leaning', {
+    inputs: ['accounts'],
+    title: 'Totals by political leaning',
+    description: 'The accounts, their videos with a million views or more and their views, added up per leaning.',
+    fn: (accounts) => d3.rollups(accounts, (members) => members, (account) => account.leaning)
+      .map(([leaning, members]) => ({leaning, accounts: members.length, million_videos: d3.sum(members, (account) => account.million_videos), views: d3.sum(members, (account) => account.views)}))
+      .sort((a, b) => b.million_videos - a.million_videos),
+  });
+
+  dash.calc('by_kind', {
+    inputs: ['accounts'],
+    title: 'Totals by kind of account',
+    description: 'The accounts, their videos with a million views or more and their views, added up per kind of account.',
+    fn: (accounts) => d3.rollups(accounts, (members) => members, (account) => account.kind)
+      .map(([kind, members]) => ({kind, accounts: members.length, million_videos: d3.sum(members, (account) => account.million_videos), views: d3.sum(members, (account) => account.views)}))
+      .sort((a, b) => b.million_videos - a.million_videos),
+  });
+
+  dash.draw('summary', (el) => {
+    const summary = dash.data('summary');
+    if (summary.status !== 'loading') el.classList.remove('dash-skeleton');
+    const totals = summary.status === 'ok' && summary.data ? summary.data[0] : null;
+    if (!totals) { el.textContent = '—'; return; }
+    const value = totals[el.dataset.field];
+    if (typeof value !== 'number') el.textContent = value;
+    else if (el.dataset.format === 'percent') el.textContent = percent(value);
+    else if (el.dataset.format === 'short') el.textContent = short(value);
+    else el.textContent = whole(value);
+  });
+
+  dash.draw('window', (el) => {
+    const source = dash.data('accounts');
+    if (source.status !== 'loading') el.classList.remove('dash-skeleton');
+    const first = source.status === 'ok' ? source.data[0] : null;
+    el.textContent = first ? day(new Date(first.window_start)) + ' to ' + day(new Date(first.read_on)) : '—';
+  });
+
+  dash.draw('countries', (select) => {
+    const source = dash.data('accounts');
+    const countries = source.status === 'ok' ? [...new Set(source.data.map((account) => account.country))].sort() : [];
+    select.replaceChildren(new Option('All countries', ''), ...countries.map((country) => new Option(country)));
+    select.value = view.country;
+  });
+
+  dash.draw('metric', (el) => { el.textContent = RANKINGS[view.sort]; });
+
+  dash.draw('shown', (el) => {
+    const source = dash.data('accounts');
+    el.textContent = source.status === 'ok' ? whole(matching(source.data).length) + ' of ' + whole(source.data.length) : '—';
+  });
+
+  dash.draw('bars', (el) => {
+    const source = dash.data('accounts');
+    if (!settle(el, source, 'The account data could not be loaded, so this chart is empty.')) return;
+    const biggest = matching(source.data).slice(0, BARS_SHOWN);
+    barChart(el, biggest.map((account) => ({
+      label: account.name,
+      value: +account[view.sort],
+      valueText: view.sort === 'million_videos' ? whole(account.million_videos) : short(account[view.sort]),
+      color: colorOfLeaning(account.leaning),
+      details: [
+        '@' + account.handle + ', ' + account.kind + ', ' + account.leaning + ', ' + account.country,
+        short(account.followers) + ' followers',
+        whole(account.videos) + ' videos in the window, ' + whole(account.million_videos) + ' with 1M+ views',
+        short(account.views) + ' views on all of them, median ' + short(account.median_views),
+      ],
+    })));
+  });
+
+  function groupBars(name, sourceId, field, colorOf) {
+    dash.draw(name, (el) => {
+      const source = dash.data(sourceId);
+      if (!settle(el, source, 'The account data could not be loaded, so this chart is empty.')) return;
+      barChart(el, source.data.map((group) => ({
+        label: group[field],
+        value: group.million_videos,
+        valueText: whole(group.million_videos),
+        color: colorOf(group[field]),
+        details: [whole(group.accounts) + ' accounts', short(group.views) + ' views on all their videos'],
+      })));
+    });
+  }
+  groupBars('leaning-bars', 'by_leaning', 'leaning', colorOfLeaning);
+  groupBars('kind-bars', 'by_kind', 'kind', () => 'var(--cds-chart-muted)');
+
+  function cell(className, text) { return element('td', className, text); }
+
+  function linkCell(className, text, address) {
+    const made = element('td', className);
+    if (typeof address === 'string' && address.startsWith('https://')) {
+      const link = element('a', 'pt-link', text);
+      link.href = address;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      made.append(link);
+    } else {
+      made.textContent = text;
+    }
+    return made;
+  }
+
+  function tableRow(account) {
+    const row = document.createElement('tr');
+    row.setAttribute('data-key', account.handle);
+    const name = linkCell('', account.name, account.profile);
+    name.append(' ', element('span', 'pt-handle', '@' + account.handle));
+    const leaning = element('td');
+    const dot = element('span', 'pt-dot');
+    dot.style.background = colorOfLeaning(account.leaning);
+    leaning.append(dot, ' ' + account.leaning);
+    row.append(
+      cell('pt-num', whole(account.rank)),
+      name,
+      cell('', account.kind),
+      leaning,
+      cell('', account.country),
+      cell('pt-num', short(account.followers)),
+      cell('pt-num', whole(account.videos)),
+      cell('pt-num', whole(account.million_videos)),
+      cell('pt-num', percent(account.million_share)),
+      cell('pt-num', short(account.views)),
+      cell('pt-num', short(account.median_views)),
+      linkCell('pt-num', account.top_views ? short(account.top_views) : '—', account.top_video),
+    );
+    return row;
+  }
+
+  dash.draw('rows', (body) => {
+    const source = dash.data('accounts');
+    body.replaceChildren(...(source.status === 'ok' ? matching(source.data).map(tableRow) : []));
+  });
+
+  function showView() {
+    for (const heading of document.querySelectorAll('#dash-root .pt-table th')) {
+      const button = heading.querySelector('.pt-sort');
+      if (button) heading.setAttribute('aria-sort', button.dataset.sort === view.sort ? 'descending' : 'none');
+    }
+    for (const control of document.querySelectorAll('#dash-root .pt-control')) control.value = view[control.dataset.view];
+    for (const name of ['metric', 'shown', 'bars', 'rows']) dash.draw(name);
+  }
+
+  for (const control of document.querySelectorAll('#dash-root .pt-control')) {
+    control.addEventListener('change', () => { view[control.dataset.view] = control.value; showView(); });
+  }
+  for (const button of document.querySelectorAll('#dash-root .pt-sort')) {
+    button.addEventListener('click', () => { view.sort = button.dataset.sort; showView(); });
+  }
+  for (const swatch of document.querySelectorAll('#dash-root .pt-swatch')) swatch.style.background = colorOfLeaning(swatch.dataset.leaning);
+  for (const heading of document.querySelectorAll('#dash-root .pt-table th')) {
+    const button = heading.querySelector('.pt-sort');
+    if (button) heading.setAttribute('aria-sort', button.dataset.sort === view.sort ? 'descending' : 'none');
+  }
+</script>
