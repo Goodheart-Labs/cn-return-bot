@@ -219,7 +219,8 @@ The claim:
 - His speech of 15 Jul 2023, from 27:12: 81 million votes “seems like a lot”: https://youtu.be/jxRjIvzJkZs?t=1632
 
 Why it is wrong or incomplete:
-- The New York Times sets his private messages next to his broadcasts, day by day. https://www.boston.com/news/politics/2023/02/25/what-fox-news-hosts-said-privately-vs-publicly-about-voter-fraud/
+- The New York Times sets his private messages next to his broadcasts, day by day. This is the Internet Archive's copy from 2023, because Boston.com, which republished the piece, now asks for a subscription. https://web.archive.org/web/20230602121332/https://www.boston.com/news/politics/2023/02/25/what-fox-news-hosts-said-privately-vs-publicly-about-voter-fraud/
+- NPR on the court filing: the hosts “texted contemptuously of the claims in group chats”, while viewers were leaving Fox for Newsmax. https://www.npr.org/2023/02/16/1157558299/fox-news-stars-false-claims-trump-election-2020
 - Snopes on the court filing: “Sidney Powell is lying”, written to a producer on 16 Nov 2020. https://www.snopes.com/news/2023/02/17/tucker-carlson-trump-demonic-force-destroyer/
 - The messages with dates and recipients, including “Please get her fired. [...] It's measurably hurting the company. The stock price is down.” https://www.newsweek.com/tucker-carlson-fox-news-texts-about-election-five-bombshells-1782130
 - Reason on the 2023 speech: he now lends weight to a story that he “publicly called unsubstantiated and privately called a lie”. https://reason.com/2023/07/17/tucker-carlson-lends-credence-to-the-stolen-election-story-he-dismissed-as-a-lie/
@@ -247,7 +248,7 @@ The claim:
 
 Why it is wrong or incomplete:
 - US Holocaust Memorial Museum: the death of 3.3 million Soviet prisoners “was neither an accident nor an automatic result of the war. It was a deliberate policy of the Nazi state.” https://encyclopedia.ushmm.org/content/en/article/nazi-persecution-of-soviet-prisoners-of-war
-- A rebuttal from the right, in National Review. https://www.nationalreview.com/corner/no-winston-churchill-was-not-the-chief-villain-of-the-second-world-war/
+- A rebuttal from the right, in National Review. The site shows two paragraphs and then asks for a free account. https://www.nationalreview.com/corner/no-winston-churchill-was-not-the-chief-villain-of-the-second-world-war/
 
 Why it is expected: Carlson's own show sells forbidden knowledge. A guest who breaks the biggest taboo available is the best product he can offer.
 
@@ -360,7 +361,7 @@ The claim:
 - The show's own transcript, at 1:08:06: https://melrobbins.com/episode/episode-250
 
 Why it is wrong or incomplete:
-- Wageningen University on its study: about a grain of salt of microplastics per week. https://www.wur.nl/en/newsarticle/Research-calculates-human-consumes-about-a-grain-of-salt-of-microplastics-per-week.htm
+- Wageningen University's magazine on its study: most people ingest “about 0.0041 milligrams of microplastic per week”, which it calls “less than a grain of salt”. The link opens a PDF. https://edepot.wur.nl/548802
 - Full Fact on the version about breathing it in: an overestimate. https://fullfact.org/health/credit-card-microplastic-week/
 
 Why it is expected: A credit card is a picture everyone can see. Four micrograms is not.
@@ -615,7 +616,7 @@ The claim:
 - The clip: https://www.tiktok.com/@turningpointusaofficial/video/7699913645827968270
 
 Why it is wrong or incomplete:
-- Ta-Nehisi Coates, “The Case for Reparations”, The Atlantic, 2014: the argument from housing policy in living memory. https://www.theatlantic.com/magazine/archive/2014/06/the-case-for-reparations/361631/
+- Ta-Nehisi Coates, “The Case for Reparations”, The Atlantic, 2014: the argument from housing policy in living memory. The Atlantic lets a reader without a subscription open only a few articles, so the essay may be cut off. https://www.theatlantic.com/magazine/archive/2014/06/the-case-for-reparations/361631/
 
 Why it is expected: A campus tour films hours of open microphone and posts the 39 seconds in which the other side trips. A stumble makes a better clip than a prepared answer.
 
@@ -1169,7 +1170,7 @@ The claim:
 - Euronews with the picture and the accounts: https://www.euronews.com/next/2023/05/23/fake-news-about-an-explosion-at-the-pentagon-spreads-on-verified-accounts-on-twitter
 
 Why it is wrong or incomplete:
-- Bloomberg on the dip in the market. https://www.bloomberg.com/news/articles/2023-05-22/fake-ai-photo-of-pentagon-blast-goes-viral-trips-stocks-briefly
+- NPR: “Major stock market indices briefly dipped on the false reports before recovering.” https://www.npr.org/2023/05/22/1177590231/fake-viral-images-of-an-explosion-at-the-pentagon-were-probably-created-by-ai
 
 Why it is expected: Accounts that post breaking news are paid in attention for being first, and a check mark could be bought without showing who you are.
 
@@ -1324,6 +1325,8 @@ Rating: Strong. Documented case.
 
 **Dunks on contested topics.** Jim then narrowed the kind once more, to political topics on which informed people disagree, and away from mockery of Trump supporters. For the ranking of political TikTok accounts (GOO-904) I had saved the captions of about 100,000 videos. I searched them for debate clips on such topics, read the automatic subtitles of 20 candidates, and added the three that fit: reparations, immigration and abortion. One more agent searched other platforms for the topics the TikTok data lacked. I kept three of its seven finds after reading the posts and sources: Iran, Israel and Palestine, and deportations.
 
+**Paywalls.** Jim asked for a free article on the Tucker Carlson case, and the link I gave him showed a subscription form. Our page reader had read that article without trouble, because it fetches a page from the server and never sees a form that a script puts over the text in the browser. So `paywall_check.ts` now opens every article link in a headless browser, which is a browser without a window that a program steers. It found the Boston.com page behind a subscription form and a Wageningen University page that no longer exists. Bloomberg showed the browser a robot check, and that site asks for a subscription in any case. I replaced those three links with free sources that say the same, and marked the two links that stay limited.
+
 **Leads left out.** Jordan Peterson on climate models (2022, more opinion than fact). Bret Weinstein on AIDS (the 2026 Rogan episode is the stronger version). The Ray Epps theory (no clip to link). Andrew Huberman and his sponsors, and Hasan Minhaj's invented stories (only paraphrases or secondary sources). The Kellogg “cereal for dinner” clip and “greedflation” (economists disagree). Biden's “you're not going to get covid” (same pattern as the Pfizer clip). The black plastic spatula study, the dire wolf, the DeepSeek $6 million and the ChatGPT brain study (the errors were in news headlines, and no large creator could be pinned to them). TIME, CNBC and PBS repeating numbers (media, not creators). A housing dunk (no single viral post could be verified). This American Life's retraction, which outdrew the original episode because the same show aired it, is a counterexample worth knowing. From the second round: the Kellogg chief's “cereal for dinner” and the Oasis ticket prices (the person mocked was not arguing for the position). Libs of TikTok (its targets are private people). Jordan Klepper's rally interviews and the “destroys a college student” videos (no good source on how the clips are chosen). The soup on Van Gogh's Sunflowers (the loudest critics were on the activists' own side). Sam Bankman-Fried as the face of effective altruism, and the Nestlé chairman on water (no viral post with numbers). The man with 17,700 bottles of hand sanitizer was in the first version and is out, because he was a villain and not an advocate. From the search for dunks on contested topics: the press conference outside Columbia's Hamilton Hall, where a spokesperson asked for “basic humanitarian aid” (48 million views, but the occupation was the movement's most radical step, and no good essay defends it). Douglas Murray and Dave Smith on Joe Rogan, and the professor in “What Is a Woman?” (professionals, not bad advocates picked out of a crowd). Kamala Harris explaining Ukraine in 2022 (the clip cuts off the request to explain it simply). An LBC caller who wants every foreigner deported (an extreme position).
 
 ## Caveats
@@ -1331,5 +1334,6 @@ Rating: Strong. Documented case.
 - Timestamps are for the YouTube uploads as they were on 1 and 2 December 2026. Quotes come from automatic captions. I corrected the spelling of names, and YouTube bleeps swear words.
 - Many cases are from October and November 2026, after the period my training covers. For those I rely only on the linked sources and on our notes.
 - The podcast cases lean one way politically, because Rogan and Carlson have the documented record. The cases that cut the other way are John Oliver, Elizabeth Warren on Wendy's, the weedkiller clip, Yang's $500 statistic, Empire of AI and the Reddit hoax, and the dunk cases come from both sides. Mix them if the post should not read as partisan.
-- Every statement about a named person is tied to a linked source. Our reader could not open four of them, so I did not read these myself: Anthropic's filing at the SEC, the ivermectin trial on PubMed, Wageningen University's page on microplastics and the review in the journal Addiction. I also did not watch the three Jubilee episodes or the three TikTok clips, whose automatic subtitles I read. Before a case goes into the post, watch the clip yourself once.
+- Every statement about a named person is tied to a linked source. Our reader could not open three of them, so I did not read these myself: Anthropic's filing at the SEC, the ivermectin trial on PubMed and the review in the journal Addiction. I also did not watch the three Jubilee episodes or the three TikTok clips, whose automatic subtitles I read. Before a case goes into the post, watch the clip yourself once.
 - The ratings are mine. “Strong” means the claim is checkable, the source is solid and the case survives the obvious objection. “Use with care” means the rebuttal is itself disputed or the case may backfire with this audience.
+- On 2 December I opened all 122 article links in a browser without a subscription. Two cannot be read in full: National Review asks for a free account, and The Atlantic limits free articles. Both are marked at the link. Nine links showed my browser a robot check, so I could not see what a reader sees there: RealClearPolitics, the Congressional Budget Office, the Kent Clark Center (three links), PubMed, the journal Addiction, Economist Writing Every Day and The Daily Californian. As far as I know, all of these are free to read except possibly the journal.
