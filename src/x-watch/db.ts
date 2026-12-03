@@ -6,6 +6,7 @@ import { getSupabaseClient, type SupabaseLogger } from "../api/supabaseClient";
 import { currentXAccount } from "../api/xAccount";
 import type { WrittenNote } from "../api/fetchNotesWritten";
 import { fetchAllRows, fetchInBatches } from "../everything-core/paging";
+import type { RatingCounts } from "./deleteRule";
 import type { FeedReading, ViewReading } from "../pipeline/utils/viewsToCome";
 import { SCORE_HISTORY_DAYS, type ScoreHistory } from "../pipeline/utils/viewsThreshold";
 import { NEW_WRITER_DAILY_LIMIT, type WriterState } from "./room";
@@ -23,7 +24,7 @@ const VIEWS_WRITE_CHUNK = 1000;
 const runs = () => getSupabaseClient().from("pipeline_runs");
 
 /** The account's own keys in pipeline_state, such as `wsdm:writing_limit`. */
-export const stateKey = (name: "admitted_at" | "writing_limit" | "limit_hit_at" | "test_note_allowance" | "test_notes_announced" | "views_threshold" | "delete_not_helpful" | "deleted_notes") => `${currentXAccount()}:${name}`;
+export const stateKey = (name: "admitted_at" | "writing_limit" | "limit_hit_at" | "test_note_allowance" | "test_notes_announced" | "views_threshold" | "delete_not_helpful" | "delete_likely_not_helpful" | "deleted_notes") => `${currentXAccount()}:${name}`;
 
 async function count(query: PromiseLike<{ count: number | null; error: { message: string } | null }>, label: string): Promise<number> {
   const { count: rows, error } = await query;
@@ -127,6 +128,18 @@ export async function storeNoteStatuses(written: WrittenNote[]): Promise<number>
     if (error) throw new Error(`Could not store the status of note ${note.id}: ${error.message}`);
   }
   return changed.length;
+}
+
+/** The ratings X's public data shows so far for each of these notes. The
+ *  feedback job fills them once a day, so they can be a day or two behind. */
+export async function readRatingCounts(noteIds: string[]): Promise<Map<string, RatingCounts>> {
+  const rows = await fetchInBatches<{ note_id: string; helpful_count: number; somewhat_helpful_count: number; not_helpful_count: number }>(
+    (chunk) => getSupabaseClient().from("note_ratings_from_public_dump").select("note_id, helpful_count, somewhat_helpful_count, not_helpful_count").in("note_id", chunk),
+    noteIds,
+    "note_id",
+    { label: "x-watch.ratingCounts" },
+  );
+  return new Map(rows.map((row) => [row.note_id, { helpful: row.helpful_count, somewhatHelpful: row.somewhat_helpful_count, notHelpful: row.not_helpful_count }]));
 }
 
 /** Adds a note the delete rule removed from X to the account's list in
