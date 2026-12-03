@@ -2,6 +2,7 @@ import { LoadFailed } from "@cn/features/query/LoadFailed";
 import { Page } from "@cn/ui/Page";
 import { PageTitle } from "@cn/ui/typography";
 import { useProject } from "../lib/feedQueries";
+import { CREATORS_TITLE, projectTitle, SITE_TITLE, usePageTitle } from "../lib/pageTitle";
 import type { Route } from "../lib/routing";
 import { AllNotesPage } from "./AllNotesPage";
 import { CorrectionsPage } from "./CorrectionsPage";
@@ -17,6 +18,8 @@ type ProjectRoute = Extract<Route, { view: "notes" }>;
  *  page. */
 function ProjectRoutePage({ route, navigate }: { route: ProjectRoute & { project: string }; navigate: (next: Route) => void }) {
   const projectQuery = useProject(route.project);
+  // A link that names no creator we know shows the list of creators below.
+  usePageTitle(projectQuery.data ? projectTitle(projectQuery.data.name) : projectQuery.data === null ? CREATORS_TITLE : SITE_TITLE);
   if (projectQuery.isError) return <LoadFailed what="This project" onRetry={() => void projectQuery.refetch()} className="px-8 py-10" />;
   if (projectQuery.data === undefined) return <p className="px-8 py-10 text-sm text-fg-muted">Loading…</p>;
   if (projectQuery.data === null) return <ProjectsPage navigate={navigate} />;

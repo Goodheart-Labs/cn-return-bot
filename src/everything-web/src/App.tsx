@@ -3,6 +3,7 @@ import { LoginPromptProvider } from "@cn/features/auth/loginPrompt";
 import { ExtensionNudge } from "./components/ExtensionNudge";
 import { LoginModal } from "./components/LoginModal";
 import { SiteHeader } from "./components/SiteHeader";
+import { routeTitle, usePageTitle } from "./lib/pageTitle";
 import { useRoute } from "./lib/routing";
 import { useAuthAnalytics } from "./lib/useAuthAnalytics";
 import { HomePage } from "./pages/home/HomePage";
@@ -30,6 +31,7 @@ export function App() {
   const [route, navigate] = useRoute();
   const [loginOpen, setLoginOpen] = useState(false);
   useAuthAnalytics();
+  usePageTitle(routeTitle(route));
   const framed = !TWEET_SERVER && route.view !== "noteImage";
 
   return (
