@@ -70,7 +70,7 @@ import {
   countOpenNotes, countSettledNotesLast24h, type FeedWalk, handledTweetIds, queuedNotes, readNoteRate, readRatingCounts, readScoreHistory, readWriterState, recordDeletedNote, saveFeedWalk, stateKey, storedReadings,
   storeNoteStatuses,
 } from "./db";
-import { applyDeleteRule, likelyNotHelpfulNotes, notHelpfulNotes } from "./deleteRule";
+import { applyDeleteRule, likelyNotHelpfulNotes, notHelpfulNotes, type RatingCounts } from "./deleteRule";
 import { MIN_NOTE_RATE, pickPosts, type ScoredPost } from "./pick";
 import { postsPerDay, type ScoreHistory, viewsThreshold } from "../pipeline/utils/viewsThreshold";
 import { inLimitCooldown, limitAfterSuccess, notesWantedPerDay, roomForChecks, TEST_NOTES_FOR_ADMISSION, type WriterState } from "./room";
@@ -279,7 +279,11 @@ async function tick(watch: Watch): Promise<void> {
         markDeleted,
       });
       const unrated = written.filter((note) => note.status === "needs_more_ratings").map((note) => note.id);
-      await applyDeleteRule(likelyNotHelpfulNotes(written, await readRatingCounts(unrated)), "likely to be rated Not Helpful", {
+      const counts = await readRatingCounts(unrated).catch((err) => {
+        console.error("[x-watch] could not read the rating counts, so no likely Not Helpful note is deleted this hour:", err instanceof Error ? err.message : err);
+        return new Map<string, RatingCounts>();
+      });
+      await applyDeleteRule(likelyNotHelpfulNotes(written, counts), "likely to be rated Not Helpful", {
         enabled: (await logger.getPipelineState(stateKey("delete_likely_not_helpful"))) === "on",
         deleteNote,
         markDeleted,
