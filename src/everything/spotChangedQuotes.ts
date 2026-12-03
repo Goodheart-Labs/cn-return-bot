@@ -7,8 +7,10 @@
  * It reads again every text post with a passage quoted by a visible note that
  * has a Helpful vote, and compares each passage with the post as it reads now
  * (changedQuote.ts). It writes only when the text around the passage is still
- * there and other words stand in its place. A passage that was removed, or
- * rewritten with its surroundings, is only counted in the log.
+ * there and other words stand in its place. The author may also have reworded
+ * the start of what follows. A passage that was removed, or rewritten with its
+ * surroundings, is only counted in the log. The extension stops showing a note
+ * once its passage is marked changed.
  *
  *   bun run src/everything/spotChangedQuotes.ts [--dry-run]
  *
@@ -18,9 +20,8 @@ import "dotenv/config";
 import { getSupabaseClient } from "../api/supabaseClient";
 import { fetchAllRows } from "../everything-core/paging";
 import { compareQuote, type QuoteVerdict } from "./changedQuote";
+import { readPage } from "../pipeline/fetch/readPage";
 import { fetchItem } from "./db";
-import { bodyText } from "./pipeline/processContent";
-import { fetchContent } from "./worker";
 
 interface Candidate {
   claim_id: string;
@@ -32,10 +33,17 @@ interface Candidate {
 /** How many posts are read at once. */
 const POSTS_AT_ONCE = 4;
 
-/** The post as it reads now, or null when it cannot be read. */
+/** The post as it reads now through the site's own API, or null when it
+ *  cannot be read that way. When the API fails, readPage falls back to the
+ *  fetch ladder or Jina Reader. Their text is markdown made from the rendered
+ *  page, which differs from the stored text in small ways, so a passage could
+ *  look changed when it is not. */
 async function readNow(url: string): Promise<string | null> {
   try {
-    return bodyText(await fetchContent({ url, title: null, published_at: null, full_text: null }));
+    const read = await readPage(url);
+    if (read.type === "page" && (read.page.source.kind === "substack" || read.page.source.kind === "forum")) return read.page.text;
+    console.log(`unreadable: ${url}: ${read.type === "page" ? `read only through ${read.page.source.kind}` : read.type}`);
+    return null;
   } catch (err) {
     console.log(`unreadable: ${url}: ${(err as Error).message}`);
     return null;

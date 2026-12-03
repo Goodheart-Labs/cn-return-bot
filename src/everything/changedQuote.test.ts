@@ -17,6 +17,18 @@ test("half a sentence dropped is a change", () => {
   expect(compareQuote("I recommend Longview and the Survival and Flourishing Fund.", stored, live)).toEqual({ kind: "changed", nowReads: "I recommend Longview." });
 });
 
+test("a passage corrected together with the next sentence is a change, cut after the passage's sentences", () => {
+  const stored = INTRO + "Anima Labs was founded by Janus, Antra Tessera, and Fiora Starlight. All stay pseudonymous, and Janus hasn't revealed their gender. But they're all considered the best at talking to LLMs." + OUTRO;
+  const live = INTRO + "Anima Labs was founded by Janus and Antra Tessera. Both remain pseudonymous, but both are among the best at talking to LLMs." + OUTRO;
+  expect(compareQuote("Anima Labs was founded by Janus, Antra Tessera, and Fiora Starlight.", stored, live)).toEqual({ kind: "changed", nowReads: "Anima Labs was founded by Janus and Antra Tessera." });
+});
+
+test("a corrected passage followed by a renumbered footnote is a change", () => {
+  const stored = INTRO + "Wilson got HBO to fund a trip to Rome for a single scene, I guess? It just feels greedy.10 He wanted Movie Money." + OUTRO;
+  const live = INTRO + "Wilson got his producers to fund a trip to Rome for a single scene, I guess? It just feels greedy.11 He wanted Movie Money." + OUTRO;
+  expect(compareQuote("Wilson got HBO to fund a trip to Rome for a single scene, I guess?", stored, live)).toEqual({ kind: "changed", nowReads: "Wilson got his producers to fund a trip to Rome for a single scene, I guess?" });
+});
+
 test("the same passage with other line breaks, quotes and emphasis is still there", () => {
   const live = STORED.replace(QUOTE, "We estimate that the *datacenter* would\nrequire 300 MW, or 5% of the capacity of the dam.");
   expect(compareQuote(QUOTE, STORED, live)).toEqual({ kind: "still_there" });
