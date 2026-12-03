@@ -11,7 +11,7 @@ import { isPageDark } from "./pageTheme";
 import type { NoteStatus } from "@cn/core/noteScore";
 import { getNoteDisplay, getSettings, onNoteDisplayChanged } from "./settings";
 import { STATIC_SITE_HOSTNAME } from "./staticSites";
-import { forumOrigin } from "./creatorTarget";
+import { EA_FORUM_ORIGIN, forumOrigin } from "./creatorTarget";
 import { READER_CANONICALS_KEY, resolveReaderCanonical } from "./readerCanonical";
 import { readSubstackPublicationFromPage } from "./substackCreator";
 
@@ -198,13 +198,27 @@ function pictureFrame(image: HTMLElement): HTMLElement {
 // is at least as tall as a few lines of text. The row shows its date in its
 // upper right corner, so the badge goes into the lower right one, which
 // Substack leaves empty.
+// Such a row holds several separate pieces of text: the publication, the
+// title, the subtitle and the date. A title in large type is just as tall
+// when it wraps over three lines, but its text is one piece. On Astral Codex
+// Ten's front page the newest post's title is such a link. It counted as a
+// card, so the post got a second badge on top of its title, besides the one
+// on its picture (GOO-908).
 const MIN_CARD_LINK_HEIGHT_PX = 80;
+const MIN_TEXT_PIECES_IN_CARD_LINK = 2;
+
+/** How many elements under `root`, itself included, hold text directly. */
+function textPieces(root: HTMLElement): number {
+  const holdsText = (element: Element) => [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim());
+  return [root, ...root.querySelectorAll("*")].filter(holdsText).length;
+}
 
 function isCardLink(anchor: HTMLAnchorElement): boolean {
   return (
     !WRAPPER_DISPLAYS_WITHOUT_A_FRAME.has(getComputedStyle(anchor).display) &&
     anchor.offsetHeight >= MIN_CARD_LINK_HEIGHT_PX &&
-    anchor.offsetHeight <= CARD_MAX_HEIGHT_PX
+    anchor.offsetHeight <= CARD_MAX_HEIGHT_PX &&
+    textPieces(anchor) >= MIN_TEXT_PIECES_IN_CARD_LINK
   );
 }
 
@@ -220,10 +234,15 @@ function isCardLink(anchor: HTMLAnchorElement): boolean {
 // shows the addresses of a note's links on their own line. A listing never
 // uses an address as a post's title. The pattern needs a protocol or a path,
 // so a title such as "Node.js" is not mistaken for an address.
+// A link to a post's comments is the comment count of a listing, however
+// little of its line it fills. In the EA Forum's card view it is a card's only
+// link, because a script makes the rest of the card clickable. Taken for
+// running text, it left those cards without a badge (GOO-908).
 const MIN_TITLE_SHARE_OF_BLOCK_TEXT = 0.5;
 const BARE_ADDRESS = /^(https?:\/\/\S+|[\w-]+(\.[\w-]+)+\/\S*)$/;
 
 function isInRunningText(anchor: HTMLAnchorElement): boolean {
+  if (anchor.hash === "#comments") return false;
   const linkText = (anchor.textContent ?? "").trim();
   if (BARE_ADDRESS.test(linkText)) return true;
   let block = anchor.parentElement;
@@ -234,8 +253,9 @@ function isInRunningText(anchor: HTMLAnchorElement): boolean {
 
 /** Where a badge sits: the element whose corner it shows in, which of that
  *  element's corners on BADGE_SIDE it takes, and the element it is appended
- *  to (see badgeHost). */
-type BadgeSpot = { surface: HTMLElement; corner: "top" | "bottom"; host: HTMLElement };
+ *  to (see badgeHost). The placement "before" is not a corner: the badge sits
+ *  just left of the surface, centred on it (see forumCardSpot). */
+type BadgeSpot = { surface: HTMLElement; corner: "top" | "bottom" | "before"; host: HTMLElement };
 
 /** The element a badge is appended to. That is the surface itself, unless the
  *  surface lies inside a link. Then it is the parent of the outermost such
@@ -276,6 +296,46 @@ function endScreenSpot(anchor: HTMLAnchorElement): BadgeSpot | null {
   if (!anchor.matches(YOUTUBE_END_SCREEN_TILE)) return null;
   const thumbnail = anchor.querySelector<HTMLElement>(YOUTUBE_END_SCREEN_THUMBNAIL);
   return thumbnail && { surface: thumbnail, corner: "top", host: thumbnail };
+}
+
+// An EA Forum card keeps its controls at its right edge: the comment count
+// and the menu button of a post row, the comment count of a card in the card
+// view, and the link icon of a comment. A badge in the card's upper right
+// corner sat on top of the menu button. In most cards the space just left of
+// those controls is empty, so the badge goes there, centred on them.
+// A control here is a link or a button whose only text, if any, is a count.
+// A picture link is not a control, and neither is a title or an author's
+// name. Controls in one row count as a group when the gap between them is
+// small, and the badge goes left of the group's first one.
+const EA_FORUM_HOST = new URL(EA_FORUM_ORIGIN).hostname;
+const COUNT_ONLY = /^\d*$/;
+const CONTROL_GROUP_GAP_PX = 16;
+
+function isControl(element: HTMLElement): boolean {
+  return element.offsetWidth > 0 && !element.querySelector("img") && COUNT_ONLY.test((element.textContent ?? "").trim());
+}
+
+/** Whether two boxes share some of their height, so they sit in one row. */
+const inOneRow = (a: DOMRect, b: DOMRect) => a.top < b.bottom && b.top < a.bottom;
+
+/** The leftmost control of the group at the card's right edge, or null when
+ *  the card has no control. */
+function rightControlGroupStart(card: HTMLElement): HTMLElement | null {
+  const controls = [...card.querySelectorAll<HTMLElement>("a[href], button")].filter(isControl).map((element) => ({ element, box: element.getBoundingClientRect() }));
+  if (controls.length === 0) return null;
+  let first = controls.reduce((rightmost, control) => (control.box.right >= rightmost.box.right ? control : rightmost));
+  for (;;) {
+    const left = first;
+    const neighbour = controls.find(({ box }) => inOneRow(box, left.box) && box.right <= left.box.left && left.box.left - box.right <= CONTROL_GROUP_GAP_PX);
+    if (!neighbour) return first.element;
+    first = neighbour;
+  }
+}
+
+function forumCardSpot(card: HTMLElement): BadgeSpot | null {
+  if (location.hostname !== EA_FORUM_HOST || card.closest("a[href]")) return null;
+  const controls = rightControlGroupStart(card);
+  return controls && { surface: controls, corner: "before", host: card };
 }
 
 /** How far the surface's edges are inside the host's padding box, which is
@@ -325,7 +385,8 @@ function cornerOffsets(surface: HTMLElement, host: HTMLElement): { top: number; 
  *  itself and sits outside any card is a row of a Substack profile's post
  *  list. That row shows its date in its upper corner, so the badge takes the
  *  lower one.
- *  A tile of YouTube's end screen skips the climb (see endScreenSpot). */
+ *  A tile of YouTube's end screen skips the climb (see endScreenSpot). On the
+ *  EA Forum a card's badge goes beside its controls (see forumCardSpot). */
 function spotFor(anchor: HTMLAnchorElement): BadgeSpot | null {
   const endScreen = endScreenSpot(anchor);
   if (endScreen) return endScreen;
@@ -335,6 +396,8 @@ function spotFor(anchor: HTMLAnchorElement): BadgeSpot | null {
     if (level === anchor && isIconLink(anchor)) return null;
     picture ??= coverImage(level);
     const isUnit = level === anchor ? picture !== null || isCardLink(anchor) : level.matches(CARD_SELECTOR);
+    const besideControls = isUnit && level !== anchor ? forumCardSpot(level) : null;
+    if (besideControls) return besideControls;
     if (isUnit && picture) return spotOn(pictureFrame(picture), "top");
     if (isUnit) return spotOn(level, level === anchor && !anchor.closest(CARD_SELECTOR) ? "bottom" : "top");
     if (level === anchor && (anchor.parentElement?.closest("a[href]") || isInRunningText(anchor))) return null;
@@ -465,6 +528,13 @@ export async function mountCoverageBadges(ctx: ContentScriptContext): Promise<((
     if (getComputedStyle(host).position === "static") host.style.position = "relative";
     if (badge.parentElement !== host) host.appendChild(badge);
     const offsets = cornerOffsets(surface, host);
+    if (corner === "before") {
+      badge.style.top = `${offsets.top + (surface.offsetHeight - badge.offsetHeight) / 2}px`;
+      badge.style.right = `${offsets.right + surface.offsetWidth + BADGE_INSET_PX}px`;
+      badge.style.bottom = "";
+      badge.style.left = "";
+      return;
+    }
     badge.style.top = corner === "top" ? `${offsets.top + BADGE_INSET_PX}px` : "";
     badge.style.bottom = corner === "bottom" ? `${offsets.bottom + BADGE_INSET_PX}px` : "";
     badge.style.left = BADGE_SIDE === "left" ? `${offsets.left + BADGE_INSET_PX}px` : "";
@@ -506,6 +576,9 @@ export async function mountCoverageBadges(ctx: ContentScriptContext): Promise<((
     if (hasBadge(spot.host)) return "badged";
     const mark: BadgeMark = count ? { count } : { checked: true };
     const badge = createBadge(mark);
+    // The page the badge stands for, so the site checks can tell when one
+    // card got two badges for the same page.
+    badge.dataset.cnPage = key;
     onBadgeActivate(badge, () => toggleBadgeCard(badge, mark, anchor));
     seat(badge, spot);
     badges.set(anchor, { badge, key });
