@@ -42,9 +42,9 @@ function findClaimImageRange(container: Element, imageUrls: string[]): Range | n
 }
 
 /** Anchors every claim group to a range inside the container. Each claim
- *  offers three quotes and we try them in order of reliability. First the updated
- *  quote, which is how the passage reads on the page today. Then the quote that was
- *  captured when the claim was extracted. Then the wider paragraph around it.
+ *  offers two quotes and we try them in order of reliability. First the quote
+ *  that was captured when the claim was extracted. Then the wider paragraph
+ *  around it.
  *  A claim that has no anchorable text but carries images, such as a note on a
  *  chart, anchors to its image. */
 export function anchorGroups(container: Element, groups: ClaimGroup[]): AnchoredGroup[] {
@@ -52,7 +52,7 @@ export function anchorGroups(container: Element, groups: ClaimGroup[]): Anchored
   const anchored: AnchoredGroup[] = [];
   for (const group of groups) {
     const { claim } = group;
-    const candidates = [claim.updated_quote, claim.context_quote, claim.context_paragraph];
+    const candidates = [claim.context_quote, claim.context_paragraph];
     let range: Range | null = null;
     for (const candidate of candidates) {
       if (candidate) range = findQuoteRange(index, candidate);
