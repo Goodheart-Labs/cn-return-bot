@@ -27,9 +27,12 @@
  * Once an hour it also stores the status X gives each of the account's public
  * notes, because the feedback job reads only the first account's notes.
  * With pipeline_state `<account>:delete_not_helpful` set to "on" it then
- * deletes every note X rates Not Helpful (deleteRule.ts). The rule is off
- * until the WSDM Cup organizers have said it is allowed; while off it only
- * logs which notes it would delete.
+ * deletes every note X rates Not Helpful (deleteRule.ts). With
+ * `<account>:delete_likely_not_helpful` "on" it also deletes every note X
+ * has not rated yet whose ratings in X's public data are mostly Not Helpful.
+ * Nathan switched both on on 2026-12-03, before the WSDM Cup organizers had
+ * answered whether deleting is allowed. A rule that is off only logs which
+ * notes it would delete.
  *
  * Until X admits the account it works in test mode: it writes as many test
  * notes as Jim allowed (room.ts), which X scores but never shows, and checks
@@ -64,10 +67,10 @@ import { type FeedReading, formatViewsToCome, readingsOf, scoreReadings, type Vi
 import { fetchClaimCheckHealth } from "../service/client";
 import { describeSummary, isAdmitted, summariseTestNotes } from "./admission";
 import {
-  countOpenNotes, countSettledNotesLast24h, type FeedWalk, handledTweetIds, queuedNotes, readNoteRate, readScoreHistory, readWriterState, recordDeletedNote, saveFeedWalk, stateKey, storedReadings,
+  countOpenNotes, countSettledNotesLast24h, type FeedWalk, handledTweetIds, queuedNotes, readNoteRate, readRatingCounts, readScoreHistory, readWriterState, recordDeletedNote, saveFeedWalk, stateKey, storedReadings,
   storeNoteStatuses,
 } from "./db";
-import { applyDeleteRule } from "./deleteRule";
+import { applyDeleteRule, likelyNotHelpfulNotes, notHelpfulNotes } from "./deleteRule";
 import { MIN_NOTE_RATE, pickPosts, type ScoredPost } from "./pick";
 import { postsPerDay, type ScoreHistory, viewsThreshold } from "../pipeline/utils/viewsThreshold";
 import { inLimitCooldown, limitAfterSuccess, notesWantedPerDay, roomForChecks, TEST_NOTES_FOR_ADMISSION, type WriterState } from "./room";
@@ -269,10 +272,17 @@ async function tick(watch: Watch): Promise<void> {
     else {
       const written = await fetchNotesWritten();
       console.log(`[x-watch] stored ${await storeNoteStatuses(written)} changed note status(es)`);
-      await applyDeleteRule(written, {
+      const markDeleted = (noteId: string) => recordDeletedNote(logger, noteId);
+      await applyDeleteRule(notHelpfulNotes(written), "rated Not Helpful", {
         enabled: (await logger.getPipelineState(stateKey("delete_not_helpful"))) === "on",
         deleteNote,
-        markDeleted: (noteId) => recordDeletedNote(logger, noteId),
+        markDeleted,
+      });
+      const unrated = written.filter((note) => note.status === "needs_more_ratings").map((note) => note.id);
+      await applyDeleteRule(likelyNotHelpfulNotes(written, await readRatingCounts(unrated)), "likely to be rated Not Helpful", {
+        enabled: (await logger.getPipelineState(stateKey("delete_likely_not_helpful"))) === "on",
+        deleteNote,
+        markDeleted,
       });
     }
   }
