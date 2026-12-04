@@ -2,13 +2,18 @@
  * src/pipeline/orchestration/claudeTweets.ts). The X run leaves the tweet's
  * pipeline_runs row waiting at claude_waiting. The runner screens the tweet's
  * images, starts one Claude, and the Claude answers with `claude-notes x-note`
- * or `x-no-note`. The next X run rates a queued note and submits it. */
+ * or `x-no-note`. The next X run rates a queued note and submits it.
+ *
+ * A runner takes a tweet only if its host screens images and the tweet's X
+ * account is its notewriter's (tweetRunner.ts). */
 
 import { CLAUDE_CODE_BOT, CLAUDE_TWEET_MAX_WAIT_MINUTES } from "../../pipeline/orchestration/claudeTweets";
 import { tellSlack } from "../alerts";
-import { type ImageScreen, screenImages } from "../imageScreen";
+import { CLAUDE_NOTEWRITER } from "../../notewriters/ids";
+import { type ImageScreen, imageScreenOn, screenImages } from "../imageScreen";
 import { tweetPrompt, X_EXAMPLES_PATH } from "../prompts";
 import { tweetHasExamples, tweetModel } from "../tweetArms";
+import { readTweetNotewriter, tweetsStartedBy, tweetsToTake } from "../tweetRunner";
 import { CLAUDE_RUN_TAGS } from "../usageShare";
 import { X_SHARES } from "../xShare";
 import { failXTweet, markXTweetRunning, openXTweets, xTweetIsOpen, type XTweet } from "../xTweets";
@@ -26,11 +31,12 @@ const MIN_TIME_TO_START_MS = 20 * 60_000;
 /** A tweet's Claude must stop before the X run sweeps the tweet as failed. */
 export const sweptAt = (tweet: XTweet) => Date.parse(tweet.createdAt) + CLAUDE_TWEET_MAX_WAIT_MINUTES * 60_000;
 
-/** What the image screen said of the tweet's images (GOO-815): "clear", or
- *  "off" on a host without a screen (GOO-822). null when it flagged one: the
- *  tweet then fails, and Slack hears of it. When the screen itself fails, the
- *  tweet fails too and the error goes on to the scheduler. */
-async function screenTweet(tweet: XTweet): Promise<Exclude<ImageScreen, { kind: "flagged" }> | null> {
+/** What the image screen said of the tweet's images (GOO-815), or null when
+ *  it flagged one: the tweet then fails, and Slack hears of it. When the
+ *  screen itself fails, the tweet fails too and the error goes on to the
+ *  scheduler. A host without a screen never gets here (waiting), and if it
+ *  did, the start throws and the tweet stays for a runner that screens. */
+async function screenTweet(tweet: XTweet): Promise<Extract<ImageScreen, { kind: "clear" }> | null> {
   let screen;
   try {
     screen = await screenImages(tweet.input);
@@ -38,7 +44,8 @@ async function screenTweet(tweet: XTweet): Promise<Exclude<ImageScreen, { kind: 
     await failXTweet(tweet.runId, `The image screen could not run: ${(err as Error).message}`, "image_screen_failed");
     throw err;
   }
-  if (screen.kind !== "flagged") return screen;
+  if (screen.kind === "off") throw new Error("This host has no image screen (ARACHNID_SHIELD_USERNAME), so it starts no Claude on a tweet");
+  if (screen.kind === "clear") return screen;
   await failXTweet(tweet.runId, `The image screen flagged an image (${screen.reason}), so no Claude saw this tweet`, "image_flagged");
   await tellSlack(`The image screen stopped X tweet run ${tweet.runId}: ${screen.reason}. No Claude saw it.`);
   return null;
@@ -54,11 +61,16 @@ export const tweetJob: JobKind<XTweet> = {
   /** X tweets are not part of Claude's pace, because the X run already decided
    *  that they go to Claude. */
   async waiting() {
-    return (await openXTweets(CLAUDE_CODE_BOT)).waiting.filter((tweet) => sweptAt(tweet) - STOP_BEFORE_DEADLINE_MS - Date.now() >= MIN_TIME_TO_START_MS);
+    if (!imageScreenOn()) return [];
+    const { waiting } = await openXTweets(CLAUDE_CODE_BOT);
+    const owners = new Map<XTweet["xAccount"], string>();
+    for (const account of new Set(waiting.map((tweet) => tweet.xAccount))) owners.set(account, await readTweetNotewriter(account));
+    return tweetsToTake(waiting, CLAUDE_NOTEWRITER, true, (account) => owners.get(account)!)
+      .filter((tweet) => sweptAt(tweet) - STOP_BEFORE_DEADLINE_MS - Date.now() >= MIN_TIME_TO_START_MS);
   },
 
   async held() {
-    return (await openXTweets(CLAUDE_CODE_BOT)).running;
+    return tweetsStartedBy((await openXTweets(CLAUDE_CODE_BOT)).running, CLAUDE_NOTEWRITER);
   },
 
   async prepare(tweet, runDir, attempt) {

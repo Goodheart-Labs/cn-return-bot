@@ -24,9 +24,11 @@
  *
  * The screen runs only on a host that has the Arachnid Shield login. Jim
  * decided on 2026-11-19 (GOO-822) that a host without it, such as Nathan's hq,
- * must keep working when it pulls main. Such a host starts its Claudes without
- * the screen. It still has the two older layers: the prompt rule against
- * opening images and the hook that refuses every Read of one. A host that has
+ * must keep working when it pulls main. Such a host starts its posts' Claudes
+ * without the screen. It still has the two older layers: the prompt rule
+ * against opening images and the hook that refuses every Read of one. It
+ * takes no tweet (jobs/tweet.ts): X does not filter the contest feeds for
+ * adult or graphic media, so a tweet needs the screen. A host that has
  * the login but lacks the password throws on its first image, because it was
  * clearly meant to screen. */
 
