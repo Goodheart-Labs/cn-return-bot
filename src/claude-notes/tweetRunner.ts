@@ -37,7 +37,14 @@ export async function readTweetNotewriter(account: XAccount): Promise<string> {
   return tweetNotewriterFrom(data?.value);
 }
 
-type OwnedTweet = { xAccount: XAccount; startedBy: string | null };
+/** What a second runner (CN_POSTS_ONLY=1) takes, from its CN_X_TWEETS: unset,
+ *  Common Notes posts; "1", posts and tweets; "only", tweets and no post, for
+ *  a runner on a Claude plan that should pay for an X account and nothing else. */
+export function secondRunnerTakes(xTweets: string | undefined): { tweets: boolean; posts: boolean } {
+  return { tweets: xTweets === "1" || xTweets === "only", posts: xTweets !== "only" };
+}
+
+type OwnedTweet ={ xAccount: XAccount; startedBy: string | null };
 
 /** The waiting tweets this runner may start: none without the image screen,
  *  and otherwise those of the accounts whose tweets are this notewriter's. */

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { tweetNotewriterFrom, tweetsStartedBy, tweetsToTake } from "./tweetRunner";
+import { secondRunnerTakes, tweetNotewriterFrom, tweetsStartedBy, tweetsToTake } from "./tweetRunner";
 
 const wsdm = { xAccount: "wsdm" as const, startedBy: null };
 const stilt = { xAccount: "stilt" as const, startedBy: null };
@@ -38,5 +38,16 @@ describe("tweetsStartedBy", () => {
     const old = { ...wsdm, startedBy: null };
     expect(tweetsStartedBy([mine, old], "claude-hq-nathan")).toEqual([mine]);
     expect(tweetsStartedBy([mine, old], "claude-devbox")).toEqual([old]);
+  });
+});
+
+describe("secondRunnerTakes", () => {
+  test("a second runner writes posts only unless CN_X_TWEETS says otherwise", () => {
+    expect(secondRunnerTakes(undefined)).toEqual({ tweets: false, posts: true });
+    expect(secondRunnerTakes("1")).toEqual({ tweets: true, posts: true });
+  });
+
+  test("CN_X_TWEETS=only takes tweets and no Common Notes post", () => {
+    expect(secondRunnerTakes("only")).toEqual({ tweets: true, posts: false });
   });
 });
