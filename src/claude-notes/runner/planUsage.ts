@@ -28,10 +28,14 @@ const PAUSE_FILE = process.env.CN_PAUSE_FILE ?? "/srv/ai-box/PAUSE";
  *  file and restarts the runner, which then starts the waiting work. */
 export const DRAIN_FILE = process.env.CN_DRAIN_FILE ?? "/var/lib/cn-notes-deploy/draining";
 /** A second runner on another Claude plan (CN_POSTS_ONLY=1, with its own
- *  CN_NOTEWRITER), such as hq's, writes Common Notes posts and nothing else.
- *  Its plan's readings stay out of the usage table, whose pacing and X share
- *  are claude-devbox's. */
+ *  CN_NOTEWRITER), such as hq's, writes Common Notes posts and nothing else. */
 export const POSTS_ONLY = process.env.CN_POSTS_ONLY === "1";
+/** With CN_X_TWEETS=1 a second runner also runs the tweet job, for the X
+ *  accounts whose tweets are its notewriter's (../tweetRunner.ts). It then
+ *  stores its plan's readings under its own notewriter, because the X share of
+ *  those accounts is measured on the plan that pays for their tweets
+ *  (../xShare.ts). A second runner without tweets stores none. */
+export const TAKES_TWEETS = !POSTS_ONLY || process.env.CN_X_TWEETS === "1";
 
 let usage: UsageReading | null = null;
 let usageReadAt = 0;
@@ -110,7 +114,7 @@ export async function weeklyUsage(): Promise<number | null> {
     usageReadAt = Date.now();
     try {
       usage = await readUsageRenewingLogin();
-      if (!POSTS_ONLY) await recordUsage(usage);
+      if (TAKES_TWEETS) await recordUsage(usage);
       await alertAboutUsage(null);
     } catch (err) {
       console.error(`Could not read the usage: ${(err as Error).message}`);
