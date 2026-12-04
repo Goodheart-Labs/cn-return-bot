@@ -75,8 +75,10 @@ async function updateOpenRow(runId: string, bots: readonly ClaudeBot[], claudeLo
   if (!data.length) throw new Error(`Run ${runId} is not an open run of ${bots.join(" or ")}`);
 }
 
-export async function markXTweetRunning(runId: string, attempt: number) {
-  await updateOpenRow(runId, CLAUDE_BOTS, { startedAt: new Date().toISOString(), attempt }, { final_stage: CLAUDE_RUNNING_STAGE });
+/** `imageScreen` is the image screen's answer on the first attempt, kept in
+ *  logs.claude.imageScreen. */
+export async function markXTweetRunning(runId: string, attempt: number, imageScreen?: object) {
+  await updateOpenRow(runId, CLAUDE_BOTS, { startedAt: new Date().toISOString(), attempt, ...(imageScreen && { imageScreen }) }, { final_stage: CLAUDE_RUNNING_STAGE });
 }
 
 /** The X accounts whose notes must name their sources, each with a quote from

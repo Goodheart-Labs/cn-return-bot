@@ -6,7 +6,7 @@
 
 import { CLAUDE_CODE_BOT, CLAUDE_TWEET_MAX_WAIT_MINUTES } from "../../pipeline/orchestration/claudeTweets";
 import { tellSlack } from "../alerts";
-import { screenImages } from "../imageScreen";
+import { type ImageScreen, screenImages } from "../imageScreen";
 import { tweetPrompt, X_EXAMPLES_PATH } from "../prompts";
 import { tweetHasExamples, tweetModel } from "../tweetArms";
 import { CLAUDE_RUN_TAGS } from "../usageShare";
@@ -26,10 +26,11 @@ const MIN_TIME_TO_START_MS = 20 * 60_000;
 /** A tweet's Claude must stop before the X run sweeps the tweet as failed. */
 export const sweptAt = (tweet: XTweet) => Date.parse(tweet.createdAt) + CLAUDE_TWEET_MAX_WAIT_MINUTES * 60_000;
 
-/** Whether the tweet's images passed the image screen (GOO-815), or the host
- *  has no screen (GOO-822). A tweet they did not pass fails, and Slack hears of it. When the screen itself
- *  fails, the tweet fails too and the error goes on to the scheduler. */
-async function passesScreen(tweet: XTweet): Promise<boolean> {
+/** What the image screen said of the tweet's images (GOO-815): "clear", or
+ *  "off" on a host without a screen (GOO-822). null when it flagged one: the
+ *  tweet then fails, and Slack hears of it. When the screen itself fails, the
+ *  tweet fails too and the error goes on to the scheduler. */
+async function screenTweet(tweet: XTweet): Promise<Exclude<ImageScreen, { kind: "flagged" }> | null> {
   let screen;
   try {
     screen = await screenImages(tweet.input);
@@ -37,10 +38,10 @@ async function passesScreen(tweet: XTweet): Promise<boolean> {
     await failXTweet(tweet.runId, `The image screen could not run: ${(err as Error).message}`, "image_screen_failed");
     throw err;
   }
-  if (screen.kind !== "flagged") return true;
+  if (screen.kind !== "flagged") return screen;
   await failXTweet(tweet.runId, `The image screen flagged an image (${screen.reason}), so no Claude saw this tweet`, "image_flagged");
   await tellSlack(`The image screen stopped X tweet run ${tweet.runId}: ${screen.reason}. No Claude saw it.`);
-  return false;
+  return null;
 }
 
 export const tweetJob: JobKind<XTweet> = {
@@ -61,8 +62,11 @@ export const tweetJob: JobKind<XTweet> = {
   },
 
   async prepare(tweet, runDir, attempt) {
-    if (attempt === 1 && !(await passesScreen(tweet))) return null;
-    await markXTweetRunning(tweet.runId, attempt);
+    // The screen's answer is saved on the run, so the database shows whether
+    // the host that took a tweet screened its images.
+    const screen = attempt === 1 ? await screenTweet(tweet) : undefined;
+    if (screen === null) return null;
+    await markXTweetRunning(tweet.runId, attempt, screen);
     return {
       prompt: tweetPrompt({ tweet, runDir }),
       command: {
