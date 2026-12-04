@@ -1,5 +1,6 @@
 import { defineBackground } from "#imports";
 import { browser } from "#imports";
+import { ensureContextMenus, REQUEST_MENU_ID, REQUEST_PAGE_MENU_ID, WRITE_MENU_ID, WRITE_VIDEO_MENU_ID } from "../utils/contextMenus";
 import { fetchCoveredPageUrls, fetchCoveredPageUrlsSince, fetchItemForUrl, fetchNotedPageCounts } from "@cn/core/items";
 import { isWholePageChecked } from "@cn/core/wholePageChecked";
 import { fetchPrioritizedCreatorUrls } from "@cn/core/creators";
@@ -22,13 +23,6 @@ import { fetchSubstackPostCreator, SUBSTACK_CREATOR_MESSAGE_TYPE } from "../util
 import { addRequestedPage, getSettingsOnboardingDone, getWelcomeSeen, markWelcomeSeen } from "../utils/settings";
 import { STATIC_SITE_HOSTNAME } from "../utils/staticSites";
 
-const WRITE_MENU_ID = "cn-write-note";
-const REQUEST_MENU_ID = "cn-request-note";
-const REQUEST_PAGE_MENU_ID = "cn-request-page";
-const WRITE_VIDEO_MENU_ID = "cn-write-video-note";
-// The document URL of a YouTube watch page. YouTube switches pages without
-// reloading, and the browser matches the address the page has now.
-const YOUTUBE_WATCH_PATTERNS = ["https://www.youtube.com/watch*"];
 const BADGE_FEEDBACK_MS = 3000;
 const INJECT_RETRY_DELAY_MS = 150;
 // An injected script answers a write only once its notes view or its
@@ -151,44 +145,6 @@ async function syncNotedSites() {
   } catch (err) {
     console.warn("[common-notes] noted-sites sync failed:", err);
   }
-}
-
-/** There is one selection menu and it sits on every page, because writing a
- *  note works anywhere. On a covered page the content script is already
- *  mounted and opens the overlay directly. On an uncovered page the menu click
- *  grants activeTab, which lets us inject the script on demand, and posting
- *  creates the page's item at that point. */
-async function createMenus() {
-  await browser.contextMenus.removeAll();
-  browser.contextMenus.create({
-    id: WRITE_MENU_ID,
-    title: "Write a Common Note on this",
-    contexts: ["selection"],
-  });
-  browser.contextMenus.create({
-    id: REQUEST_MENU_ID,
-    title: "Check these words",
-    contexts: ["selection"],
-  });
-  // The page-context item is the always-available request path, now that the
-  // in-page request overlay is off by default. Browsers show page items on a
-  // plain right-click and selection items only over a selection, so the two
-  // request entries never appear together.
-  browser.contextMenus.create({
-    id: REQUEST_PAGE_MENU_ID,
-    title: "Check this page",
-    contexts: ["page"],
-  });
-  // A note on a video is about a stretch of time, not about selected words,
-  // so on a watch page a plain right-click offers it too. The "video" context
-  // covers the browser's own menu over the player, which YouTube shows on a
-  // second right-click.
-  browser.contextMenus.create({
-    id: WRITE_VIDEO_MENU_ID,
-    title: "Write a note on this video",
-    contexts: ["page", "video"],
-    documentUrlPatterns: YOUTUBE_WATCH_PATTERNS,
-  });
 }
 
 /** A context-menu click has no page of its own to answer on, so the action
@@ -373,6 +329,9 @@ export default defineBackground(() => {
   // of the day to send the heartbeat.
   void trackDailyActivity();
   registerDevSelfReload();
+  // Firefox can lose its menus without an install/update event. Repair them
+  // on every background start, including browser restarts and re-enabling.
+  void ensureContextMenus().catch((error) => console.error("[common-notes] Could not restore context menus:", error));
   // The 5-minute alarm keeps long-lived sessions current (the MV3 worker
   // can't hold a timer), and the popup pings cn-sync-noted-sites on open.
   // The alarm is checked at every worker boot instead of on install/startup
@@ -388,7 +347,6 @@ export default defineBackground(() => {
   });
   browser.runtime.onInstalled.addListener((details) => {
     if (details.reason === "install") track("extension_installed");
-    void createMenus();
     // The welcome: open the welcome tab once after a fresh install, so the
     // user has been asked the visit-recording question before anything is
     // recorded (the recording code is inert until the question was answered).
