@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { CLAUDE_X_TESTS } from "../pipeline/ab-testing/abTestsData";
 import { tweetPrompt } from "./prompts";
-import { CLAUDE_X_MODEL_ARMS, tweetHasExamples, tweetModel, WITHOUT_EXAMPLES } from "./tweetArms";
+import { CLAUDE_X_MODEL_ARMS, tweetHasExamples, tweetHasImageDescriptions, tweetModel, WITHOUT_EXAMPLES } from "./tweetArms";
 
 const variantsOf = (name: string) => CLAUDE_X_TESTS.find((t) => t.name === name)!.variants.map((v) => v.variant.name);
 
@@ -20,5 +20,16 @@ describe("the Claude tweet arms", () => {
     const tweet = (picks: Record<string, string>) => ({ runId: "run-1", input: "A tweet", picks }) as any;
     expect(tweetPrompt({ tweet: tweet({}), runDir: "/r" })).toContain("examples");
     expect(tweetPrompt({ tweet: tweet({ claude_x_examples: WITHOUT_EXAMPLES }), runDir: "/r" })).not.toContain("examples");
+  });
+  test("only a tweet that drew described images is told the images are described", () => {
+    const tweet = (picks: Record<string, string>) => ({ runId: "run-1", input: "A tweet", picks }) as any;
+    const [links, described] = variantsOf("claude_x_images");
+    expect(tweetHasImageDescriptions({})).toBe(false);
+    expect(tweetHasImageDescriptions({ claude_x_images: links! })).toBe(false);
+    expect(tweetHasImageDescriptions({ claude_x_images: described! })).toBe(true);
+    expect(tweetPrompt({ tweet: tweet({ claude_x_images: links! }), runDir: "/r" })).not.toContain("### Image");
+    expect(tweetPrompt({ tweet: tweet({ claude_x_images: described! }), runDir: "/r" })).toContain("### Image");
+    // The rule against opening an image holds in both arms.
+    for (const arm of [links!, described!]) expect(tweetPrompt({ tweet: tweet({ claude_x_images: arm }), runDir: "/r" })).toContain("Never download, save or open an image");
   });
 });

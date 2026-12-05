@@ -68,7 +68,7 @@ const tweetInputRoute: ServiceRoute<TweetInputRequest, TweetInputResponse> = {
   priorityOf: (body) => body.priority,
   handle: async (body) => {
     if (!body?.post?.id) throw new Error("A tweet input needs a post with an id");
-    const input = await buildClaudeTweetInput(body.post, { describeImages: false, authorHistory: true });
+    const input = await buildClaudeTweetInput(body.post, { describeImages: body.describeImages === true, keepImageLinks: true, authorHistory: true });
     console.log(`[claim-check] ${body.priority} tweet ${body.post.id}: input for Claude built`);
     return { input };
   },
