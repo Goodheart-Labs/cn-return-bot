@@ -372,7 +372,24 @@ const CLAUDE_X_EXAMPLES_TEST: ABTest = {
   ],
 };
 
-export const CLAUDE_X_TESTS = [CLAUDE_X_TASTE_TEST, CLAUDE_X_RESEARCH_NUDGE_TEST, CLAUDE_X_MODEL_TEST, CLAUDE_X_EXAMPLES_TEST];
+// 2026-12-05: whether the Claude sees each image of the post described in words.
+// It may never open an image, so until now a post whose claim sits in a picture
+// ended as "the image could not be checked": 168 of the WSDM Cup account's 827
+// declined posts read before 2026-12-01 said so, and other writers' notes were
+// rated Helpful on 14 of those. `described` adds Gemini's description and the
+// text it reads in each image to the input, as the agent bots get it. The image
+// links stay in the input either way, so the image screen checks the same files.
+export const CLAUDE_X_IMAGES_DESCRIBED = "described";
+const CLAUDE_X_IMAGES_TEST: ABTest = {
+  name: "claude_x_images",
+  prerequisites: { botId: ["claude-code"] },
+  variants: [
+    { variant: { name: "links",                   overrides: {} }, weight: 50 },
+    { variant: { name: CLAUDE_X_IMAGES_DESCRIBED, overrides: {} }, weight: 50 },
+  ],
+};
+
+export const CLAUDE_X_TESTS = [CLAUDE_X_TASTE_TEST, CLAUDE_X_RESEARCH_NUDGE_TEST, CLAUDE_X_MODEL_TEST, CLAUDE_X_EXAMPLES_TEST, CLAUDE_X_IMAGES_TEST];
 
 // The taste test for the Claude note writer's Common Notes posts, closed on
 // examples_only (2026-11-25): over 45 days it gave 0.127 publicly Helpful

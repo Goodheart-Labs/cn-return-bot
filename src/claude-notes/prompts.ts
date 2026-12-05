@@ -8,7 +8,7 @@
 import * as path from "path";
 import type { QueueItem } from "./store";
 import type { AskedPassages } from "./take";
-import { tweetHasExamples } from "./tweetArms";
+import { tweetHasExamples, tweetHasImageDescriptions } from "./tweetArms";
 import type { CreatorToLookUp } from "./xAccounts";
 import { ACCOUNTS_WITH_SOURCE_DETAILS, X_NOTE_MAX_CHARS, type XTweet } from "./xTweets";
 
@@ -35,6 +35,7 @@ const X_RESEARCH_NUDGE = ` Different tweets can require completely different ord
 export const NO_IMAGES = "Never download, save or open an image or screenshot from the post or any other page. Never open a PDF with Read either, because Read shows its pages as images; to use a PDF source, take its text with pdftotext. Work from text only: the post, its captions and alt text, and the text of your sources. Give every subagent you start this same rule, word for word.";
 const NO_IMAGES_POST = `${NO_IMAGES} If a claim can only be checked by looking at an image, treat that passage as too_hard.`;
 const NO_IMAGES_TWEET = `${NO_IMAGES} If the tweet can only be checked by looking at an image, run x-no-note with the reason that the image could not be checked.`;
+const NO_IMAGES_TWEET_DESCRIBED = `${NO_IMAGES} Another model has looked at the post's images for you: under each "### Image" heading the post below has its description of the image and the text it read in it. Check the post from those, and bear in mind that a description can get a detail wrong. If the tweet can only be checked by seeing more of an image than its description tells, run x-no-note with the reason that the image could not be checked.`;
 const WITH_THOUGHTS = "with_thoughts";
 /** The arm on of claude_cn_background (2026-12-01). The two kinds are the ones
  *  Nathan was shown samples of; arguing with a thesis and confirming a claim
@@ -153,7 +154,7 @@ export function tweetPrompt(params: { tweet: XTweet; runDir: string }): string {
   const sourcesField = withSourceDetails ? `, "sources": [{ "url": "<a link of the note, exactly as in the note>", "quote": "<copied exactly from the page>", "explanation": "<what it supports>" }]` : "";
   return `${tweetTask({ modelName: "Claude", examplesAt: withExamples ? EXAMPLES_PLACE : null, picks: tweet.picks })}
 
-${NO_IMAGES_TWEET} Your run folder is ${runDir}; write every file there.
+${tweetHasImageDescriptions(tweet.picks) ? NO_IMAGES_TWEET_DESCRIBED : NO_IMAGES_TWEET} Your run folder is ${runDir}; write every file there.
 
 If the post needs a note, write ${runDir}/note.json as { "runId": "${tweet.runId}", "note": "<the note, with the links to its sources>", "reasoning": "<a few sentences on why the post needs it>"${sourcesField} } and run \`bun run claude-notes x-note ${runDir}/note.json\` from ${REPO}. A note has at most ${X_NOTE_MAX_CHARS} characters, where each link counts as one, and needs at least one link.${withSourceDetails ? " Every link in the note must be one of the sources." : ""} If the post needs no note, run \`bun run claude-notes x-no-note ${tweet.runId} "<why>"\` from the same folder. Stop once one of the two has succeeded.
 ${withSourceDetails ? `\n${SOURCE_CHECK}\n` : ""}

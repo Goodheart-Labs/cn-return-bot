@@ -115,6 +115,8 @@ export interface CheckTweetResponse {
 export interface TweetInputRequest {
   priority: WorkPriority;
   post: Post;
+  /** Describe the post's images in words (A/B test claude_x_images). */
+  describeImages?: boolean;
 }
 
 export interface TweetInputResponse {
