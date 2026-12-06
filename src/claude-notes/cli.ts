@@ -7,6 +7,7 @@
  *
  * Usage: bun run claude-notes <command> [arguments]
  *   draft <draft.json>            saves one draft; a note is posted at once
+ *                                 (with CN_DRY_RUN_DIR set: appended to that folder's drafts.jsonl, nothing saved)
  *   posted-since <ISO time>       the notes Claude posted since then, newest first
  *   messages                      reviewer messages still waiting for an answer
  *   answer <answer.json>          { draftId, reply, note?, sources?, reason? }; a note is a proposal the reviewer posts
@@ -20,7 +21,8 @@
  *   judge-examples                rebuilds src/claude-notes/judge-examples.json from the reviews
  *   run                           the runner (src/claude-notes/runner/main.ts) */
 
-import { readFileSync, writeFileSync } from "fs";
+import { appendFileSync, readFileSync, writeFileSync } from "fs";
+import * as path from "path";
 import { JUDGE_EXAMPLES_PATH } from "./judge";
 import { addDraft, answerMessage, judgeExamples, type NewDraft, postedSince, propose, unansweredMessages, withdraw } from "./store";
 import { readUsage } from "./usage";
@@ -51,8 +53,14 @@ async function answer(file: string) {
 
 async function main() {
   switch (command) {
-    case "draft":
-      return print(await addDraft(readJson(arg(0))));
+    case "draft": {
+      // A dry run of the writer (CN_DRY_RUN_DIR set) keeps its drafts in that
+      // folder, so a prompt can be tried on real posts without posting a note.
+      const dryRunDir = process.env.CN_DRY_RUN_DIR;
+      if (!dryRunDir) return print(await addDraft(readJson(arg(0))));
+      appendFileSync(path.join(dryRunDir, "drafts.jsonl"), JSON.stringify(readJson(arg(0))) + "\n");
+      return console.log(`Dry run: the draft was kept in ${dryRunDir}/drafts.jsonl and not saved or posted.`);
+    }
     case "posted-since":
       return print(await postedSince(arg(0)));
     case "run":
