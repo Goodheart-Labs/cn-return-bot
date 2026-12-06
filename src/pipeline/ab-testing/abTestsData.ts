@@ -389,7 +389,21 @@ const CLAUDE_X_IMAGES_TEST: ABTest = {
   ],
 };
 
-export const CLAUDE_X_TESTS = [CLAUDE_X_TASTE_TEST, CLAUDE_X_RESEARCH_NUDGE_TEST, CLAUDE_X_MODEL_TEST, CLAUDE_X_EXAMPLES_TEST, CLAUDE_X_IMAGES_TEST];
+// 2026-12-06: whether the Claude's system prompt also has the posts of this
+// feed it declined where another writer's note was rated Helpful
+// (docs/x-missed-examples.md, src/claude-notes/missedExamples.ts). Those posts
+// pay as well as the ones it noted, and there are ten times as many.
+export const CLAUDE_X_MISSED_ON = "on";
+const CLAUDE_X_MISSED_TEST: ABTest = {
+  name: "claude_x_missed",
+  prerequisites: { botId: ["claude-code"] },
+  variants: [
+    { variant: { name: "off",              overrides: {} }, weight: 50 },
+    { variant: { name: CLAUDE_X_MISSED_ON, overrides: {} }, weight: 50 },
+  ],
+};
+
+export const CLAUDE_X_TESTS = [CLAUDE_X_TASTE_TEST, CLAUDE_X_RESEARCH_NUDGE_TEST, CLAUDE_X_MODEL_TEST, CLAUDE_X_EXAMPLES_TEST, CLAUDE_X_IMAGES_TEST, CLAUDE_X_MISSED_TEST];
 
 // The taste test for the Claude note writer's Common Notes posts, closed on
 // examples_only (2026-11-25): over 45 days it gave 0.127 publicly Helpful

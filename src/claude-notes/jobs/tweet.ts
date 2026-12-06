@@ -7,12 +7,14 @@
  * A runner takes a tweet only if its host screens images and the tweet's X
  * account is its notewriter's (tweetRunner.ts). */
 
+import { readFileSync, writeFileSync } from "node:fs";
+import * as path from "node:path";
 import { CLAUDE_CODE_BOT, CLAUDE_TWEET_MAX_WAIT_MINUTES } from "../../pipeline/orchestration/claudeTweets";
 import { tellSlack } from "../alerts";
 import { CLAUDE_NOTEWRITER } from "../../notewriters/ids";
 import { type ImageScreen, imageScreenOn, screenImages } from "../imageScreen";
-import { tweetPrompt, X_EXAMPLES_PATH } from "../prompts";
-import { tweetHasExamples, tweetModel } from "../tweetArms";
+import { tweetPrompt, tweetSystemFiles } from "../prompts";
+import { tweetModel } from "../tweetArms";
 import { readTweetNotewriter, tweetsStartedBy, tweetsToTake } from "../tweetRunner";
 import { CLAUDE_RUN_TAGS } from "../usageShare";
 import { X_SHARES } from "../xShare";
@@ -51,6 +53,17 @@ async function screenTweet(tweet: XTweet): Promise<Extract<ImageScreen, { kind: 
   return null;
 }
 
+/** Claude Code appends one file to the system prompt, so two files are joined
+ *  in the run folder. Their text is the same on every run, so the prompt cache
+ *  still holds. */
+export function systemFile(files: string[], runDir: string): { appendSystemPromptFile?: string } {
+  if (files.length === 0) return {};
+  if (files.length === 1) return { appendSystemPromptFile: files[0] };
+  const joined = path.join(runDir, "system-examples.md");
+  writeFileSync(joined, files.map((file) => readFileSync(file, "utf8").trimEnd()).join("\n\n") + "\n");
+  return { appendSystemPromptFile: joined };
+}
+
 export const tweetJob: JobKind<XTweet> = {
   name: "tweet",
   sessionPrefix: "cn-x-",
@@ -83,7 +96,7 @@ export const tweetJob: JobKind<XTweet> = {
       prompt: tweetPrompt({ tweet, runDir }),
       command: {
         ...tweetModel(tweet.picks),
-        ...(tweetHasExamples(tweet.picks) && { appendSystemPromptFile: X_EXAMPLES_PATH }),
+        ...systemFile(tweetSystemFiles(tweet.picks), runDir),
       },
     };
   },
