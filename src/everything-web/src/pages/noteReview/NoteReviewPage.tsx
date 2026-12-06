@@ -5,6 +5,7 @@ import type { NotewriterSource } from "@cn/core/notewriter";
 import { LoadFailed } from "@cn/features/query/LoadFailed";
 import { PagedListEnd } from "@cn/features/query/PagedListEnd";
 import { Button } from "@cn/ui/Button";
+import { ListHeader } from "@cn/ui/ListHeader";
 import { Page } from "@cn/ui/Page";
 import { PageTitle } from "@cn/ui/typography";
 import { AdminOnly } from "../../components/AdminOnly";
@@ -134,21 +135,21 @@ function ReviewHeader({ who, filterProps, menus, notices, sortBar }: {
   return (
     // The controls span the page's whole width, so the pills have room on one
     // line, and the menus open to the left of the buttons at its right edge.
-    <header className="mb-10 space-y-3">
-      <div className="flex items-start justify-between gap-4">
-        <div className="space-y-0.5">
-          <PageTitle>Note review</PageTitle>
-          {who}
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
+    <ListHeader
+      className="mb-10"
+      title={<PageTitle>Note review</PageTitle>}
+      subtitle={who}
+      controls={
+        <>
           <FilterButton {...filterProps} />
           {menus}
-        </div>
-      </div>
+        </>
+      }
+    >
       {notices}
       <FilterPills {...filterProps} />
       {sortBar}
-    </header>
+    </ListHeader>
   );
 }
 

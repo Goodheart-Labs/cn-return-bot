@@ -3,10 +3,11 @@
  *
  * It is the pipeline's own user message with the replies left out. Videos keep
  * their descriptions and audio transcripts, because Claude cannot watch a
- * video. For the tweet Claude is checking, images are not described. Claude
- * gets their links instead and looks at them itself. The examples in Claude's
- * system prompt keep the image descriptions, because they are rendered once,
- * ahead of time, and nobody looks at their images then.
+ * video. Images are described only for a tweet that drew `described` in the
+ * A/B test claude_x_images. Either way Claude gets their links, which the
+ * runner's image screen reads; Claude itself may not open them. The examples in
+ * Claude's system prompt keep the image descriptions, because they are rendered
+ * once, ahead of time.
  *
  * It runs outside any bot config, so the media are described by Gemini, the
  * model the media analysis falls back to.
@@ -20,6 +21,8 @@ import { getAuthorNoteHistory } from "./authorHistory";
 
 export interface ClaudeTweetInputOptions {
   describeImages: boolean;
+  /** List the image links under the input even when the images are described. */
+  keepImageLinks?: boolean;
   authorHistory: boolean;
   /** The moment the input describes. See buildUserMessage. */
   now?: Date;
@@ -50,6 +53,6 @@ export async function buildClaudeTweetInput(post: Post, options: ClaudeTweetInpu
     authorNoteHistory: options.authorHistory ? await getAuthorNoteHistory(post.author_id) : undefined,
     now: options.now,
   });
-  const links = options.describeImages ? [] : imageLinks(post);
+  const links = options.describeImages && !options.keepImageLinks ? [] : imageLinks(post);
   return links.length ? `${message}\n\n${IMAGE_LINKS_HEADING}\n\n${links.join("\n")}` : message;
 }

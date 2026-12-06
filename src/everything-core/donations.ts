@@ -1,5 +1,6 @@
 import type { User } from "@supabase/supabase-js";
 import { castVote, type Vote } from "./votes";
+import { sessionAuth } from "./auth";
 import { supabase } from "./supabase";
 
 /** The charities a voter can direct their donation to. The first entry is the
@@ -47,7 +48,7 @@ export function rememberCharity(charity: CharityId): void {
   } catch {
     // A browser that refuses storage still gets the account write below.
   }
-  void supabase.auth.updateUser({ data: { charity } }).then(
+  void sessionAuth.updateUser({ data: { charity } }).then(
     () => {},
     () => {},
   );

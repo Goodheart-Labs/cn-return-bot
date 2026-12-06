@@ -12,7 +12,8 @@ import { describeXError } from "../api/describeXError";
 import { submitNote } from "../api/submitNote";
 import type { SupabaseLogger } from "../api/supabaseClient";
 import { isUncertainSubmissionError } from "../pipeline/capacity/submissionReserve";
-import { markTestNoteSubmitted, type QueuedNote } from "./db";
+import { getEvaluationScore } from "../pipeline/score/noteEvaluationFilter";
+import { markTestNoteSubmitted, saveEvalScore, type QueuedNote } from "./db";
 
 /** "closed": the note's run is settled, whether X took the note or not.
  *  "daily_limit": X refused it for the account's daily limit, and the note
@@ -21,6 +22,35 @@ export type SubmitOutcome = "submitted" | "daily_limit" | "closed";
 
 /** How the Claude note writer's notes are filed, as in submitNoteForTweet. */
 const NOTE_FILING = { classification: "misinformed_or_potentially_misleading", misleading_tags: ["disputed_claim_as_fact"], trustworthy_sources: true };
+
+type ScoreSteps = { getScore: typeof getEvaluationScore; save: typeof saveEvalScore };
+
+/** The note's evaluate_note score: the saved one, or else X is asked and the
+ *  answer saved on the run. null when X or the database fails. */
+async function evalScore(note: QueuedNote, steps: ScoreSteps): Promise<number | null> {
+  if (note.evalScore !== null) return note.evalScore;
+  try {
+    const { score } = await steps.getScore(note.tweetId, note.noteText);
+    if (score === undefined) return null;
+    await steps.save(note.runId, score);
+    return score;
+  } catch (err) {
+    console.warn(`[x-watch] could not record the score of the note on ${note.tweetId}: ${err instanceof Error ? err.message : err}`);
+    return null;
+  }
+}
+
+/** The queued notes in the order they are submitted: the best evaluate_note
+ *  score first (Nathan, 2026-12-01). The account writes more notes than X
+ *  lets it submit (room.ts), so the ones at the end expire in the queue. A
+ *  note without a score goes after every scored one, and equal notes keep
+ *  their order, oldest first. There is no pass mark: a lone note is submitted
+ *  whatever its score. */
+export async function bestScoredFirst(notes: QueuedNote[], steps: ScoreSteps = { getScore: getEvaluationScore, save: saveEvalScore }): Promise<QueuedNote[]> {
+  const scored: QueuedNote[] = [];
+  for (const note of notes) scored.push({ ...note, evalScore: await evalScore(note, steps) });
+  return scored.sort((a, b) => (b.evalScore ?? -Infinity) - (a.evalScore ?? -Infinity));
+}
 
 export async function submitQueuedNote(note: QueuedNote, testMode: boolean, logger: SupabaseLogger): Promise<SubmitOutcome> {
   let noteId: string | undefined;

@@ -1,4 +1,6 @@
 import { displayName } from "@cn/core/session";
+import { cardVariants } from "@cn/ui/Card";
+import { cn } from "@cn/ui/cn";
 import { Checkbox } from "@cn/ui/Field";
 import { useLoginPrompt } from "@cn/features/auth/loginPrompt";
 import { useSession } from "@cn/features/auth/useSession";
@@ -43,15 +45,13 @@ export function LeaderboardPage() {
       {!failed && entries?.length === 0 && <p className="text-sm text-fg-muted">No ratings yet.</p>}
 
       {entries && entries.length > 0 && (
-        <ol className="space-y-1">
+        <ol className={cn(cardVariants(), "space-y-1 p-2")}>
           {entries.map((entry, i) => {
             const isMe = listed && entry.name === myName;
             return (
               <li
                 key={i}
-                className={`flex items-center gap-3 rounded-control px-3 py-2 ${
-                  isMe ? "bg-tint border border-tint-line font-medium" : ""
-                }`}
+                className={cn("flex items-center gap-3 rounded-control px-3 py-2", isMe && "border border-tint-line bg-tint font-medium")}
               >
                 <span className="w-8 text-right tabular-nums text-fg-muted">{i + 1}</span>
                 <span className="flex-1 truncate" title={entry.name}>

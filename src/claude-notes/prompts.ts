@@ -8,7 +8,7 @@
 import * as path from "path";
 import type { QueueItem } from "./store";
 import type { AskedPassages } from "./take";
-import { tweetHasExamples } from "./tweetArms";
+import { tweetHasExamples, tweetHasImageDescriptions } from "./tweetArms";
 import type { CreatorToLookUp } from "./xAccounts";
 import { ACCOUNTS_WITH_SOURCE_DETAILS, X_NOTE_MAX_CHARS, type XTweet } from "./xTweets";
 
@@ -35,7 +35,15 @@ const X_RESEARCH_NUDGE = ` Different tweets can require completely different ord
 export const NO_IMAGES = "Never download, save or open an image or screenshot from the post or any other page. Never open a PDF with Read either, because Read shows its pages as images; to use a PDF source, take its text with pdftotext. Work from text only: the post, its captions and alt text, and the text of your sources. Give every subagent you start this same rule, word for word.";
 const NO_IMAGES_POST = `${NO_IMAGES} If a claim can only be checked by looking at an image, treat that passage as too_hard.`;
 const NO_IMAGES_TWEET = `${NO_IMAGES} If the tweet can only be checked by looking at an image, run x-no-note with the reason that the image could not be checked.`;
+const NO_IMAGES_TWEET_DESCRIBED = `${NO_IMAGES} Another model has looked at the post's images for you: under each "### Image" heading the post below has its description of the image and the text it read in it. Check the post from those, and bear in mind that a description can get a detail wrong. If the tweet can only be checked by seeing more of an image than its description tells, run x-no-note with the reason that the image could not be checked.`;
 const WITH_THOUGHTS = "with_thoughts";
+/** The arm on of claude_cn_background (2026-12-01). The two kinds are the ones
+ *  Nathan was shown samples of; arguing with a thesis and confirming a claim
+ *  were left out. */
+const withBackground = (picks: Record<string, string>) => picks.claude_cn_background === "on";
+const CN_BACKGROUND = `
+
+We are also trying out background notes. Where a passage is not wrong or misleading, your research may still have found something most readers of it would want to know: a fact the post left out that changes how the passage reads, or the source of a claim the post gives without one. You may write a note on such a passage, with kind "background" and outcome "note". It needs a source with a checked quote like every other note. It only adds the fact or names the source: it does not argue with the author's opinion, and it does not merely say that a claim is right. Write at most two background notes on a post, the two its readers would miss most, and none when nothing is that useful.`;
 
 /** Where the examples are, in the words of the prompt's first paragraph. */
 const EXAMPLES_PLACE = "In your system prompt";
@@ -92,7 +100,7 @@ export function postTask(params: { modelName: string; examplesAt: string; picks:
 
 The post that you get might be smaller or larger. The longer the context the easier it is to miss something and the way that you can get around this is by using a lot of subagents. So you can do research to figure out what's true, but you should use subagents to check all the specific passages/points (where there's some chance that something could turn out to be misleading in some way). Please be very thorough.
 
-The post that you get might not be worth checking at all. There's not necessarily clean topics that are not worth checking, e.g. even a music video might have a part where someone makes a wrong claim about the world. But generally when people aren't really making claims about the world worth fact-checking or just telling personal stories and nothing else, just playing a game, just a music video, pure entertainment, then you can just not check anything.${askedPassagesSection(asked)}${alreadyCheckedSection(asked)}`;
+The post that you get might not be worth checking at all. There's not necessarily clean topics that are not worth checking, e.g. even a music video might have a part where someone makes a wrong claim about the world. But generally when people aren't really making claims about the world worth fact-checking or just telling personal stories and nothing else, just playing a game, just a music video, pure entertainment, then you can just not check anything.${withBackground(picks) ? CN_BACKGROUND : ""}${askedPassagesSection(asked)}${alreadyCheckedSection(asked)}`;
 }
 
 export function postPrompt(params: { item: QueueItem; dir: string; runDir: string; picks: Record<string, string>; asked: AskedPassages }): string {
@@ -108,7 +116,7 @@ To save a note, write a JSON file to your run folder and run \`bun run claude-no
 { "itemId": "${item.id}",
   "passage": "<copied verbatim from post.md, the shortest span that carries the claim>",
   "claim": "<the passage's claim in neutral self-contained words>",
-  "kind": "small_mistake | missing_context | wrong_or_misleading",
+  "kind": "small_mistake | missing_context | wrong_or_misleading${withBackground(picks) ? " | background" : ""}",
   "outcome": "note | no_note_needed | too_hard",
   "note": "<the note text, without links, or empty>",
   "reasoning": "<2 to 4 sentences: what you found and why the note says what it says>",
@@ -146,7 +154,7 @@ export function tweetPrompt(params: { tweet: XTweet; runDir: string }): string {
   const sourcesField = withSourceDetails ? `, "sources": [{ "url": "<a link of the note, exactly as in the note>", "quote": "<copied exactly from the page>", "explanation": "<what it supports>" }]` : "";
   return `${tweetTask({ modelName: "Claude", examplesAt: withExamples ? EXAMPLES_PLACE : null, picks: tweet.picks })}
 
-${NO_IMAGES_TWEET} Your run folder is ${runDir}; write every file there.
+${tweetHasImageDescriptions(tweet.picks) ? NO_IMAGES_TWEET_DESCRIBED : NO_IMAGES_TWEET} Your run folder is ${runDir}; write every file there.
 
 If the post needs a note, write ${runDir}/note.json as { "runId": "${tweet.runId}", "note": "<the note, with the links to its sources>", "reasoning": "<a few sentences on why the post needs it>"${sourcesField} } and run \`bun run claude-notes x-note ${runDir}/note.json\` from ${REPO}. A note has at most ${X_NOTE_MAX_CHARS} characters, where each link counts as one, and needs at least one link.${withSourceDetails ? " Every link in the note must be one of the sources." : ""} If the post needs no note, run \`bun run claude-notes x-no-note ${tweet.runId} "<why>"\` from the same folder. Stop once one of the two has succeeded.
 ${withSourceDetails ? `\n${SOURCE_CHECK}\n` : ""}
