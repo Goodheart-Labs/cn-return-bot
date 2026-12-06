@@ -8,7 +8,8 @@
 import * as path from "path";
 import type { QueueItem } from "./store";
 import type { AskedPassages } from "./take";
-import { tweetHasExamples, tweetHasImageDescriptions } from "./tweetArms";
+import { MISSED_EXAMPLES_PATH } from "./missedExamples";
+import { tweetHasExamples, tweetHasImageDescriptions, tweetHasMissedExamples } from "./tweetArms";
 import type { CreatorToLookUp } from "./xAccounts";
 import { ACCOUNTS_WITH_SOURCE_DETAILS, X_NOTE_MAX_CHARS, type XTweet } from "./xTweets";
 
@@ -19,6 +20,15 @@ export const EXAMPLES_PATH = process.env.CN_EXAMPLES_PATH ?? path.join(REPO, "do
 /** Built once from the public Community Notes data, by the scripts in
  *  src/scripts_jim/2026_10_27_x_claude_examples/. */
 export const X_EXAMPLES_PATH = path.join(REPO, "docs/x-note-examples.md");
+
+/** The files appended to a tweet Claude's system prompt, in order. */
+export const tweetSystemFiles = (picks: Record<string, string>) => [
+  ...(tweetHasExamples(picks) ? [X_EXAMPLES_PATH] : []),
+  ...(tweetHasMissedExamples(picks) ? [MISSED_EXAMPLES_PATH] : []),
+];
+
+/** The arm on of claude_x_missed: where the system prompt's last file comes from. */
+const X_MISSED = `At the end of your system prompt are posts from this same feed that a note writer like you passed over, where another contributor's note was then rated helpful. Before you decide that this post needs no note, ask whether readers are missing a fact the way they were on those posts. `;
 /** Every Pangram note of July 2026 with its post and ratings, built once by
  *  src/scripts_jim/2026_11_25_pangram_notes/buildExamples.ts (GOO-880). */
 export const PANGRAM_EXAMPLES_PATH = path.join(REPO, "docs/pangram-note-examples.md");
@@ -150,15 +160,16 @@ const SOURCE_CHECK = `Before you use a source, check it with a Haiku subagent: t
 export function tweetPrompt(params: { tweet: XTweet; runDir: string }): string {
   const { tweet, runDir } = params;
   const withExamples = tweetHasExamples(tweet.picks);
+  const withMissed = tweetHasMissedExamples(tweet.picks);
   const withSourceDetails = ACCOUNTS_WITH_SOURCE_DETAILS.includes(tweet.xAccount);
   const sourcesField = withSourceDetails ? `, "sources": [{ "url": "<a link of the note, exactly as in the note>", "quote": "<copied exactly from the page>", "explanation": "<what it supports>" }]` : "";
-  return `${tweetTask({ modelName: "Claude", examplesAt: withExamples ? EXAMPLES_PLACE : null, picks: tweet.picks })}
+  return `${tweetTask({ modelName: "Claude", examplesAt: withExamples ? EXAMPLES_PLACE : null, picks: tweet.picks })}${withMissed ? ` ${X_MISSED.trimEnd()}` : ""}
 
 ${tweetHasImageDescriptions(tweet.picks) ? NO_IMAGES_TWEET_DESCRIBED : NO_IMAGES_TWEET} Your run folder is ${runDir}; write every file there.
 
 If the post needs a note, write ${runDir}/note.json as { "runId": "${tweet.runId}", "note": "<the note, with the links to its sources>", "reasoning": "<a few sentences on why the post needs it>"${sourcesField} } and run \`bun run claude-notes x-note ${runDir}/note.json\` from ${REPO}. A note has at most ${X_NOTE_MAX_CHARS} characters, where each link counts as one, and needs at least one link.${withSourceDetails ? " Every link in the note must be one of the sources." : ""} If the post needs no note, run \`bun run claude-notes x-no-note ${tweet.runId} "<why>"\` from the same folder. Stop once one of the two has succeeded.
 ${withSourceDetails ? `\n${SOURCE_CHECK}\n` : ""}
-If you use subagents${withSourceDetails ? " for anything else" : ""}, ${subagentRule("submit the note", withExamples)}
+If you use subagents${withSourceDetails ? " for anything else" : ""}, ${subagentRule("submit the note", withExamples || withMissed)}
 
 ${tweetInputSection(tweet.input)}`;
 }

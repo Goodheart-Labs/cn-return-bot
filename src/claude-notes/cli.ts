@@ -18,6 +18,7 @@
  *   x-no-note <run id> <reason>   records that an X tweet needs no note
  *   x-handle <creator slug> <handle | none> <evidence>
  *                                 records a creator's X account, or that they have none
+ *   x-missed-examples             rebuilds docs/x-missed-examples.md from prod (needs CN_SUPABASE_READONLY_DB_URL)
  *   judge-examples                rebuilds src/claude-notes/judge-examples.json from the reviews
  *   run                           the runner (src/claude-notes/runner/main.ts) */
 
@@ -87,6 +88,10 @@ async function main() {
       const handle = arg(1);
       await saveXHandle(arg(0), handle === "none" ? null : handle, args.slice(2).join(" "));
       return console.log(handle === "none" ? "Recorded that the creator has no X account." : `Recorded @${handle.replace(/^@/, "")}.`);
+    }
+    case "x-missed-examples": {
+      const { buildMissedExamples, MISSED_EXAMPLES_PATH } = await import("./missedExamples");
+      return console.log(`Wrote ${await buildMissedExamples()} examples to ${MISSED_EXAMPLES_PATH}`);
     }
     case "judge-examples": {
       const examples = await judgeExamples();
