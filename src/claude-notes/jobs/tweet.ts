@@ -2,13 +2,20 @@
  * src/pipeline/orchestration/claudeTweets.ts). The X run leaves the tweet's
  * pipeline_runs row waiting at claude_waiting. The runner screens the tweet's
  * images, starts one Claude, and the Claude answers with `claude-notes x-note`
- * or `x-no-note`. The next X run rates a queued note and submits it. */
+ * or `x-no-note`. The next X run rates a queued note and submits it.
+ *
+ * A runner takes a tweet only if its host screens images and the tweet's X
+ * account is its notewriter's (tweetRunner.ts). */
 
+import { readFileSync, writeFileSync } from "node:fs";
+import * as path from "node:path";
 import { CLAUDE_CODE_BOT, CLAUDE_TWEET_MAX_WAIT_MINUTES } from "../../pipeline/orchestration/claudeTweets";
 import { tellSlack } from "../alerts";
-import { screenImages } from "../imageScreen";
-import { tweetPrompt, X_EXAMPLES_PATH } from "../prompts";
-import { tweetHasExamples, tweetModel } from "../tweetArms";
+import { CLAUDE_NOTEWRITER } from "../../notewriters/ids";
+import { type ImageScreen, imageScreenOn, screenImages } from "../imageScreen";
+import { tweetPrompt, tweetSystemFiles } from "../prompts";
+import { tweetModel } from "../tweetArms";
+import { readTweetNotewriter, tweetsStartedBy, tweetsToTake } from "../tweetRunner";
 import { CLAUDE_RUN_TAGS } from "../usageShare";
 import { X_SHARES } from "../xShare";
 import { failXTweet, markXTweetRunning, openXTweets, xTweetIsOpen, type XTweet } from "../xTweets";
@@ -26,10 +33,12 @@ const MIN_TIME_TO_START_MS = 20 * 60_000;
 /** A tweet's Claude must stop before the X run sweeps the tweet as failed. */
 export const sweptAt = (tweet: XTweet) => Date.parse(tweet.createdAt) + CLAUDE_TWEET_MAX_WAIT_MINUTES * 60_000;
 
-/** Whether the tweet's images passed the image screen (GOO-815), or the host
- *  has no screen (GOO-822). A tweet they did not pass fails, and Slack hears of it. When the screen itself
- *  fails, the tweet fails too and the error goes on to the scheduler. */
-async function passesScreen(tweet: XTweet): Promise<boolean> {
+/** What the image screen said of the tweet's images (GOO-815), or null when
+ *  it flagged one: the tweet then fails, and Slack hears of it. When the
+ *  screen itself fails, the tweet fails too and the error goes on to the
+ *  scheduler. A host without a screen never gets here (waiting), and if it
+ *  did, the start throws and the tweet stays for a runner that screens. */
+async function screenTweet(tweet: XTweet): Promise<Extract<ImageScreen, { kind: "clear" }> | null> {
   let screen;
   try {
     screen = await screenImages(tweet.input);
@@ -37,10 +46,22 @@ async function passesScreen(tweet: XTweet): Promise<boolean> {
     await failXTweet(tweet.runId, `The image screen could not run: ${(err as Error).message}`, "image_screen_failed");
     throw err;
   }
-  if (screen.kind !== "flagged") return true;
+  if (screen.kind === "off") throw new Error("This host has no image screen (ARACHNID_SHIELD_USERNAME), so it starts no Claude on a tweet");
+  if (screen.kind === "clear") return screen;
   await failXTweet(tweet.runId, `The image screen flagged an image (${screen.reason}), so no Claude saw this tweet`, "image_flagged");
   await tellSlack(`The image screen stopped X tweet run ${tweet.runId}: ${screen.reason}. No Claude saw it.`);
-  return false;
+  return null;
+}
+
+/** Claude Code appends one file to the system prompt, so two files are joined
+ *  in the run folder. Their text is the same on every run, so the prompt cache
+ *  still holds. */
+export function systemFile(files: string[], runDir: string): { appendSystemPromptFile?: string } {
+  if (files.length === 0) return {};
+  if (files.length === 1) return { appendSystemPromptFile: files[0] };
+  const joined = path.join(runDir, "system-examples.md");
+  writeFileSync(joined, files.map((file) => readFileSync(file, "utf8").trimEnd()).join("\n\n") + "\n");
+  return { appendSystemPromptFile: joined };
 }
 
 export const tweetJob: JobKind<XTweet> = {
@@ -53,21 +74,29 @@ export const tweetJob: JobKind<XTweet> = {
   /** X tweets are not part of Claude's pace, because the X run already decided
    *  that they go to Claude. */
   async waiting() {
-    return (await openXTweets(CLAUDE_CODE_BOT)).waiting.filter((tweet) => sweptAt(tweet) - STOP_BEFORE_DEADLINE_MS - Date.now() >= MIN_TIME_TO_START_MS);
+    if (!imageScreenOn()) return [];
+    const { waiting } = await openXTweets(CLAUDE_CODE_BOT);
+    const owners = new Map<XTweet["xAccount"], string>();
+    for (const account of new Set(waiting.map((tweet) => tweet.xAccount))) owners.set(account, await readTweetNotewriter(account));
+    return tweetsToTake(waiting, CLAUDE_NOTEWRITER, true, (account) => owners.get(account)!)
+      .filter((tweet) => sweptAt(tweet) - STOP_BEFORE_DEADLINE_MS - Date.now() >= MIN_TIME_TO_START_MS);
   },
 
   async held() {
-    return (await openXTweets(CLAUDE_CODE_BOT)).running;
+    return tweetsStartedBy((await openXTweets(CLAUDE_CODE_BOT)).running, CLAUDE_NOTEWRITER);
   },
 
   async prepare(tweet, runDir, attempt) {
-    if (attempt === 1 && !(await passesScreen(tweet))) return null;
-    await markXTweetRunning(tweet.runId, attempt);
+    // The screen's answer is saved on the run, so the database shows whether
+    // the host that took a tweet screened its images.
+    const screen = attempt === 1 ? await screenTweet(tweet) : undefined;
+    if (screen === null) return null;
+    await markXTweetRunning(tweet.runId, attempt, screen);
     return {
       prompt: tweetPrompt({ tweet, runDir }),
       command: {
         ...tweetModel(tweet.picks),
-        ...(tweetHasExamples(tweet.picks) && { appendSystemPromptFile: X_EXAMPLES_PATH }),
+        ...systemFile(tweetSystemFiles(tweet.picks), runDir),
       },
     };
   },

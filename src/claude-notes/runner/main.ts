@@ -28,7 +28,7 @@ import { EXAMPLES_PATH, REPO } from "../prompts";
 import { imageScreenOn } from "../imageScreen";
 import { claudeQueue } from "../queue";
 import { recordClaudeRun } from "../store";
-import { DRAIN_FILE, mayStartClaudes, POSTS_ONLY, weeklyUsage } from "./planUsage";
+import { DRAIN_FILE, mayStartClaudes, POSTS_ONLY, TAKES_POSTS, TAKES_TWEETS, weeklyUsage } from "./planUsage";
 import { createScheduler } from "./scheduler";
 import { runUsage } from "./runUsage";
 import { claudeFailure, runFolder, RUNS_DIR, sessionAlive, sessionStartedAt, startSession, stopSession } from "./session";
@@ -44,7 +44,7 @@ const RUNNER_STATE_FILE = path.join(RUNS_DIR, "runner-state");
 
 /** The kinds in the order their waiting work starts: the small and urgent
  *  first, posts last, since they take a slot for the longest. */
-const KINDS: JobKind<any>[] = POSTS_ONLY ? [postJob] : [reviewAnswerJob, tweetJob, pangramJob, judgeJob, xHandleJob, postJob];
+const KINDS: JobKind<any>[] = POSTS_ONLY ? [...(TAKES_TWEETS ? [tweetJob] : []), ...(TAKES_POSTS ? [postJob] : [])] : [reviewAnswerJob, tweetJob, pangramJob, judgeJob, xHandleJob, postJob];
 
 const scheduler = createScheduler({
   kinds: KINDS,
@@ -91,7 +91,7 @@ function pruneRunFolders() {
 }
 
 mkdirSync(RUNS_DIR, { recursive: true });
-console.log(`Claude note writer runner started in ${REPO}, running ${KINDS.map((kind) => kind.name).join(", ")}, ${imageScreenOn() ? "with" : "without"} the image screen`);
+console.log(`Claude note writer runner started in ${REPO}, running ${KINDS.map((kind) => kind.name).join(", ")}, ${imageScreenOn() ? "with the image screen" : "without the image screen, so it takes no tweet"}`);
 for (let first = true; ; first = false) {
   refreshExamples();
   pruneRunFolders();
