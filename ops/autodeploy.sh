@@ -48,6 +48,11 @@ YT_DLP_UPGRADE_STAMP="/var/lib/cn-autodeploy/yt-dlp-upgraded"
 # 2026.12.06 is on PyPI; .github/actions/setup-youtube-captions pins the same.
 YT_DLP_SPEC="git+https://github.com/yt-dlp/yt-dlp.git@8a9aca7067428e6f51179854f51da86d2c8dfab9"
 YT_DLP_UPGRADE_EVERY_MINUTES=1440
+# Where pipx keeps the yt-dlp the services run, and where it puts a new version
+# on trial first. The services find yt-dlp in the first folder's bin through
+# their PATH.
+YT_DLP_SERVICE_DIR="/home/$SERVICE_USER/.local"
+YT_DLP_TRIAL_DIR="/home/$SERVICE_USER/.local/yt-dlp-trial"
 
 # Whether no service has work in flight or waiting. A restart or an upgrade
 # kills the in-flight calls, and the callers do retry, but there is no reason
@@ -151,9 +156,17 @@ download() {
 # yt-dlp must follow YouTube's player, which changes every few weeks, and
 # yt-dlp ships a fix each time. GitHub Actions installs the newest yt-dlp on
 # every run, so this keeps the services machine about as current. Until
-# GOO-603 the machine kept the version it was set up with. A failed upgrade
+# GOO-603 the machine kept the version it was set up with. A failed install
 # fails this unit, after the deploy above has already happened, and it is
 # tried again on the next tick.
+#
+# A new version can also break our own caption calls. yt-dlp 2026.12.06
+# crashed on every call that asks for the web player first, which ours do, and
+# no captions could be read for most of a day (GOO-916). So the new version is
+# first installed into a trial folder of its own, and the machine reads one
+# video's captions with it. Only when that works is it installed for the
+# services. When it fails, the services keep the version they have, the unit
+# fails so that the journal shows it, and the next day tries again.
 upgrade_yt_dlp_once_a_day() {
   if [ -n "$(find "$YT_DLP_UPGRADE_STAMP" -mmin "-$YT_DLP_UPGRADE_EVERY_MINUTES" 2> /dev/null)" ] &&
     [ "$(cat "$YT_DLP_UPGRADE_STAMP")" = "$YT_DLP_SPEC" ]; then
@@ -163,12 +176,44 @@ upgrade_yt_dlp_once_a_day() {
     echo "deferring the yt-dlp upgrade"
     return 0
   fi
-  # install --force, not upgrade: upgrade keeps the spec of the first install,
-  # so it could never move between a release and a pinned commit.
-  sudo -u "$SERVICE_USER" env YT_DLP_SPEC="$YT_DLP_SPEC" bash -c 'PIPX_HOME=~/.local/pipx PIPX_BIN_DIR=~/.local/bin pipx install --force "$YT_DLP_SPEC"'
+  install_yt_dlp "$YT_DLP_TRIAL_DIR"
+  # The stamp records the spec that was tried, whether or not it passed, so
+  # that a failing version is tried once a day and not on every tick.
   mkdir -p "$(dirname "$YT_DLP_UPGRADE_STAMP")"
   printf '%s' "$YT_DLP_SPEC" > "$YT_DLP_UPGRADE_STAMP"
-  echo "yt-dlp is at $(sudo -u "$SERVICE_USER" /home/$SERVICE_USER/.local/bin/yt-dlp --version)"
+  if ! captions_can_be_read_with "$YT_DLP_TRIAL_DIR/bin"; then
+    echo "yt-dlp from $YT_DLP_SPEC could not read captions, so the services keep $(yt_dlp_version "$YT_DLP_SERVICE_DIR/bin")"
+    return 1
+  fi
+  install_yt_dlp "$YT_DLP_SERVICE_DIR"
+  echo "yt-dlp is at $(yt_dlp_version "$YT_DLP_SERVICE_DIR/bin")"
+}
+
+# Installs YT_DLP_SPEC with pipx into the given folder, as the service user.
+# install --force, not upgrade, so that it can move between a release and a
+# pinned commit.
+install_yt_dlp() {
+  local dir="$1"
+  sudo -u "$SERVICE_USER" env PIPX_HOME="$dir/pipx" PIPX_BIN_DIR="$dir/bin" pipx install --force "$YT_DLP_SPEC"
+}
+
+yt_dlp_version() {
+  sudo -u "$SERVICE_USER" "$1/yt-dlp" --version
+}
+
+# Reads one video's captions through our own caption code (bun run
+# check-yt-dlp), with the yt-dlp in the given folder. It runs as the service
+# user, in the checkout, with the same environment as the services, the way
+# their unit files set it, except that the given folder comes first on PATH.
+captions_can_be_read_with() {
+  local yt_dlp_bin="$1" home="/home/$SERVICE_USER"
+  systemd-run --quiet --wait --pipe --collect \
+    -p User="$SERVICE_USER" \
+    -p WorkingDirectory="$REPO_DIR" \
+    -p EnvironmentFile="$ENV_FILE" \
+    -p Environment="PATH=$yt_dlp_bin:$home/.bun/bin:$home/.local/bin:/usr/local/bin:/usr/bin:/bin" \
+    -p RuntimeMaxSec=10min \
+    "$home/.bun/bin/bun" run check-yt-dlp
 }
 
 main "$@"; exit

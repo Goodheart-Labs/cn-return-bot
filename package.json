@@ -90,6 +90,7 @@
     "hot-links": "bun run src/minisite-finder/hotLinks.ts",
     "noted-items": "bun run src/minisite-finder/notedItems.ts",
     "read-page": "bun run src/minisite-finder/readPage.ts",
+    "check-yt-dlp": "bun run src/pipeline/media/checkYtDlp.ts",
     "site-checks": "bun run src/site-checks/run.ts",
     "site-checks-latest": "bun run src/site-checks/latest.ts",
     "candidate-notes": "bun run src/postable-notes/candidateNotes.ts",
