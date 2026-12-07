@@ -1,2 +1,4 @@
 [test]
 preload = ["./src/testPreload.ts"]
+# deprecated/ keeps old code for reference only, so its tests never run.
+pathIgnorePatterns = ["deprecated/**"]
