@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { XNote } from "@cn/core/notewriter";
 import type { NoteTally } from "@cn/core/notes";
 import { noteStatus, noteTallyVisible } from "@cn/core/noteScore";
@@ -90,8 +90,8 @@ function OurRatings({ twinNoteId, tally }: { twinNoteId: string; tally: NoteTall
  *  the website's cards show the quoted passage, then the note with the status
  *  our votes give it, and our rating pills. Under them are the ratings from
  *  X's public data with X's status. The review page adds Jim's and Nathan's
- *  votes. */
-export function XNoteCard({ note, tally, showReviewers = false }: { note: XNote; tally: NoteTally | undefined; showReviewers?: boolean }) {
+ *  votes, and a page may add its own facts about the note at the bottom. */
+export function XNoteCard({ note, tally, showReviewers = false, children }: { note: XNote; tally: NoteTally | undefined; showReviewers?: boolean; children?: ReactNode }) {
   const written = new Date(note.written).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   return (
     <Card className="w-full p-4">
@@ -126,6 +126,7 @@ export function XNoteCard({ note, tally, showReviewers = false }: { note: XNote;
       >
         {note.ratings ? <XRatings ratings={note.ratings} /> : <span className="text-xs text-fg-muted">No ratings in X's public data yet</span>}
       </RatingPanel>
+      {children}
     </Card>
   );
 }

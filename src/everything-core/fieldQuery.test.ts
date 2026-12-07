@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { bucketChips, bucketText, buildRequest, filterText, readQuery, startOfDay, writeQuery, type FieldDef, type FieldQuery } from "./fieldQuery";
+import { bucketChips, bucketText, buildRequest, filterText, readQuery, rowFacets, rowPasses, startOfDay, writeQuery, type FieldDef, type FieldQuery } from "./fieldQuery";
 
 const FIELDS: FieldDef[] = [
   { id: "helpful_votes", label: "Helpful votes", kind: "count", thresholds: [1, 2, 3, 5, 8], bound: "atLeast", offerNone: true, sortable: true },
@@ -156,6 +156,37 @@ describe("the page address", () => {
       filters: [{ field: "rating", values: ["helpful"] }],
       sorts: [{ field: "written", descending: true }],
       display: ["chat"],
+    });
+  });
+});
+
+describe("lists held in the browser", () => {
+  const ROWS = [
+    { rating: "helpful", creator: ["zvi", "acx"], helpful_votes: 4 },
+    { rating: "not_helpful", creator: ["zvi"], helpful_votes: 0 },
+    { rating: "other", creator: null, helpful_votes: null },
+  ];
+  const passing = (query: Pick<FieldQuery, "filters" | "sorts">) => {
+    const { filters } = buildRequest(FIELDS, query, NOW);
+    return ROWS.flatMap((row, index) => (rowPasses(filters, row) ? [index] : []));
+  };
+
+  test("a choice passes when any of a row's values is picked, and its negation keeps rows without a value", () => {
+    expect(passing({ filters: [{ field: "creator", values: ["acx"] }], sorts: [] })).toEqual([0]);
+    expect(passing({ filters: [{ field: "creator", values: ["acx"], negated: true }], sorts: [] })).toEqual([1, 2]);
+    expect(passing({ filters: [{ field: "rating", values: ["helpful", "other"] }], sorts: [] })).toEqual([0, 2]);
+  });
+
+  test("a count filter reads the threshold, and a row without a count fails it", () => {
+    expect(passing({ filters: [{ field: "helpful_votes", threshold: 3 }], sorts: [] })).toEqual([0]);
+    expect(passing({ filters: [{ field: "helpful_votes", threshold: 0 }], sorts: [] })).toEqual([1]);
+  });
+
+  test("each choice field counts its values under the other fields' filters", () => {
+    const request = buildRequest(FIELDS, { filters: [{ field: "rating", values: ["helpful"] }, { field: "creator", values: ["zvi"] }], sorts: [] }, NOW);
+    expect(rowFacets(FIELDS, request, ROWS)).toEqual({
+      rating: [{ value: "helpful", count: 1 }, { value: "not_helpful", count: 1 }],
+      creator: [{ value: "zvi", count: 1 }, { value: "acx", count: 1 }],
     });
   });
 });

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 const BULLET = /^\s*[-*]\s+(.*)$/;
+const HEADING = /^#{1,6}\s+(.*)$/;
 // Bold, then italics, then links. One level of parentheses inside a URL, as
 // in Wikipedia links.
 const INLINE = /\*\*(.+?)\*\*|\*([^*\s](?:[^*\n]*[^*\s])?)\*|\[([^\]\n]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)/g;
@@ -37,7 +38,12 @@ export function renderAnswerMarkdown(text: string): ReactNode[] {
   };
   for (const line of text.replace(/\r\n?/g, "\n").split("\n")) {
     const bullet = BULLET.exec(line);
+    const heading = HEADING.exec(line);
     if (!line.trim()) flush();
+    else if (heading) {
+      flush();
+      blocks.push(<p key={blocks.length}><strong>{inline(heading[1]!)}</strong></p>);
+    }
     else if (bullet) {
       if (paragraph.length) flush();
       bullets.push(bullet[1]!);

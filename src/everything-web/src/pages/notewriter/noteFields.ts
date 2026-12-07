@@ -77,6 +77,21 @@ export const DEFAULT_NOTE_QUERY: FieldQuery = {
   display: [],
 };
 
+/** The bot that wrote an X note. */
+export const X_WRITER: FieldDef = {
+  id: "writer",
+  label: "Writer",
+  kind: "choice",
+  multiple: true,
+  sortable: false,
+  options: [
+    { value: "simple-bot", label: "Pipeline bot" },
+    { value: "claude-code", label: "Claude" },
+    { value: "gpt61terra-agent", label: "GPT-6.1 Terra agent" },
+    { value: "sonnet55-agent", label: "Sonnet 5.5 agent" },
+  ],
+};
+
 /** The fields of the review page's X side, without the A/B tests: our votes
  *  on each note first, then X's own fields. Jim's and Nathan's votes reach
  *  only admins, which the review page is for. */
@@ -84,19 +99,7 @@ export const X_REVIEW_FIELDS: FieldDef[] = [
   { id: "my_vote", label: "My vote", kind: "choice", multiple: true, sortable: false, options: VOTES },
   { ...STATUS, id: "our_rating", label: "Our rating", hint: "How the votes on commonnotes.net rate the note, by the rule Common Notes uses" },
   { ...STATUS, label: "Status on X" },
-  {
-    id: "writer",
-    label: "Writer",
-    kind: "choice",
-    multiple: true,
-    sortable: false,
-    options: [
-      { value: "simple-bot", label: "Pipeline bot" },
-      { value: "claude-code", label: "Claude" },
-      { value: "gpt61terra-agent", label: "GPT-6.1 Terra agent" },
-      { value: "sonnet55-agent", label: "Sonnet 5.5 agent" },
-    ],
-  },
+  X_WRITER,
   { id: "our_votes", label: "Our votes", hint: "Every vote on the note on commonnotes.net", kind: "count", thresholds: SMALL_COUNTS, bound: "atLeast", offerNone: true, sortable: true },
   { id: "jim_vote", group: "Jim and Nathan", label: "Jim's vote", kind: "choice", multiple: true, sortable: false, options: VOTES },
   { id: "nathan_vote", group: "Jim and Nathan", label: "Nathan's vote", kind: "choice", multiple: true, sortable: false, options: VOTES },
