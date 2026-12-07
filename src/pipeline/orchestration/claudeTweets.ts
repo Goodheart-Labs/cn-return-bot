@@ -16,7 +16,13 @@
  * The row moves through these stages while it stays `in_progress`:
  *   claude_waiting   the X run built the input
  *   claude_running   the runner started a Claude on it
- * and ends as a queued candidate, as rejected with no_correction_needed, or as
+ * A share of an account's tweets goes to the X tweet API instead (GOO-922,
+ * migration 212, src/claude-notes/apiTweets.ts), where a notewriter with its
+ * own key, such as Nathan's Claude Code, writes the note:
+ *   api_waiting      the runner screened its images and offered it to the API
+ *   api_running      a notewriter reserved it over the API
+ * A tweet the API does not answer goes back to claude_waiting.
+ * The row ends as a queued candidate, as rejected with no_correction_needed, or as
  * failed. While the X share of the Claude plan is used up, or the runner
  * is down, a tweet that draws Claude fails at once with the
  * reason claude_unavailable, like a tweet whose model provider is out of
@@ -41,6 +47,7 @@ export const CLAUDE_BOTS = [CLAUDE_CODE_BOT, PANGRAM_BOT] as const;
 export const PIPELINE_BOT = "simple-bot";
 export const CLAUDE_WAITING_STAGE = "claude_waiting";
 export const CLAUDE_RUNNING_STAGE = "claude_running";
+export const API_WAITING_STAGE = "api_waiting";
 
 /** A queued note expires 12 hours after its row was created (QUEUE_MAX_AGE_HOURS
  *  in noteQueue.ts), and a note is worth less the older its tweet gets. Three
