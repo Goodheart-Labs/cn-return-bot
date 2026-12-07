@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { buildRequest, rowFacets, rowPasses, type FieldDef } from "@cn/core/fieldQuery";
 import { fetchXNotes, type XNote } from "@cn/core/notewriter";
 import { FilterButton, FilterPills, type Facet } from "@cn/features/fieldQuery/Filters";
@@ -10,6 +10,8 @@ import { cn } from "@cn/ui/cn";
 import { ListHeader } from "@cn/ui/ListHeader";
 import { Page } from "@cn/ui/Page";
 import { PageTitle, SectionTitle } from "@cn/ui/typography";
+import { ClaudeChat } from "../../components/ClaudeChat";
+import { useInvestigationChat } from "../../lib/investigationChat";
 import { renderAnswerMarkdown } from "../../lib/readerMarkdown";
 import { X_WRITER } from "../notewriter/noteFields";
 import { useNoteTallies } from "../notewriter/queries";
@@ -23,7 +25,9 @@ import type { XTranslations } from "../notewriter/XPostCard";
  * investigation's data folder, which the development server serves. The notes
  * themselves come from the X notewriter page's database function. */
 
-const DATA_URL = "/__scripts_jim/2026_12_07_note_quality_filter/data/failures.json";
+const INVESTIGATION = "2026_12_07_note_quality_filter";
+const DATA_URL = `/__scripts_jim/${INVESTIGATION}/data/failures.json`;
+const SENDER = { jim: "Jim", claude: "Claude", error: "Error" } as const;
 
 interface Category {
   id: string;
@@ -67,6 +71,32 @@ function failureFields(categories: Category[]): FieldDef[] {
 
 const fieldValues = (failure: Failure) => ({ primary: failure.primary, reasons: [failure.primary, ...failure.secondary], writer: failure.writer });
 
+/** A chat with Claude about one note. Claude reads the note's context file
+ *  and explanation, as chat_prompt.md in the investigation folder tells it. */
+function NoteChat({ noteId }: { noteId: string }) {
+  const chat = useInvestigationChat(INVESTIGATION, noteId);
+  return (
+    <ClaudeChat
+      lines={chat.messages.map((m) => ({ key: m.at, from: SENDER[m.from], fromClaude: m.from !== "jim", text: m.text }))}
+      waiting={chat.waiting}
+      onSend={chat.send}
+      placeholder="Ask about this note"
+    />
+  );
+}
+
+/** The chat mounts only once it is opened, so the page does not read 41 chat
+ *  files on load. */
+function ChatToggle({ noteId }: { noteId: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary className="cursor-pointer font-semibold text-link">Chat with Claude</summary>
+      {open && <NoteChat noteId={noteId} />}
+    </details>
+  );
+}
+
 /** The note's categories, the main one first, its one-line summary, and the
  *  explanation, which opens on a click. */
 function FailureFacts({ failure, categories }: { failure: Failure; categories: Map<string, Category> }) {
@@ -90,6 +120,7 @@ function FailureFacts({ failure, categories }: { failure: Failure; categories: M
         <summary className="cursor-pointer font-semibold text-link">Why raters found it unhelpful</summary>
         <div className="mt-2 space-y-2 text-fg-secondary [&_a]:text-link [&_a]:underline [&_ul]:list-disc [&_ul]:pl-5">{renderAnswerMarkdown(failure.explanation)}</div>
       </details>
+      <ChatToggle noteId={failure.noteId} />
     </div>
   );
 }

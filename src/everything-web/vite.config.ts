@@ -5,6 +5,7 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "tailwindcss";
 import { CN_ALIASES } from "../cnAliases";
 import { ENV_DIR, settleSupabaseEnv } from "../cnEnv";
+import { investigationChat } from "./investigationChat";
 import { sitemap } from "./sitemap";
 
 /* The static pages in public/, such as /privacy/, are folders with an
@@ -82,7 +83,7 @@ const investigationData: Plugin = {
 export default defineConfig(({ command, mode }) => {
   settleSupabaseEnv(command, mode);
   return {
-    plugins: [react(), publicFolderPages, investigationData, reloadWaitingPage, sitemap()],
+    plugins: [react(), publicFolderPages, investigationData, investigationChat, reloadWaitingPage, sitemap()],
     resolve: { alias: CN_ALIASES },
     /* The root .env feeds local development. Only variables prefixed with
      * VITE_ reach the client. */

@@ -28,6 +28,7 @@ import { Modal } from "@cn/ui/Modal";
 import { fieldClass, Input, Textarea } from "@cn/ui/Field";
 import { CheckIcon, TrashIcon } from "@cn/ui/icons";
 import { ClaimCard } from "../../components/ClaimCard";
+import { ClaudeChat } from "../../components/ClaudeChat";
 import { LeaderboardReorder } from "../bestNotes/BestNotesReorder";
 import { noteUrl } from "../../lib/routing";
 import { PostOnX, SchedulePostOnX } from "./PostOnX";
@@ -416,32 +417,15 @@ function SideColumn({ draft, view, extra }: { draft: ReviewDraft; view?: ReviewV
  *  a change, and Claude answers here. When the reviewer asked for a change,
  *  Claude's improved version fills the box for it. */
 function Chat({ draft, view }: { draft: ReviewDraft; view: ReviewView }) {
-  const [text, setText] = useState("");
-  const send = useReviewStep(draft, view, () => setText(""));
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    if (text.trim()) send.mutate({ step: "message", text: text.trim() });
-  };
+  const send = useReviewStep(draft, view);
   return (
-    <form onSubmit={submit} className="space-y-3 border-t border-line pt-4 text-sm">
-      <div>
-        <h3 className="font-semibold text-fg">Chat with Claude</h3>
-        <p className="text-xs text-fg-muted">Claude answers here within a few minutes. When you ask for a change, its new text appears under Improved version.</p>
-      </div>
-      {draft.messages.map((m) => (
-        <p key={m.at} className={m.actor === "claude" ? "text-fg-secondary" : undefined}>
-          <span className="font-medium">{PERSON[m.actor]}:</span> {m.text}
-        </p>
-      ))}
-      {waitsForClaude(draft) && <p className="text-fg-muted">Claude is working on it.</p>}
-      <Textarea className="w-full" rows={2} placeholder="Ask a question or suggest a change" value={text} onChange={(e) => setText(e.currentTarget.value)} />
-      <div className="flex items-center gap-2">
-        <Button type="submit" disabled={send.isPending || !text.trim()}>
-          Send
-        </Button>
-        <ErrorText error={send.error} />
-      </div>
-    </form>
+    <ClaudeChat
+      lines={draft.messages.map((m) => ({ key: m.at, from: PERSON[m.actor], fromClaude: m.actor === "claude", text: m.text }))}
+      waiting={waitsForClaude(draft)}
+      onSend={(text) => send.mutateAsync({ step: "message", text })}
+      placeholder="Ask a question or suggest a change"
+      hint="Claude answers here within a few minutes. When you ask for a change, its new text appears under Improved version."
+    />
   );
 }
 
