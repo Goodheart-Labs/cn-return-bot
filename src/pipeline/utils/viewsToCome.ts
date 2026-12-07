@@ -62,14 +62,6 @@ export function effectiveHoursLeft(ageHours: number): number {
   return hours;
 }
 
-/** The earlier reading comes from the newest recorder walk that started at
- *  least this many minutes before the X run. Shorter gaps would be mostly
- *  noise, because X refreshes a count only every few minutes. */
-export const EARLIER_READING_MIN_AGE_MINUTES = 10;
-/** With no walk up to this many minutes old, the recorder counts as down. Its
- *  walks are 10 minutes apart, so this leaves room for two missed walks. */
-export const EARLIER_READING_MAX_AGE_MINUTES = 40;
-
 /**
  * Whether a post still clears today's floor, judged on the numbers frozen when
  * it was selected. A post selected on a prediction answers to the views floor.

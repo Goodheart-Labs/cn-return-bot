@@ -86,11 +86,6 @@ export const DEFAULT_USAGE_PER_POST_PERCENT = 0.1;
  *  point above the target. */
 export const MAX_WEEKLY_USAGE_PERCENT = 95;
 
-/** The runner reads the usage every 5 minutes. A newest reading older than
- *  this means the runner is down, so the X run hands it no tweet
- *  (src/claude-notes/xShare.ts). */
-export const MAX_USAGE_READING_AGE_MS = 30 * 60_000;
-
 export interface UsageReading {
   at: Date;
   /** Percent of the weekly limit used. */
