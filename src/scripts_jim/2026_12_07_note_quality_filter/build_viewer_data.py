@@ -5,12 +5,14 @@
 
 The page lives at /admin/note-failures on the website's development server and
 reads data/failures.json, which git ignores, because the explanations retell
-whole posts. This script joins each note's categories from labels.csv with its
-writer from split.csv and the explanation from ~/dev/data/goo-912/explanations/.
+whole posts. It lists the notes of labels.csv, which are the unhelpful notes of
+the training split, with their categories and the explanation from
+~/dev/data/goo-912/explanations/. With --judge-run it also lists every other
+note of the split that run judged, without categories, and adds the run's
+answer to each note.
 It also translates every post, quoted post and note that is not in English with
 Gemini, and keeps the translations in data/translations.json, so a second run
-asks only about new notes. With --judge-run it adds the answers of that run
-of run_judge.py, for the notes it judged.
+asks only about new notes.
 
   uv run src/scripts_jim/2026_12_07_note_quality_filter/build_viewer_data.py
 """
@@ -101,27 +103,31 @@ def main() -> None:
     args = parser.parse_args()
     load_dotenv(HERE.parents[2] / ".env")
     with (HERE / "split.csv").open() as file:
-        writers = {row["note_id"]: row["bot_name"] for row in csv.DictReader(file)}
+        split = {row["note_id"]: row for row in csv.DictReader(file)}
     with (HERE / "labels.csv").open() as file:
-        notes = [
-            {
-                "noteId": row["note_id"],
+        failures = {
+            row["note_id"]: {
                 "primary": row["primary"],
                 "secondary": [label for label in row["secondary"].split(";") if label],
                 "summary": row["summary"],
-                "writer": writers[row["note_id"]],
                 "explanation": explanation(row["note_id"]),
             }
             for row in csv.DictReader(file)
-        ]
+        }
+    judge_dir = HERE / "data" / "judge" / (args.judge_run or "")
+    judged = {path.stem for path in judge_dir.glob("*.json")} if args.judge_run else set()
+    notes = [
+        {"noteId": note_id, "split": split[note_id]["split"], "label": split[note_id]["label"], "writer": split[note_id]["bot_name"], "failure": failures.get(note_id)}
+        for note_id in split
+        if note_id in failures or note_id in judged
+    ]
     OUT.parent.mkdir(exist_ok=True)
     translated = translations([note["noteId"] for note in notes])
     for note in notes:
         note["translations"] = {key: text for key, text in translated[note["noteId"]].items() if text}
-        answer = HERE / "data" / "judge" / (args.judge_run or "") / f"{note['noteId']}.json"
-        if args.judge_run and answer.exists():
-            judged = json.loads(answer.read_text())
-            note["judge"] = {"decision": judged["decision"], "reason": judged["reason"], "note": judged.get("note") or None}
+        if note["noteId"] in judged:
+            answer = json.loads((judge_dir / f"{note['noteId']}.json").read_text())
+            note["judge"] = {"decision": answer["decision"], "reason": answer["reason"], "note": answer.get("note") or None}
     categories = [{"id": id, "label": label, "description": description} for id, label, description in CATEGORIES]
     OUT.write_text(json.dumps({"categories": categories, "notes": notes}, indent=1))
     print(f"{len(notes)} notes -> {OUT}")

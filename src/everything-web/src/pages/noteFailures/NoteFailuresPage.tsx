@@ -21,7 +21,9 @@ import type { XTranslations } from "../notewriter/XPostCard";
 /* Why our unhelpful X notes failed (GOO-912), on a page that exists only on
  * the development server. It shows the not-helpful notes of the training split
  * with the failure categories Claude gave them and the explanation an Opus
- * subagent wrote for each. build_viewer_data.py writes the data file into the
+ * subagent wrote for each. It also shows every other rated note that a run of
+ * the note judge (GOO-924) judged, helpful ones included, with the judge's
+ * answer. build_viewer_data.py writes the data file into the
  * investigation's data folder, which the development server serves. The notes
  * themselves come from the X notewriter page's database function. */
 
@@ -35,16 +37,28 @@ interface Category {
   description: string;
 }
 
+type Split = "train" | "val" | "test";
+type Rating = "helpful" | "not_helpful";
+
+/** Why raters found a note unhelpful. Only the unhelpful notes of the
+ *  training split have one. */
 interface Failure {
-  noteId: string;
   /** The category of the fault most raters reacted to. */
   primary: string;
   /** The note's other faults. */
   secondary: string[];
   summary: string;
-  writer: string;
   /** The subagent's explanation, in Markdown. */
   explanation: string;
+}
+
+interface RatedNote {
+  noteId: string;
+  split: Split;
+  /** How X rated the note in the dataset. */
+  label: Rating;
+  writer: string;
+  failure: Failure | null;
   /** English translations of the texts that are not in English. */
   translations: XTranslations;
   /** The note judge's answer, once a run of run_judge.py judged the note. */
@@ -69,8 +83,18 @@ const judgeLabel = (decision: JudgeDecision) => JUDGE_DECISIONS.find((d) => d.va
 
 interface FailureData {
   categories: Category[];
-  notes: Failure[];
+  notes: RatedNote[];
 }
+
+const SPLITS: { value: Split; label: string }[] = [
+  { value: "train", label: "Training" },
+  { value: "val", label: "Validation" },
+  { value: "test", label: "Test" },
+];
+const RATINGS: { value: Rating; label: string }[] = [
+  { value: "helpful", label: "Helpful" },
+  { value: "not_helpful", label: "Not helpful" },
+];
 
 async function fetchFailures(): Promise<FailureData> {
   const response = await fetch(DATA_URL);
@@ -85,14 +109,18 @@ function failureFields(categories: Category[]): FieldDef[] {
     { id: "reasons", label: "Any reason", kind: "choice", multiple: true, sortable: false, options },
     X_WRITER,
     { id: "judge", label: "Judge", kind: "choice", multiple: true, sortable: false, options: JUDGE_DECISIONS },
+    { id: "split", label: "Split", kind: "choice", multiple: true, sortable: false, options: SPLITS },
+    { id: "label", label: "Rated", kind: "choice", multiple: true, sortable: false, options: RATINGS },
   ];
 }
 
-const fieldValues = (failure: Failure) => ({
-  primary: failure.primary,
-  reasons: [failure.primary, ...failure.secondary],
-  writer: failure.writer,
-  judge: failure.judge?.decision ?? null,
+const fieldValues = (rated: RatedNote) => ({
+  primary: rated.failure?.primary ?? null,
+  reasons: rated.failure ? [rated.failure.primary, ...rated.failure.secondary] : null,
+  writer: rated.writer,
+  judge: rated.judge?.decision ?? null,
+  split: rated.split,
+  label: rated.label,
 });
 
 /** What the note judge decided, why, and the note it wrote instead. */
@@ -150,18 +178,29 @@ function FailureFacts({ failure, categories }: { failure: Failure; categories: M
     </span>
   );
   return (
-    <div className="mt-3 space-y-2 border-t border-line pt-3 text-sm">
+    <>
       <div className="flex flex-wrap gap-1.5">
         {chip(failure.primary, true)}
         {failure.secondary.map((id) => chip(id, false))}
       </div>
       <p className="text-fg-secondary">{failure.summary}</p>
-      {failure.judge && <JudgeFacts judge={failure.judge} />}
-      <details>
-        <summary className="cursor-pointer font-semibold text-link">Why raters found it unhelpful</summary>
-        <div className="mt-2 space-y-2 text-fg-secondary [&_a]:text-link [&_a]:underline [&_ul]:list-disc [&_ul]:pl-5">{renderAnswerMarkdown(failure.explanation)}</div>
-      </details>
-      <ChatToggle noteId={failure.noteId} />
+    </>
+  );
+}
+
+/** Everything the investigation knows about one note, under its card. */
+function NoteFacts({ rated, categories }: { rated: RatedNote; categories: Map<string, Category> }) {
+  return (
+    <div className="mt-3 space-y-2 border-t border-line pt-3 text-sm">
+      {rated.failure && <FailureFacts failure={rated.failure} categories={categories} />}
+      {rated.judge && <JudgeFacts judge={rated.judge} />}
+      {rated.failure && (
+        <details>
+          <summary className="cursor-pointer font-semibold text-link">Why raters found it unhelpful</summary>
+          <div className="mt-2 space-y-2 text-fg-secondary [&_a]:text-link [&_a]:underline [&_ul]:list-disc [&_ul]:pl-5">{renderAnswerMarkdown(rated.failure.explanation)}</div>
+        </details>
+      )}
+      <ChatToggle noteId={rated.noteId} />
     </div>
   );
 }
@@ -175,15 +214,19 @@ function FailureList({ data, notes }: { data: FailureData; notes: Map<string, XN
   const facets: Record<string, Facet[]> = Object.fromEntries(
     Object.entries(rowFacets(fields, request, rows)).map(([field, values]) => [field, values.map((value) => ({ ...value, label: null }))]),
   );
-  // Grouped by main reason in the order of the categories, newest first within each.
-  const order = (failure: Failure) => data.categories.findIndex((category) => category.id === failure.primary);
+  // Grouped by main reason in the order of the categories, notes without one
+  // last, and newest first within each group.
+  const order = (rated: RatedNote) => {
+    const index = data.categories.findIndex((category) => category.id === rated.failure?.primary);
+    return index === -1 ? data.categories.length : index;
+  };
   const shown = data.notes
-    .filter((failure) => rowPasses(request.filters, fieldValues(failure)))
-    .flatMap((failure) => {
-      const note = notes.get(failure.noteId);
-      return note ? [{ failure, note }] : [];
+    .filter((rated) => rowPasses(request.filters, fieldValues(rated)))
+    .flatMap((rated) => {
+      const note = notes.get(rated.noteId);
+      return note ? [{ rated, note }] : [];
     })
-    .sort((a, b) => order(a.failure) - order(b.failure) || b.note.written.localeCompare(a.note.written));
+    .sort((a, b) => order(a.rated) - order(b.rated) || b.note.written.localeCompare(a.note.written));
   const tallies = useNoteTallies(shown.map(({ note }) => note));
   const filterProps = { fields, filters: query.filters, facets, onChange: (filters: typeof query.filters) => setQuery({ ...query, filters }) };
 
@@ -192,9 +235,9 @@ function FailureList({ data, notes }: { data: FailureData; notes: Map<string, XN
       <ListHeader title={<SectionTitle>{`${shown.length} of ${data.notes.length} notes`}</SectionTitle>} controls={<FilterButton {...filterProps} />}>
         <FilterPills {...filterProps} />
       </ListHeader>
-      {shown.map(({ failure, note }) => (
-        <XNoteCard key={note.noteId} note={note} tally={tallies?.get(note.twinNoteId)} translations={failure.translations}>
-          <FailureFacts failure={failure} categories={categories} />
+      {shown.map(({ rated, note }) => (
+        <XNoteCard key={note.noteId} note={note} tally={tallies?.get(note.twinNoteId)} translations={rated.translations}>
+          <NoteFacts rated={rated} categories={categories} />
         </XNoteCard>
       ))}
     </section>
@@ -203,7 +246,7 @@ function FailureList({ data, notes }: { data: FailureData; notes: Map<string, XN
 
 export function NoteFailuresPage() {
   const data = useQuery({ queryKey: ["noteFailures", "data"], queryFn: fetchFailures });
-  const ids = data.data?.notes.map((failure) => failure.noteId) ?? [];
+  const ids = data.data?.notes.map((rated) => rated.noteId) ?? [];
   const notes = useQuery({
     queryKey: ["noteFailures", "notes", ...ids],
     queryFn: async () => new Map((await fetchXNotes(ids)).map((note) => [note.noteId, note])),
@@ -211,7 +254,7 @@ export function NoteFailuresPage() {
   });
   return (
     <Page>
-      <PageTitle className="mb-8">Why our X notes were rated unhelpful</PageTitle>
+      <PageTitle className="mb-8">Our rated X notes and the note judge</PageTitle>
       {data.isError ? (
         <p className="text-sm text-fg-secondary">{data.error.message}</p>
       ) : notes.isError ? (
