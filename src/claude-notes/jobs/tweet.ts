@@ -15,10 +15,10 @@ import { CLAUDE_NOTEWRITER } from "../../notewriters/ids";
 import { type ImageScreen, imageScreenOn, screenImages } from "../imageScreen";
 import { tweetPrompt, tweetSystemFiles } from "../prompts";
 import { tweetModel } from "../tweetArms";
-import { readTweetNotewriter, tweetsStartedBy, tweetsToTake } from "../tweetRunner";
+import { readTweetNotewriter, tweetsToTake } from "../tweetRunner";
 import { CLAUDE_RUN_TAGS } from "../usageShare";
 import { X_SHARES } from "../xShare";
-import { failXTweet, markXTweetRunning, openXTweets, xTweetIsOpen, type XTweet } from "../xTweets";
+import { failXTweet, markXTweetRunning, waitingXTweets, xTweetIsOpen, type XTweet } from "../xTweets";
 import { type JobKind, mayRetry, STOP_BEFORE_DEADLINE_MS } from "./kind";
 
 /** Tweets in progress at once. The X share of the week (xShare.ts) decides
@@ -75,15 +75,11 @@ export const tweetJob: JobKind<XTweet> = {
    *  that they go to Claude. */
   async waiting() {
     if (!imageScreenOn()) return [];
-    const { waiting } = await openXTweets(CLAUDE_CODE_BOT);
+    const waiting = await waitingXTweets(CLAUDE_CODE_BOT);
     const owners = new Map<XTweet["xAccount"], string>();
     for (const account of new Set(waiting.map((tweet) => tweet.xAccount))) owners.set(account, await readTweetNotewriter(account));
     return tweetsToTake(waiting, CLAUDE_NOTEWRITER, true, (account) => owners.get(account)!)
       .filter((tweet) => sweptAt(tweet) - STOP_BEFORE_DEADLINE_MS - Date.now() >= MIN_TIME_TO_START_MS);
-  },
-
-  async held() {
-    return tweetsStartedBy((await openXTweets(CLAUDE_CODE_BOT)).running, CLAUDE_NOTEWRITER);
   },
 
   async prepare(tweet, runDir, attempt) {

@@ -31,7 +31,7 @@ import { recordClaudeRun } from "../store";
 import { DRAIN_FILE, mayStartClaudes, POSTS_ONLY, TAKES_POSTS, TAKES_TWEETS, weeklyUsage } from "./planUsage";
 import { createScheduler } from "./scheduler";
 import { runUsage } from "./runUsage";
-import { claudeFailure, runFolder, RUNS_DIR, sessionAlive, sessionStartedAt, startSession, stopSession } from "./session";
+import { claudeFailure, RUNS_DIR, sessionAlive, startSession, stopSession } from "./session";
 
 const POLL_MS = 30_000;
 /** Run folders older than this are deleted. By then their job is closed and
@@ -48,8 +48,8 @@ const KINDS: JobKind<any>[] = POSTS_ONLY ? [...(TAKES_TWEETS ? [tweetJob] : []),
 
 const scheduler = createScheduler({
   kinds: KINDS,
-  sessions: { start: startSession, alive: sessionAlive, stop: stopSession, startedAt: sessionStartedAt, failure: claudeFailure, usage: runUsage },
-  runFolder,
+  sessions: { start: startSession, alive: sessionAlive, stop: stopSession, failure: claudeFailure, usage: runUsage },
+  runsDir: RUNS_DIR,
   mayStart: mayStartClaudes,
   weekly: weeklyUsage,
   recordRun: recordClaudeRun,
@@ -92,14 +92,14 @@ function pruneRunFolders() {
 
 mkdirSync(RUNS_DIR, { recursive: true });
 console.log(`Claude note writer runner started in ${REPO}, running ${KINDS.map((kind) => kind.name).join(", ")}, ${imageScreenOn() ? "with the image screen" : "without the image screen, so it takes no tweet"}`);
-for (let first = true; ; first = false) {
+for (;;) {
   refreshExamples();
   pruneRunFolders();
   // On API v2 any call is the sign of life that cn-walk's silence watch looks
   // for. On v1 the pace update every 5 minutes is.
   await claudeQueue().signOfLife();
   await weeklyUsage();
-  await scheduler.tick(first);
+  await scheduler.tick();
   writeRunnerState();
   await Bun.sleep(POLL_MS);
 }

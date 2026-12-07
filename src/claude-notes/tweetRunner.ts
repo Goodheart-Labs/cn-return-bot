@@ -44,17 +44,11 @@ export function secondRunnerTakes(xTweets: string | undefined): { tweets: boolea
   return { tweets: xTweets === "1" || xTweets === "only", posts: xTweets !== "only" };
 }
 
-type OwnedTweet ={ xAccount: XAccount; startedBy: string | null };
+type OwnedTweet = { xAccount: XAccount };
 
 /** The waiting tweets this runner may start: none without the image screen,
  *  and otherwise those of the accounts whose tweets are this notewriter's. */
 export function tweetsToTake<T extends OwnedTweet>(waiting: T[], me: string, screens: boolean, owner: (account: XAccount) => string): T[] {
   if (!screens) return [];
   return waiting.filter((tweet) => owner(tweet.xAccount) === me);
-}
-
-/** The running tweets this runner started. A tweet from before runs recorded
- *  their runner was started by RUNNER_NOTEWRITER. */
-export function tweetsStartedBy<T extends OwnedTweet>(running: T[], me: string): T[] {
-  return running.filter((tweet) => (tweet.startedBy ?? RUNNER_NOTEWRITER) === me);
 }
