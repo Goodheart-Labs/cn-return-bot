@@ -1,4 +1,4 @@
-import { spawn } from "child_process";
+import { execFileSync, spawn } from "child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -19,9 +19,12 @@ import type { ChatFile, ChatMessage } from "./src/lib/investigationChat";
  *
  * Claude may read files and the web but may not change anything. It starts in
  * the investigation's folder and may also read ~/dev/data, where the
- * investigations keep their data outside the repository. */
+ * investigations keep their data outside the repository. The note writer's
+ * hook that refuses every Read of an image or PDF (src/claude-notes/
+ * imageGuard.ts) runs here too, because the posts come from X's feeds. */
 
 const SCRIPTS_JIM = path.resolve(__dirname, "../scripts_jim");
+const REPO = path.resolve(__dirname, "../..");
 const CHAT_ROUTE = "/__scripts_jim_chat";
 const PROMPT_FILE = "chat_prompt.md";
 const LOCAL_DATA = path.join(os.homedir(), "dev/data");
@@ -40,12 +43,18 @@ function addMessage(file: string, message: Omit<ChatMessage, "at">, sessionId?: 
   writeFileSync(file, JSON.stringify({ sessionId: sessionId ?? chat.sessionId, messages: [...chat.messages, { at: new Date().toISOString(), ...message }] }, null, 1));
 }
 
+/** The image guard's settings, for `claude --settings`. The guard module runs
+ *  only under Bun, and the development server runs under Node, so Bun writes
+ *  them. */
+const imageGuardSettings = () =>
+  execFileSync("bun", ["-e", 'import { withImageGuard } from "./src/claude-notes/imageGuard"; console.log(JSON.stringify(withImageGuard({})))'], { cwd: REPO, encoding: "utf-8" }).trim();
+
 /** Runs Claude on the message and saves its answer, or what went wrong. */
-function answer(folder: string, id: string, text: string, sessionId: string | null, onDone: () => void) {
+function answer(folder: string, id: string, text: string, sessionId: string | null, settings: string, onDone: () => void) {
   const file = chatFile(folder, id);
   const prompt = readFileSync(path.join(folder, PROMPT_FILE), "utf-8").replaceAll("{id}", id);
   const args = ["-p", "--output-format", "json", "--model", "opus", "--effort", "high", "--append-system-prompt", prompt];
-  args.push("--add-dir", LOCAL_DATA, "--allowedTools", READ_ONLY_TOOLS, "--disallowedTools", CHANGING_TOOLS);
+  args.push("--add-dir", LOCAL_DATA, "--allowedTools", READ_ONLY_TOOLS, "--disallowedTools", CHANGING_TOOLS, "--settings", settings);
   if (sessionId) args.push("--resume", sessionId);
   const claude = spawn("claude", args, { cwd: folder, stdio: ["pipe", "pipe", "pipe"] });
   let stdout = "";
@@ -85,6 +94,7 @@ export const investigationChat: Plugin = {
   apply: "serve",
   configureServer(server) {
     closeOrphanedChats();
+    const settings = imageGuardSettings();
     const running = new Set<string>();
     server.middlewares.use(CHAT_ROUTE, (req, res) => {
       const [investigation, id] = decodeURIComponent(req.url?.split("?")[0] ?? "").split("/").filter(Boolean);
@@ -114,7 +124,7 @@ export const investigationChat: Plugin = {
         const { sessionId } = readChat(file);
         addMessage(file, { from: "jim", text });
         running.add(key);
-        answer(folder, id, text, sessionId, () => running.delete(key));
+        answer(folder, id, text, sessionId, settings, () => running.delete(key));
         res.statusCode = 202;
         res.end();
       });
