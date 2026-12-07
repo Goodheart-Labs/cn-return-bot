@@ -14,6 +14,7 @@ import { renderAnswerMarkdown } from "../../lib/readerMarkdown";
 import { X_WRITER } from "../notewriter/noteFields";
 import { useNoteTallies } from "../notewriter/queries";
 import { XNoteCard } from "../notewriter/XNoteCard";
+import type { XTranslations } from "../notewriter/XPostCard";
 
 /* Why our unhelpful X notes failed (GOO-912), on a page that exists only on
  * the development server. It shows the not-helpful notes of the training split
@@ -40,6 +41,8 @@ interface Failure {
   writer: string;
   /** The subagent's explanation, in Markdown. */
   explanation: string;
+  /** English translations of the texts that are not in English. */
+  translations: XTranslations;
 }
 
 interface FailureData {
@@ -118,7 +121,7 @@ function FailureList({ data, notes }: { data: FailureData; notes: Map<string, XN
         <FilterPills {...filterProps} />
       </ListHeader>
       {shown.map(({ failure, note }) => (
-        <XNoteCard key={note.noteId} note={note} tally={tallies?.get(note.twinNoteId)}>
+        <XNoteCard key={note.noteId} note={note} tally={tallies?.get(note.twinNoteId)} translations={failure.translations}>
           <FailureFacts failure={failure} categories={categories} />
         </XNoteCard>
       ))}
