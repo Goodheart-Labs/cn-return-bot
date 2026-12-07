@@ -1,5 +1,6 @@
-/* Screens every image of a post or a tweet before a Claude note writer starts
- * on it (GOO-815).
+/* Screens every image of a post before a Claude note writer starts on it
+ * (GOO-815). It once screened X tweets too, until the X note writer moved to
+ * the wsdm-notewriter repository.
  *
  * Nathan's Claude account was banned once because tweets carried images of
  * child sexual abuse. The prompts forbid opening images, and imageGuard.ts
@@ -14,8 +15,6 @@
  *
  * Until GOO-852 (2026-11-23) OpenAI's moderation also scored every image for
  * sexual content, and a low score stopped the job. Jim removed that check.
- * For X tweets, the X run now drops every tweet that X marked as possibly
- * sensitive (isPossiblySensitive in src/api/fetchEligiblePosts.ts).
  *
  * The image's bytes are sent, not its address, because Arachnid fetches only
  * from domains listed on our account. An image that cannot be downloaded is
@@ -26,11 +25,9 @@
  * decided on 2026-11-19 (GOO-822) that a host without it, such as Nathan's hq,
  * must keep working when it pulls main. Such a host starts its posts' Claudes
  * without the screen. It still has the two older layers: the prompt rule
- * against opening images and the hook that refuses every Read of one. It
- * takes no tweet (jobs/tweet.ts): X does not filter the contest feeds for
- * adult or graphic media, so a tweet needs the screen. A host that has
- * the login but lacks the password throws on its first image, because it was
- * clearly meant to screen. */
+ * against opening images and the hook that refuses every Read of one. A host
+ * that has the login but lacks the password throws on its first image,
+ * because it was clearly meant to screen. */
 
 const ARACHNID_MEDIA_URL = "https://shield.projectarachnid.com/v1/media";
 /** Arachnid's answer for an image on none of its lists. Anything else, a known

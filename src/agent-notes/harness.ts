@@ -30,7 +30,7 @@ import { Agent, run, tool, type AgentInputItem, type ModelSettings, type Tool } 
 import type OpenAI from "openai";
 import { z } from "zod";
 import type { NewDraft } from "../claude-notes/store";
-import { xNoteProblems } from "../claude-notes/xTweets";
+import { xNoteProblems } from "../pipeline/utils/noteLength";
 import { HARNESS_MODELS, openAIClient, TrackedModel, type HarnessModel, type Provider, type RunLog } from "./model";
 import type { ServiceTier } from "./pricing";
 import { postMessage, subagentBrief, tweetMessage, type Job } from "./prompts";

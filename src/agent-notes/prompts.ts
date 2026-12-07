@@ -9,7 +9,7 @@
 import { postTask, tweetInputSection, tweetTask } from "../claude-notes/prompts";
 import { postMarkdown, type AskedPassages } from "../claude-notes/take";
 import type { readItem } from "../claude-notes/store";
-import { X_NOTE_MAX_CHARS } from "../claude-notes/xTweets";
+import { X_NOTE_MAX_CHARS } from "../pipeline/utils/noteLength";
 
 /** The harness puts the examples into the system prompt. */
 const EXAMPLES_AT = "In your system prompt";
