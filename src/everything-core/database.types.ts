@@ -4886,8 +4886,8 @@ export type Database = {
         }
       }
       x_sync_ab_tests: { Args: { p_tests: Json }; Returns: undefined }
-      x_tweet_api_tidy: { Args: never; Returns: Record<string, unknown> }
-      x_tweet_return_to_runner: {
+      x_tweet_expire_reservations: { Args: never; Returns: undefined }
+      x_tweet_return_to_list: {
         Args: { p_reason: string; p_run: string }
         Returns: undefined
       }

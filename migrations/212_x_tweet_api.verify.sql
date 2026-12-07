@@ -22,13 +22,13 @@ create or replace function pg_temp.as_key(p_key text) returns void language sql 
   select set_config('request.headers', json_build_object('x-notewriter-key', p_key)::text, true)
 $$;
 
--- A tweet cn-x-watch handed over, and offered to the API when p_offered.
-create or replace function pg_temp.tweet(p_account text, p_offered boolean, p_age interval default '0') returns uuid language sql as $$
+-- A tweet cn-x-watch handed over, and listed on the API when p_listed.
+create or replace function pg_temp.tweet(p_account text, p_listed boolean, p_age interval default '0') returns uuid language sql as $$
   insert into pipeline_runs (tweet_id, x_account, bot_name, outcome, final_stage, logs, created_at)
   values ((random() * 1e15)::bigint::text, p_account, 'claude-code', 'in_progress',
-          case when p_offered then 'api_waiting' else 'claude_waiting' end,
+          case when p_listed then 'api_waiting' else 'claude_waiting' end,
           jsonb_build_object('claude', jsonb_build_object('input', 'The post says the study had 4,000 participants.')
-                                       || case when p_offered then jsonb_build_object('api', jsonb_build_object('offeredAt', now())) else '{}' end),
+                                       || case when p_listed then jsonb_build_object('api', jsonb_build_object('listedAt', now())) else '{}' end),
           now() - p_age)
   returning id
 $$;
@@ -42,7 +42,6 @@ declare
   c uuid := pg_temp.tweet('wsdm', false);
   d uuid;
   e uuid;
-  f uuid;
   g uuid;
   h uuid;
   late uuid;
@@ -51,9 +50,8 @@ declare
   good_note jsonb := '{"note": "The study had 40 participants, not 4,000. https://a.example/study", "reasoning": "The paper says so.",
                        "sources": [{"url": "https://a.example/study", "quote": "Forty participants were enrolled", "explanation": "The number enrolled.", "extra": "dropped"}]}';
 begin
-  -- The rules of a note, checked against the TypeScript by
-  -- src/claude-notes/xNoteRules.test.ts in wsdm-notewriter. Each case: the account, the note,
-  -- its sources, and the problems joined by " | ".
+  -- The rules of a note. Each case: the account, the note, its sources, and
+  -- the problems joined by " | ".
   r := r || jsonb_build_object('x_note_cases', (select bool_and(array_to_string(x_note_problems(acc, note, src::jsonb), ' | ') = expected) from (values
     ('stilt', 'The study had 40 participants. https://a.example/study', '[]', ''),
     ('stilt', 'The study had 40 participants.', '[]', 'The note has no link. X requires at least one source link.'),
@@ -73,11 +71,11 @@ begin
   perform pg_temp.as_key('cnw_hq');
   r := r || jsonb_build_object('no_account_403', pg_temp.sqlstate_of('select notewriter_api_x_tweets()') = 'PT403');
 
-  -- Listing shows only offered tweets of the notewriter's accounts.
+  -- Listing shows only listed tweets of the notewriter's accounts.
   update everything_notewriters set x_accounts = '{wsdm}' where id = 'claude-hq-nathan';
   x := notewriter_api_x_tweets();
   r := r || jsonb_build_object(
-    'lists_only_offered_tweets_of_its_accounts', (select array_agg((t ->> 'id')::uuid) = array[a] from jsonb_array_elements(x -> 'tweets') t),
+    'lists_only_listed_tweets_of_its_accounts', (select array_agg((t ->> 'id')::uuid) = array[a] from jsonb_array_elements(x -> 'tweets') t),
     'listed_tweet_has_its_address', x #>> '{tweets,0,url}' like 'https://x.com/i/status/%',
     'limit_checked', pg_temp.sqlstate_of('select notewriter_api_x_tweets(0)') = 'PT400');
 
@@ -96,7 +94,7 @@ begin
     'reserved_row_runs', (select final_stage = 'api_running' and logs #>> '{claude,notewriter}' = 'claude-hq-nathan' from pipeline_runs where id = a),
     'deadline_in_an_hour', (select deadline = now() + interval '60 minutes' from x_tweet_reservations where id = res_a),
     'unlisted_once_reserved', jsonb_array_length(notewriter_api_x_tweets() -> 'tweets') = 0,
-    'not_offered_tweet_taken', notewriter_api_x_reserve(c) ->> 'kind' = 'taken',
+    'unlisted_tweet_taken', notewriter_api_x_reserve(c) ->> 'kind' = 'taken',
     'other_account_tweet_403', pg_temp.sqlstate_of(format('select notewriter_api_x_reserve(%L)', b)) = 'PT403');
 
   -- A second notewriter finds it taken, and cannot answer for the first.
@@ -139,31 +137,34 @@ begin
     'no_note_rejects_row', (select outcome = 'rejected' and outcome_reason = 'no_correction_needed' and logs #>> '{claude,reason}' = 'The post is right.' from pipeline_runs where id = h),
     'reservation_ended_as_no_note', (select outcome = 'no_note' from x_tweet_reservations where id = res));
 
-  -- A failure gives the tweet back to the runner.
+  -- A failure puts the tweet back on the list for the other notewriters.
   d := pg_temp.tweet('wsdm', true);
   res := (notewriter_api_x_reserve(d) ->> 'reservation')::uuid;
   perform notewriter_api_x_fail(res, 'Could not open the sources');
   r := r || jsonb_build_object(
-    'failed_tweet_back_to_runner', (select outcome = 'in_progress' and final_stage = 'claude_waiting' and logs #>> '{claude,api,returnedAt}' is not null
-                                      from pipeline_runs where id = d),
+    'failed_tweet_listed_again', (select outcome = 'in_progress' and final_stage = 'api_waiting' and logs #>> '{claude,api,returnedAt}' is not null
+                                    from pipeline_runs where id = d),
     'reservation_ended_as_failed', (select outcome = 'failed' from x_tweet_reservations where id = res),
-    'returned_tweet_not_listed', not exists (select 1 from jsonb_array_elements(notewriter_api_x_tweets() -> 'tweets') t where (t ->> 'id')::uuid = d));
+    'failed_tweet_not_listed_for_it', not exists (select 1 from jsonb_array_elements(notewriter_api_x_tweets() -> 'tweets') t where (t ->> 'id')::uuid = d),
+    'failed_tweet_not_reserved_again_409', pg_temp.sqlstate_of(format('select notewriter_api_x_reserve(%L)', d)) = 'PT409');
+  perform pg_temp.as_key('cnw_out');
+  r := r || jsonb_build_object(
+    'failed_tweet_listed_for_others', exists (select 1 from jsonb_array_elements(notewriter_api_x_tweets() -> 'tweets') t where (t ->> 'id')::uuid = d));
+  perform pg_temp.as_key('cnw_hq');
 
-  -- The tidy: a reservation past its deadline expires, and an offer nobody
-  -- reserved for 20 minutes goes back.
+  -- A reservation past its deadline refuses the answer, and the next listing
+  -- ends it and lists its tweet again.
   e := pg_temp.tweet('wsdm', true);
   res := (notewriter_api_x_reserve(e) ->> 'reservation')::uuid;
   update x_tweet_reservations set deadline = now() - interval '1 second' where id = res;
   r := r || jsonb_build_object('answer_after_deadline_409', pg_temp.sqlstate_of(format('select notewriter_api_x_no_note(%L, ''late'')', res)) = 'PT409');
-  f := pg_temp.tweet('wsdm', true);
-  update pipeline_runs set logs = jsonb_set(logs, '{claude,api,offeredAt}', to_jsonb(now() - interval '21 minutes')) where id = f;
-  x := to_jsonb(x_tweet_api_tidy());
+  perform pg_temp.as_key('cnw_out');
+  x := notewriter_api_x_tweets();
   r := r || jsonb_build_object(
-    'tidy_counts', x = '{"expired": 1, "returned": 1}',
-    'expired_tweet_back', (select final_stage = 'claude_waiting' from pipeline_runs where id = e),
     'reservation_expired', (select outcome = 'expired' from x_tweet_reservations where id = res),
-    'stale_offer_back', (select final_stage = 'claude_waiting' and logs #>> '{claude,api,returnReason}' like 'No notewriter%' from pipeline_runs where id = f),
-    'fresh_offer_stays', (select final_stage = 'api_waiting' from pipeline_runs where id = b));
+    'expired_tweet_listed_again', (select final_stage = 'api_waiting' from pipeline_runs where id = e),
+    'expired_tweet_listed_for_others', exists (select 1 from jsonb_array_elements(x -> 'tweets') t where (t ->> 'id')::uuid = e));
+  perform pg_temp.as_key('cnw_hq');
 
   -- A tweet the sweep closed while reserved refuses the answer, and its
   -- expiry later leaves the closed row alone.
@@ -172,7 +173,7 @@ begin
   update pipeline_runs set outcome = 'failed', final_stage = 'error', error_message = 'swept' where id = g;
   r := r || jsonb_build_object('answer_on_swept_tweet_409', pg_temp.sqlstate_of(format('select notewriter_api_x_no_note(%L, ''late'')', res)) = 'PT409');
   update x_tweet_reservations set deadline = now() - interval '1 second' where id = res;
-  perform x_tweet_api_tidy();
+  perform notewriter_api_x_tweets();
   r := r || jsonb_build_object('swept_tweet_stays_closed', (select outcome = 'failed' and final_stage = 'error' from pipeline_runs where id = g));
 
   -- A tweet close to its sweep gets a deadline at the sweep.
@@ -189,8 +190,8 @@ begin
   -- Who may call what.
   r := r || jsonb_build_object(
     'anon_may_call_api', has_function_privilege('anon', 'notewriter_api_x_reserve(uuid)', 'execute'),
-    'anon_may_not_tidy', not has_function_privilege('anon', 'x_tweet_api_tidy()', 'execute'),
-    'anon_may_not_return', not has_function_privilege('anon', 'x_tweet_return_to_runner(uuid, text)', 'execute'),
+    'anon_may_not_expire', not has_function_privilege('anon', 'x_tweet_expire_reservations()', 'execute'),
+    'anon_may_not_return', not has_function_privilege('anon', 'x_tweet_return_to_list(uuid, text)', 'execute'),
     'anon_cannot_read_reservations', not has_table_privilege('anon', 'x_tweet_reservations', 'select'));
 
   raise exception 'RESULTS %', r;

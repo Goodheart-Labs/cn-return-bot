@@ -1,9 +1,9 @@
--- The X tweet API (GOO-922). A notewriter with its own key, such as Nathan's
--- Claude Code on hq, can now write notes for an X account over the same kind
--- of API as Common Notes' notewriter API v2 (migration 184): it lists the
--- account's tweets that wait for a note, reserves one, and answers with a
--- note or with no note. A note waits with the account's other notes, and the
--- feed watcher submits it like a note of the runner's own Claudes.
+-- The X tweet API (GOO-922). Every notewriter that writes notes for an X
+-- account, our own runner as much as Nathan's Claude Code on hq, takes the
+-- account's tweets over the same kind of API as Common Notes' notewriter API
+-- v2 (migration 184): it lists the tweets that wait for a note, reserves
+-- one, and answers with a note or with no note. The feed watcher submits the
+-- saved notes.
 --
 -- The code that uses these functions lives in Goodheart-Labs/wsdm-notewriter
 -- (GOO-928): the runner's side in src/claude-notes/apiTweets.ts, the client in
@@ -12,29 +12,30 @@
 --
 -- How a tweet reaches the API. cn-x-watch hands a tweet over as a
 -- pipeline_runs row of the bot claude-code, waiting at the final stage
--- claude_waiting. The runner that takes the account's tweets (the devbox's,
--- src/claude-notes/tweetRunner.ts in wsdm-notewriter) offers a share of them to the API: the
--- pipeline_state row `<account>:tweet_api_share`, a number from 0 to 1,
--- missing means 0. Before it offers a tweet, it screens the tweet's images
--- with Arachnid Shield, as it does before it starts a Claude, and moves the
--- row to api_waiting. So the API only ever lists tweets whose images were
--- screened. The stages, as in wsdm-notewriter's src/pipeline/orchestration/claudeTweets.ts:
+-- claude_waiting. The runner on the devbox screens the tweet's images with
+-- Arachnid Shield and lists it on the API by moving the row to api_waiting
+-- (src/claude-notes/apiTweets.ts in wsdm-notewriter). So the API only ever
+-- lists tweets whose images were screened. From there every notewriter takes
+-- tweets the same way, our own runner as much as Nathan's Claude Code. The
+-- stages, as in wsdm-notewriter's src/pipeline/orchestration/claudeTweets.ts:
 --
---   claude_waiting   waits for the runner
---   api_waiting      screened and offered to the API
+--   claude_waiting   handed over; its images wait for the screen
+--   api_waiting      listed on the API
 --   api_running      a notewriter reserved it
 --
 -- A notewriter sees an account's tweets only when its x_accounts names the
--- account. Nobody has one yet, and no account has a share yet, so nothing
--- changes until the team switches both on.
+-- account.
 --
--- A tweet the API does not answer goes back to the runner, whose own Claude
--- then writes its note: when the reservation fails, when its deadline passes,
--- and when nobody reserved the tweet within 20 minutes of the offer. The
--- runner calls x_tweet_api_tidy on every round for the last two.
+-- A reservation that fails, or whose deadline passes, puts its tweet back to
+-- api_waiting, where the other notewriters may reserve it. A notewriter never
+-- gets a tweet it had before, so a tweet that one notewriter cannot answer
+-- does not come back to it again and again. Listing the tweets ends the
+-- reservations whose deadline passed, so no process has to tidy up. A tweet
+-- nobody answers is swept as failed by cn-x-watch after 3 hours.
 --
--- ORDER: apply before merging the PR of GOO-922. The runner calls
--- x_tweet_api_tidy from then on.
+-- ORDER: apply before merging wsdm-notewriter's PR of GOO-922. From then on
+-- our runner takes its tweets over the API, so without these functions it
+-- takes none. Before that merge, no code uses them.
 --
 -- After applying: notify pgrst (at the end of this file) and run
 -- `bun run gen-db-types`.
@@ -68,10 +69,8 @@ grant select on x_tweet_reservations to service_role;
 -- Helpers
 -- ---------------------------------------------------------------------------
 
--- Everything that is wrong with an X note, in the words of xNoteProblems and
--- sourceProblems in wsdm-notewriter's src/claude-notes/xTweets.ts, which the runner's Claudes
--- go through. The two must agree: xNoteRules.sql.test.ts checks the cases of
--- this migration's verify file against the TypeScript. A note has at most
+-- Everything that is wrong with an X note. Every notewriter's note goes
+-- through this check, our own runner's included. A note has at most
 -- 280 characters, where each link counts as one, and at least one link. A
 -- note for the WSDM Cup account (ACCOUNTS_WITH_SOURCE_DETAILS) also needs a
 -- url, a quote and an explanation for each source, and each of its links
@@ -112,25 +111,25 @@ begin
 end;
 $$;
 
--- Puts an offered or reserved tweet back for the runner, whose own Claude
--- then answers it. The runner knows such a tweet by logs.claude.api.returnedAt
--- and never offers it again. A row that is no longer open stays as it is.
-create function x_tweet_return_to_runner(p_run uuid, p_reason text) returns void
+-- Puts a reserved tweet back on the list, where the other notewriters may
+-- reserve it. The reason is kept in logs.claude.api. A row that is no longer
+-- open stays as it is.
+create function x_tweet_return_to_list(p_run uuid, p_reason text) returns void
 language sql set search_path = public as $$
   update pipeline_runs
-     set final_stage = 'claude_waiting',
+     set final_stage = 'api_waiting',
          logs = jsonb_set(logs, '{claude,api}',
                           coalesce(logs #> '{claude,api}', '{}') || jsonb_build_object('returnedAt', now(), 'returnReason', p_reason))
-   where id = p_run and outcome = 'in_progress' and final_stage in ('api_waiting', 'api_running');
+   where id = p_run and outcome = 'in_progress' and final_stage = 'api_running';
 $$;
 
--- Ends a reservation. A failed or expired one gives its tweet back to the runner.
+-- Ends a reservation. A failed or expired one puts its tweet back on the list.
 create function x_tweet_end_reservation(r x_tweet_reservations, p_outcome text, p_reason text) returns void
 language plpgsql set search_path = public as $$
 begin
   update x_tweet_reservations set ended_at = now(), outcome = p_outcome, reason = left(p_reason, 2000) where id = r.id;
   if p_outcome in ('failed', 'expired') then
-    perform x_tweet_return_to_runner(r.run_id, format('The reservation of %s %s: %s', r.notewriter_id, p_outcome, p_reason));
+    perform x_tweet_return_to_list(r.run_id, format('The reservation of %s %s: %s', r.notewriter_id, p_outcome, p_reason));
   end if;
 end;
 $$;
@@ -150,7 +149,7 @@ begin
     raise exception 'Reservation % already ended as %', p_reservation, r.outcome using errcode = 'PT409';
   end if;
   if r.deadline <= now() then
-    raise exception 'The deadline of reservation % passed at %. The tweet goes back to our own note writer.', p_reservation, r.deadline using errcode = 'PT409';
+    raise exception 'The deadline of reservation % passed at %. The tweet went back to the other notewriters.', p_reservation, r.deadline using errcode = 'PT409';
   end if;
   select * into t from pipeline_runs where id = r.run_id for update;
   if t.outcome <> 'in_progress' or t.final_stage <> 'api_running' then
@@ -169,8 +168,9 @@ $$;
 -- The API: the website's public key or our secret key, plus a notewriter key
 -- ---------------------------------------------------------------------------
 
--- The tweets offered to the API of the accounts the notewriter may take,
--- the longest waiting first.
+-- The listed tweets of the accounts the notewriter may take, the longest
+-- waiting first, without the tweets it had before. It first ends the
+-- reservations whose deadline passed, so their tweets are listed again.
 create function notewriter_api_x_tweets(p_limit int default 10) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
@@ -183,6 +183,7 @@ begin
   if p_limit is null or p_limit not between 1 and max_limit then
     raise exception 'limit is 1 to %', max_limit using errcode = 'PT400';
   end if;
+  perform x_tweet_expire_reservations();
   return jsonb_build_object('tweets', coalesce((
     select jsonb_agg(jsonb_build_object(
              'id', t.id, 'tweet_id', t.tweet_id, 'url', 'https://x.com/i/status/' || t.tweet_id,
@@ -190,13 +191,14 @@ begin
       from (select * from pipeline_runs
              where final_stage = 'api_waiting' and outcome = 'in_progress' and bot_name = 'claude-code'
                and x_account = any(w.x_accounts)
+               and not exists (select 1 from x_tweet_reservations r where r.run_id = pipeline_runs.id and r.notewriter_id = w.id)
              order by created_at limit p_limit) t), '[]'));
 end;
 $$;
 
--- Reserves a tweet the API offers. The answer carries the tweet as our own
--- Claudes read it and the rules its note must keep. "taken" means another
--- notewriter reserved it first, or it went back to our own note writer.
+-- Reserves a listed tweet. The answer carries the tweet as our own Claudes
+-- read it and the rules its note must keep. "taken" means another notewriter
+-- reserved it first, or it was closed.
 create function notewriter_api_x_reserve(p_tweet uuid) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
@@ -217,6 +219,9 @@ begin
   if t.outcome <> 'in_progress' or t.final_stage <> 'api_waiting' then
     return jsonb_build_object('kind', 'taken');
   end if;
+  if exists (select 1 from x_tweet_reservations where run_id = t.id and notewriter_id = w.id) then
+    raise exception 'The notewriter % had tweet % before. It goes to the other notewriters now.', w.id, p_tweet using errcode = 'PT409';
+  end if;
   if w.max_open is not null and (select count(*) from x_tweet_reservations
                                    where notewriter_id = w.id and ended_at is null and deadline > now()) >= w.max_open then
     raise exception 'The notewriter % may hold % tweets at once and holds them. Answer or fail one first.', w.id, w.max_open using errcode = 'PT429';
@@ -236,8 +241,8 @@ begin
 end;
 $$;
 
--- Answers a reserved tweet with a note, which waits to be submitted as a
--- runner's Claude's note does (saveXNote in wsdm-notewriter's xTweets.ts).
+-- Answers a reserved tweet with a note, which waits for the feed watcher to
+-- submit it.
 -- p_note: note (with its links), reasoning, sources [{url, quote, explanation}].
 create function notewriter_api_x_note(p_reservation uuid, p_note jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
@@ -305,7 +310,7 @@ begin
 end;
 $$;
 
--- Gives a reserved tweet up. It goes back to our own note writer.
+-- Gives a reserved tweet up. It goes back to the other notewriters.
 create function notewriter_api_x_fail(p_reservation uuid, p_reason text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
@@ -321,32 +326,15 @@ begin
 end;
 $$;
 
--- ---------------------------------------------------------------------------
--- For the runner, with the secret key
--- ---------------------------------------------------------------------------
-
--- What changes with the clock alone. Reservations whose deadline passed end
--- as expired, and offered tweets nobody reserved within 20 minutes go back to
--- the runner. The runner calls it on every round.
-create function x_tweet_api_tidy(out expired int, out returned int)
+-- Ends the reservations whose deadline passed, which puts their tweets back
+-- on the list. Listing the tweets calls it.
+create function x_tweet_expire_reservations() returns void
 language plpgsql set search_path = public as $$
 declare
-  unreserved_for constant interval := interval '20 minutes';
   r x_tweet_reservations;
-  v_run uuid;
 begin
-  expired := 0;
   for r in select * from x_tweet_reservations where ended_at is null and deadline <= now() for update skip locked loop
     perform x_tweet_end_reservation(r, 'expired', 'The deadline passed without an answer');
-    expired := expired + 1;
-  end loop;
-  returned := 0;
-  for v_run in select id from pipeline_runs
-                where final_stage = 'api_waiting' and outcome = 'in_progress'
-                  and (logs #>> '{claude,api,offeredAt}')::timestamptz <= now() - unreserved_for
-                  for update skip locked loop
-    perform x_tweet_return_to_runner(v_run, 'No notewriter reserved it within 20 minutes');
-    returned := returned + 1;
   end loop;
 end;
 $$;
@@ -357,11 +345,11 @@ declare
 begin
   foreach f in array array[
     'x_note_problems(text, text, jsonb)',
-    'x_tweet_return_to_runner(uuid, text)',
+    'x_tweet_return_to_list(uuid, text)',
     'x_tweet_end_reservation(x_tweet_reservations, text, text)',
     'x_tweet_open_reservation(uuid, text)',
     'x_tweet_claude_log(pipeline_runs, jsonb)',
-    'x_tweet_api_tidy()'
+    'x_tweet_expire_reservations()'
   ] loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);
