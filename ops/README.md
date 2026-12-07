@@ -278,18 +278,19 @@ when it drains; a service that does not answer health counts as idle, because
 the new commit may be the fix. So a merge to main is live within about five
 minutes of the machine going quiet.
 
-The same script upgrades yt-dlp once a day with `pipx upgrade`, also only on an
-idle machine, because yt-dlp needs a new release every time YouTube changes its
-player. The time of the last upgrade is the modification time of
-`/var/lib/cn-autodeploy/yt-dlp-upgraded`; delete that file to upgrade on the
-next tick. When the upgrade brought a new version, the script reads one video's
-captions with it (`bun run check-yt-dlp`, as the service user with the
-services' environment). If that fails, it installs the version from before the
-upgrade again, because a new release can break our caption calls: 2026.12.06
-crashed on every one of them (GOO-916). The next day's upgrade tries the newest
-release again, since `pipx upgrade` ignores the version an install was pinned
-to. A failed upgrade or a rollback fails the `cn-autodeploy` unit, which
-`journalctl -u cn-autodeploy` shows.
+The same script installs yt-dlp once a day with `pipx install --force "$YT_DLP_SPEC"`,
+also only on an idle machine, because yt-dlp needs a new release every time
+YouTube changes its player. `YT_DLP_SPEC` is normally `yt-dlp`, the newest
+release, but it can pin a commit, and a change to it installs at once. A new
+version goes into a trial folder first (`/home/cnbot/.local/yt-dlp-trial`),
+and the script reads one video's captions with it (`bun run check-yt-dlp`, as
+the service user with the services' environment). Only when that works is it
+installed for the services, because a new version can break our caption calls:
+2026.12.06 crashed on every one of them (GOO-916). When it fails, the services
+keep their version, the `cn-autodeploy` unit fails, and
+`journalctl -u cn-autodeploy` shows why. The modification time of
+`/var/lib/cn-autodeploy/yt-dlp-upgraded` records the last try and its content
+the spec it tried; delete that file to try again on the next tick.
 
 The machine always deploys `main`, whatever branch the checkout is on.
 

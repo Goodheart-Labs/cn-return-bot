@@ -1,8 +1,9 @@
 name: Spot Changed Quotes
 
 # Once a day, reads again every text post one of our notes with a Helpful vote
-# quotes, and records what a post says now where the quoted passage changed
-# (src/everything/spotChangedQuotes.ts). Those notes show on
+# quotes, and hands every quoted passage that is no longer in its post to a
+# Claude on the devbox, which judges the change
+# (src/everything/spotChangedQuotes.ts). The corrected ones show on
 # commonnotes.net/corrections. GitHub's scheduler can drop a run; the next
 # day's run finds the same changes, so nothing is lost.
 on:

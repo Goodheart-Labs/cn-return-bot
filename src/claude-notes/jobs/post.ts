@@ -66,10 +66,6 @@ function readReport(runDir: string): Record<string, unknown> | null {
   }
 }
 
-async function heldPost(open: { reservation: string; itemId: string; deadline: string }): Promise<HeldPost> {
-  return { assignment: open.reservation, deadline: open.deadline, item: await readItem(open.itemId) };
-}
-
 /** Finishes or fails the post's reservation. The time limit stops a Claude
  *  before the reservation's deadline, so this only meets an expired
  *  reservation when the runner itself was down past it. Its notes are posted
@@ -121,13 +117,9 @@ export const postJob: JobKind<HeldPost> = {
     while (posts.length < limit) {
       const reserved = await claudeQueue().next();
       if (!reserved) break;
-      posts.push(await heldPost(reserved));
+      posts.push({ assignment: reserved.reservation, deadline: reserved.deadline, item: await readItem(reserved.itemId) });
     }
     return posts;
-  },
-
-  async held() {
-    return Promise.all((await claudeQueue().held()).map(heldPost));
   },
 
   /** Takes the post. A skipped or flagged post is finished without a Claude,

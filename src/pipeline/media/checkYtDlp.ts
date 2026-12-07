@@ -1,10 +1,10 @@
 /**
- * Checks that the installed yt-dlp can still read a video's captions, the way
- * the services read them. It exits with an error when it cannot.
+ * Checks that the yt-dlp first on PATH can still read a video's captions, the
+ * way the services read them. It exits with an error when it cannot.
  *
- * The services box upgrades yt-dlp once a day (ops/autodeploy.sh), and runs
- * this right after an upgrade. When it fails, the box goes back to the version
- * it had before. yt-dlp 2026.12.06 crashed on every call that asks for the web
+ * The services box installs a new yt-dlp into a trial folder once a day
+ * (ops/autodeploy.sh) and runs this with that folder first on PATH. Only when
+ * it passes does the new version reach the services. yt-dlp 2026.12.06 crashed on every call that asks for the web
  * player first, which is what our caption calls do. Nothing caught that, and no
  * captions could be read for most of a day (GOO-916).
  *
