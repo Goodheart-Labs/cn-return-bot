@@ -9,11 +9,13 @@ whole posts. This script joins each note's categories from labels.csv with its
 writer from split.csv and the explanation from ~/dev/data/goo-912/explanations/.
 It also translates every post, quoted post and note that is not in English with
 Gemini, and keeps the translations in data/translations.json, so a second run
-asks only about new notes.
+asks only about new notes. With --judge-run it adds the answers of that run
+of run_judge.py, for the notes it judged.
 
   uv run src/scripts_jim/2026_12_07_note_quality_filter/build_viewer_data.py
 """
 
+import argparse
 import csv
 import json
 import os
@@ -94,6 +96,9 @@ def translations(note_ids: list[str]) -> dict[str, dict]:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--judge-run", help="A run of run_judge.py whose answers the page shows")
+    args = parser.parse_args()
     load_dotenv(HERE.parents[2] / ".env")
     with (HERE / "split.csv").open() as file:
         writers = {row["note_id"]: row["bot_name"] for row in csv.DictReader(file)}
@@ -113,6 +118,10 @@ def main() -> None:
     translated = translations([note["noteId"] for note in notes])
     for note in notes:
         note["translations"] = {key: text for key, text in translated[note["noteId"]].items() if text}
+        answer = HERE / "data" / "judge" / (args.judge_run or "") / f"{note['noteId']}.json"
+        if args.judge_run and answer.exists():
+            judged = json.loads(answer.read_text())
+            note["judge"] = {"decision": judged["decision"], "reason": judged["reason"], "note": judged.get("note") or None}
     categories = [{"id": id, "label": label, "description": description} for id, label, description in CATEGORIES]
     OUT.write_text(json.dumps({"categories": categories, "notes": notes}, indent=1))
     print(f"{len(notes)} notes -> {OUT}")

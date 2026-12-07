@@ -47,7 +47,25 @@ interface Failure {
   explanation: string;
   /** English translations of the texts that are not in English. */
   translations: XTranslations;
+  /** The note judge's answer, once a run of run_judge.py judged the note. */
+  judge?: JudgeAnswer;
 }
+
+type JudgeDecision = "submit" | "rewrite" | "no_note";
+
+interface JudgeAnswer {
+  decision: JudgeDecision;
+  reason: string;
+  /** The judge's own note, for rewrite. */
+  note: string | null;
+}
+
+const JUDGE_DECISIONS: { value: JudgeDecision; label: string }[] = [
+  { value: "submit", label: "Submit the note" },
+  { value: "rewrite", label: "Submit a new note" },
+  { value: "no_note", label: "Submit nothing" },
+];
+const judgeLabel = (decision: JudgeDecision) => JUDGE_DECISIONS.find((d) => d.value === decision)!.label;
 
 interface FailureData {
   categories: Category[];
@@ -66,10 +84,28 @@ function failureFields(categories: Category[]): FieldDef[] {
     { id: "primary", label: "Main reason", kind: "choice", multiple: true, sortable: false, options },
     { id: "reasons", label: "Any reason", kind: "choice", multiple: true, sortable: false, options },
     X_WRITER,
+    { id: "judge", label: "Judge", kind: "choice", multiple: true, sortable: false, options: JUDGE_DECISIONS },
   ];
 }
 
-const fieldValues = (failure: Failure) => ({ primary: failure.primary, reasons: [failure.primary, ...failure.secondary], writer: failure.writer });
+const fieldValues = (failure: Failure) => ({
+  primary: failure.primary,
+  reasons: [failure.primary, ...failure.secondary],
+  writer: failure.writer,
+  judge: failure.judge?.decision ?? null,
+});
+
+/** What the note judge decided, why, and the note it wrote instead. */
+function JudgeFacts({ judge }: { judge: JudgeAnswer }) {
+  return (
+    <div className="space-y-1 rounded-control border border-line p-3">
+      <p>
+        <span className="font-semibold text-fg">Judge: {judgeLabel(judge.decision)}.</span> <span className="text-fg-secondary">{judge.reason}</span>
+      </p>
+      {judge.note && <p className="whitespace-pre-wrap text-fg [overflow-wrap:anywhere]">{judge.note}</p>}
+    </div>
+  );
+}
 
 /** A chat with Claude about one note. Claude reads the note's context file
  *  and explanation, as chat_prompt.md in the investigation folder tells it. */
@@ -120,6 +156,7 @@ function FailureFacts({ failure, categories }: { failure: Failure; categories: M
         {failure.secondary.map((id) => chip(id, false))}
       </div>
       <p className="text-fg-secondary">{failure.summary}</p>
+      {failure.judge && <JudgeFacts judge={failure.judge} />}
       <details>
         <summary className="cursor-pointer font-semibold text-link">Why raters found it unhelpful</summary>
         <div className="mt-2 space-y-2 text-fg-secondary [&_a]:text-link [&_a]:underline [&_ul]:list-disc [&_ul]:pl-5">{renderAnswerMarkdown(failure.explanation)}</div>
