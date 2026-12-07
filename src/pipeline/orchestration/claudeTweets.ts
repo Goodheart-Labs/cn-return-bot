@@ -28,7 +28,7 @@ import type { Post } from "../../api/fetchEligiblePosts";
 import type { SupabaseLogger } from "../../api/supabaseClient";
 import { requestTweetInput } from "../../service/client";
 import { pickVariantName } from "../ab-testing/abTests";
-import { CLAUDE_X_TESTS } from "../ab-testing/abTestsData";
+import { CLAUDE_X_IMAGES_DESCRIBED, CLAUDE_X_TESTS } from "../ab-testing/abTestsData";
 
 export const CLAUDE_CODE_BOT = "claude-code";
 /** The first account's Pangram notes (GOO-880, src/x-notes/pangram.ts). A
@@ -74,7 +74,7 @@ export async function handTweetToClaude(params: {
   };
   if (claudeUnavailable) return fail("claude_unavailable", claudeUnavailable);
   try {
-    const { input } = await requestTweetInput({ priority: "x", post });
+    const { input } = await requestTweetInput({ priority: "x", post, describeImages: picks.claude_x_images === CLAUDE_X_IMAGES_DESCRIBED });
     await logger.markRunWaitingForClaude(runId, { bot: CLAUDE_CODE_BOT, picks, logs: { ...logs, claude: { input } } });
     console.log(`[claude] ${post.id} waits for a Claude`);
   } catch (err) {

@@ -11,6 +11,7 @@ import { computeClaudePacing, describeClaudePacing, MAX_WEEKLY_USAGE_PERCENT } f
 import { problemCleared, problemStarted } from "../alerts";
 import { claudeQueue, type ClaudePace } from "../queue";
 import { recordUsage } from "../store";
+import { secondRunnerTakes } from "../tweetRunner";
 import { readUsage, type UsageReading } from "../usage";
 import { renewClaudeLogin } from "./session";
 
@@ -28,10 +29,17 @@ const PAUSE_FILE = process.env.CN_PAUSE_FILE ?? "/srv/ai-box/PAUSE";
  *  file and restarts the runner, which then starts the waiting work. */
 export const DRAIN_FILE = process.env.CN_DRAIN_FILE ?? "/var/lib/cn-notes-deploy/draining";
 /** A second runner on another Claude plan (CN_POSTS_ONLY=1, with its own
- *  CN_NOTEWRITER), such as hq's, writes Common Notes posts and nothing else.
- *  Its plan's readings stay out of the usage table, whose pacing and X share
- *  are claude-devbox's. */
+ *  CN_NOTEWRITER), such as hq's, writes Common Notes posts and nothing else. */
 export const POSTS_ONLY = process.env.CN_POSTS_ONLY === "1";
+/** With CN_X_TWEETS=1 a second runner also runs the tweet job, for the X
+ *  accounts whose tweets are its notewriter's (../tweetRunner.ts). It then
+ *  stores its plan's readings under its own notewriter, because the X share of
+ *  those accounts is measured on the plan that pays for their tweets
+ *  (../xShare.ts). A second runner without tweets stores none. With
+ *  CN_X_TWEETS=only it runs the tweet job and takes no Common Notes post. */
+const SECOND_RUNNER = secondRunnerTakes(process.env.CN_X_TWEETS);
+export const TAKES_TWEETS = !POSTS_ONLY || SECOND_RUNNER.tweets;
+export const TAKES_POSTS = !POSTS_ONLY || SECOND_RUNNER.posts;
 
 let usage: UsageReading | null = null;
 let usageReadAt = 0;
@@ -80,9 +88,9 @@ async function alertAboutUsage(err: unknown) {
  *  keeps the pace itself (queue.ts). */
 async function updatePace(weekly: number | null, paused: boolean): Promise<void> {
   const setPace = (pace: ClaudePace) => claudeQueue().setPace(pace);
-  if (paused || weekly === null || weekly >= stopAtPercent()) {
+  if (paused || weekly === null || weekly >= stopAtPercent() || !TAKES_POSTS) {
     await setPace({ feedEveryMinutes: null, readerRequests: false });
-    console.log(`Pace: nothing, because ${paused ? "the runner is paused" : weekly === null ? "the usage is unknown" : `the plan is at ${weekly}%`}`);
+    console.log(`Pace: nothing, because ${paused ? "the runner is paused" : weekly === null ? "the usage is unknown" : !TAKES_POSTS ? "this runner takes tweets only" : `the plan is at ${weekly}%`}`);
     return;
   }
   // A second runner (CN_EVERY_MINUTES) asks for a feed post at a fixed
@@ -110,7 +118,7 @@ export async function weeklyUsage(): Promise<number | null> {
     usageReadAt = Date.now();
     try {
       usage = await readUsageRenewingLogin();
-      if (!POSTS_ONLY) await recordUsage(usage);
+      if (TAKES_TWEETS) await recordUsage(usage);
       await alertAboutUsage(null);
     } catch (err) {
       console.error(`Could not read the usage: ${(err as Error).message}`);

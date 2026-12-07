@@ -36,8 +36,17 @@ SERVICE_USER="cnbot"
 # start it again.
 UNITS=(cn-claim-check cn-extraction cn-intake cn-fetch cn-walk cn-site-checks cn-x-watch)
 
-# When yt-dlp was last upgraded. The file's modification time is the record.
+# When yt-dlp was last upgraded. The file's modification time is the record;
+# its content is the YT_DLP_SPEC it installed.
 YT_DLP_UPGRADE_STAMP="/var/lib/cn-autodeploy/yt-dlp-upgraded"
+# What pipx installs: normally "yt-dlp", the newest release on PyPI. A change
+# to this line installs on the next idle tick, without waiting out the day.
+# 2026-12-07: release 2026.12.06 fails every caption read we make
+# (player_client=web) with "cannot access local variable 'new_player_ytcfg'".
+# yt-dlp fixed it on master (#18196) but has not released it, so this pins a
+# master commit with the fix. Set it back to "yt-dlp" once a release newer than
+# 2026.12.06 is on PyPI; .github/actions/setup-youtube-captions pins the same.
+YT_DLP_SPEC="git+https://github.com/yt-dlp/yt-dlp.git@8a9aca7067428e6f51179854f51da86d2c8dfab9"
 YT_DLP_UPGRADE_EVERY_MINUTES=1440
 
 # Whether no service has work in flight or waiting. A restart or an upgrade
@@ -146,16 +155,19 @@ download() {
 # fails this unit, after the deploy above has already happened, and it is
 # tried again on the next tick.
 upgrade_yt_dlp_once_a_day() {
-  if [ -n "$(find "$YT_DLP_UPGRADE_STAMP" -mmin "-$YT_DLP_UPGRADE_EVERY_MINUTES" 2> /dev/null)" ]; then
+  if [ -n "$(find "$YT_DLP_UPGRADE_STAMP" -mmin "-$YT_DLP_UPGRADE_EVERY_MINUTES" 2> /dev/null)" ] &&
+    [ "$(cat "$YT_DLP_UPGRADE_STAMP")" = "$YT_DLP_SPEC" ]; then
     return 0
   fi
   if ! machine_is_idle; then
     echo "deferring the yt-dlp upgrade"
     return 0
   fi
-  sudo -u "$SERVICE_USER" bash -c 'PIPX_HOME=~/.local/pipx PIPX_BIN_DIR=~/.local/bin pipx upgrade yt-dlp'
+  # install --force, not upgrade: upgrade keeps the spec of the first install,
+  # so it could never move between a release and a pinned commit.
+  sudo -u "$SERVICE_USER" env YT_DLP_SPEC="$YT_DLP_SPEC" bash -c 'PIPX_HOME=~/.local/pipx PIPX_BIN_DIR=~/.local/bin pipx install --force "$YT_DLP_SPEC"'
   mkdir -p "$(dirname "$YT_DLP_UPGRADE_STAMP")"
-  touch "$YT_DLP_UPGRADE_STAMP"
+  printf '%s' "$YT_DLP_SPEC" > "$YT_DLP_UPGRADE_STAMP"
   echo "yt-dlp is at $(sudo -u "$SERVICE_USER" /home/$SERVICE_USER/.local/bin/yt-dlp --version)"
 }
 

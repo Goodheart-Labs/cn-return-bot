@@ -11,6 +11,7 @@
     "src/review-dashboard/src/main.tsx",
     "src/review-dashboard/vite.config.ts",
     "src/everything-web/src/main.tsx",
+    "src/everything-web/vite.config.ts",
     "src/everything-extension/entrypoints/**/*.{ts,tsx}",
     "src/everything-extension/wxt.config.ts",
     "src/everything-extension/tailwind.config.ts",

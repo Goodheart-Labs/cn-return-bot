@@ -5,6 +5,7 @@
  * tests existed, gets the setup that ran before them: Opus at high effort, with
  * the examples. */
 
+import { CLAUDE_X_IMAGES_DESCRIBED, CLAUDE_X_MISSED_ON } from "../pipeline/ab-testing/abTestsData";
 import type { ClaudeCommand } from "./runner/session";
 
 type ModelArm = Pick<ClaudeCommand, "model" | "effort">;
@@ -25,3 +26,13 @@ export function tweetModel(picks: Record<string, string>): ModelArm {
 }
 
 export const tweetHasExamples = (picks: Record<string, string>) => picks.claude_x_examples !== WITHOUT_EXAMPLES;
+
+/** Whether the input describes the post's images in words (claude_x_images).
+ *  A tweet drawn before the test has none. */
+export const tweetHasImageDescriptions = (picks: Record<string, string>) => picks.claude_x_images === CLAUDE_X_IMAGES_DESCRIBED;
+
+/** Whether the system prompt also has the posts we declined that another
+ *  writer's Helpful note covered (claude_x_missed). A tweet drawn before the
+ *  test has none. */
+export const tweetHasMissedExamples = (picks: Record<string, string>) => picks.claude_x_missed === CLAUDE_X_MISSED_ON;
+

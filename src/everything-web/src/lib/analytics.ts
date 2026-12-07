@@ -2,6 +2,7 @@ import { insertEvent } from "@cn/core/events";
 import { setAnalyticsSink, track } from "@cn/core/analytics";
 import { randomUuid } from "./randomUuid";
 import { readStored, writeStored } from "@cn/core/safeStorage";
+import { referrerHost } from "./referrerHost";
 
 // The website's analytics transport: rows in the everything_events table
 // (insert-only for clients, migration 077), registered as the sink behind
@@ -57,15 +58,17 @@ export function initAnalytics() {
   // The initial load fires immediately. PostHog used to defer this until the
   // tab became visible; a background-tab load now counts as a pageview, which
   // we accept for simplicity.
-  capturePageviewNow();
+  // Only this first pageview can have come from another site, so only it says
+  // which one.
+  capturePageviewNow(referrerHost(document.referrer, window.location.hostname));
 }
 
 // The URL of the last counted pageview.
 let lastPageviewUrl: string | null = null;
 
-function capturePageviewNow() {
+function capturePageviewNow(referrer: string | null = null) {
   lastPageviewUrl = pageUrl();
-  track("pageview", { url: lastPageviewUrl });
+  track("pageview", referrer ? { url: lastPageviewUrl, referrer_host: referrer } : { url: lastPageviewUrl });
 }
 
 /** Capture a pageview for an in-app navigation, but only if the URL actually
