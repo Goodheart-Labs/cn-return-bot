@@ -372,7 +372,38 @@ const CLAUDE_X_EXAMPLES_TEST: ABTest = {
   ],
 };
 
-export const CLAUDE_X_TESTS = [CLAUDE_X_TASTE_TEST, CLAUDE_X_RESEARCH_NUDGE_TEST, CLAUDE_X_MODEL_TEST, CLAUDE_X_EXAMPLES_TEST];
+// 2026-12-05: whether the Claude sees each image of the post described in words.
+// It may never open an image, so until now a post whose claim sits in a picture
+// ended as "the image could not be checked": 168 of the WSDM Cup account's 827
+// declined posts read before 2026-12-01 said so, and other writers' notes were
+// rated Helpful on 14 of those. `described` adds Gemini's description and the
+// text it reads in each image to the input, as the agent bots get it. The image
+// links stay in the input either way, so the image screen checks the same files.
+export const CLAUDE_X_IMAGES_DESCRIBED = "described";
+const CLAUDE_X_IMAGES_TEST: ABTest = {
+  name: "claude_x_images",
+  prerequisites: { botId: ["claude-code"] },
+  variants: [
+    { variant: { name: "links",                   overrides: {} }, weight: 50 },
+    { variant: { name: CLAUDE_X_IMAGES_DESCRIBED, overrides: {} }, weight: 50 },
+  ],
+};
+
+// 2026-12-06: whether the Claude's system prompt also has the posts of this
+// feed it declined where another writer's note was rated Helpful
+// (docs/x-missed-examples.md, src/claude-notes/missedExamples.ts). Those posts
+// pay as well as the ones it noted, and there are ten times as many.
+export const CLAUDE_X_MISSED_ON = "on";
+const CLAUDE_X_MISSED_TEST: ABTest = {
+  name: "claude_x_missed",
+  prerequisites: { botId: ["claude-code"] },
+  variants: [
+    { variant: { name: "off",              overrides: {} }, weight: 50 },
+    { variant: { name: CLAUDE_X_MISSED_ON, overrides: {} }, weight: 50 },
+  ],
+};
+
+export const CLAUDE_X_TESTS = [CLAUDE_X_TASTE_TEST, CLAUDE_X_RESEARCH_NUDGE_TEST, CLAUDE_X_MODEL_TEST, CLAUDE_X_EXAMPLES_TEST, CLAUDE_X_IMAGES_TEST, CLAUDE_X_MISSED_TEST];
 
 // The taste test for the Claude note writer's Common Notes posts, closed on
 // examples_only (2026-11-25): over 45 days it gave 0.127 publicly Helpful
@@ -384,6 +415,22 @@ export const CLAUDE_CN_TASTE_TEST: ABTest = {
   variants: [
     { variant: { name: "examples_only", overrides: {} }, weight: 100 },
     { variant: { name: "with_thoughts", overrides: {} }, weight: 0 },
+  ],
+};
+
+// 2026-12-01: background notes on Common Notes posts, on Nathan's word ("let's try and see
+// how much helpful it gets? But be sensitive if people hate it"). Until now the writer left a
+// note only where it found something wrong or misleading, so half of reader visits landed on
+// a post with no note. The arm on lets it also leave up to two sourced notes of the new kind
+// "background" on a post (src/claude-notes/prompts.ts). The arm is drawn from the post's id
+// (cnPostPicks), so a post that is checked again stays in its arm. Read it per post after
+// two weeks, about 2026-12-15: publicly Helpful notes a post in each arm, and the Not
+// helpful votes on the background notes. Not in AB_TESTS, like the taste test.
+export const CLAUDE_CN_BACKGROUND_TEST: ABTest = {
+  name: "claude_cn_background",
+  variants: [
+    { variant: { name: "off", overrides: {} }, weight: 50 },
+    { variant: { name: "on",  overrides: {} }, weight: 50 },
   ],
 };
 

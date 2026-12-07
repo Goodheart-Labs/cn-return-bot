@@ -7,6 +7,7 @@
  *
  * Usage: bun run claude-notes <command> [arguments]
  *   draft <draft.json>            saves one draft; a note is posted at once
+ *                                 (with CN_DRY_RUN_DIR set: appended to that folder's drafts.jsonl, nothing saved)
  *   posted-since <ISO time>       the notes Claude posted since then, newest first
  *   messages                      reviewer messages still waiting for an answer
  *   answer <answer.json>          { draftId, reply, note?, sources?, reason? }; a note is a proposal the reviewer posts
@@ -17,10 +18,12 @@
  *   x-no-note <run id> <reason>   records that an X tweet needs no note
  *   x-handle <creator slug> <handle | none> <evidence>
  *                                 records a creator's X account, or that they have none
+ *   x-missed-examples             rebuilds docs/x-missed-examples.md from prod (needs CN_SUPABASE_READONLY_DB_URL)
  *   judge-examples                rebuilds src/claude-notes/judge-examples.json from the reviews
  *   run                           the runner (src/claude-notes/runner/main.ts) */
 
-import { readFileSync, writeFileSync } from "fs";
+import { appendFileSync, readFileSync, writeFileSync } from "fs";
+import * as path from "path";
 import { JUDGE_EXAMPLES_PATH } from "./judge";
 import { addDraft, answerMessage, judgeExamples, type NewDraft, postedSince, propose, unansweredMessages, withdraw } from "./store";
 import { readUsage } from "./usage";
@@ -51,8 +54,14 @@ async function answer(file: string) {
 
 async function main() {
   switch (command) {
-    case "draft":
-      return print(await addDraft(readJson(arg(0))));
+    case "draft": {
+      // A dry run of the writer (CN_DRY_RUN_DIR set) keeps its drafts in that
+      // folder, so a prompt can be tried on real posts without posting a note.
+      const dryRunDir = process.env.CN_DRY_RUN_DIR;
+      if (!dryRunDir) return print(await addDraft(readJson(arg(0))));
+      appendFileSync(path.join(dryRunDir, "drafts.jsonl"), JSON.stringify(readJson(arg(0))) + "\n");
+      return console.log(`Dry run: the draft was kept in ${dryRunDir}/drafts.jsonl and not saved or posted.`);
+    }
     case "posted-since":
       return print(await postedSince(arg(0)));
     case "run":
@@ -79,6 +88,10 @@ async function main() {
       const handle = arg(1);
       await saveXHandle(arg(0), handle === "none" ? null : handle, args.slice(2).join(" "));
       return console.log(handle === "none" ? "Recorded that the creator has no X account." : `Recorded @${handle.replace(/^@/, "")}.`);
+    }
+    case "x-missed-examples": {
+      const { buildMissedExamples, MISSED_EXAMPLES_PATH } = await import("./missedExamples");
+      return console.log(`Wrote ${await buildMissedExamples()} examples to ${MISSED_EXAMPLES_PATH}`);
     }
     case "judge-examples": {
       const examples = await judgeExamples();

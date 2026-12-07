@@ -27,9 +27,12 @@
  *
  * How much of the week an account used so far is its tag's share of the plan's usage
  * (src/claude-notes/usageShare.ts), split by the API-equivalent cost of every
- * Claude run of the notewriter that takes the tweets. Only that notewriter's
- * readings and runs count, so Nathan's hq posts, which run on his own plan,
- * do not water the share down.
+ * Claude run of the notewriter that takes the account's tweets
+ * (tweetRunner.ts): the devbox runner unless pipeline_state names another.
+ * Only that notewriter's readings and runs count. On a plan its owner also
+ * uses by hand, such as Nathan's hq, the owner's own use is in the readings
+ * but in no run, so it is split among the runner's tags like everything else
+ * and the account's share reads too high, never too low.
  *
  * X may not use its whole share at the start of the week. Its allowance grows
  * evenly from 0% at the weekly reset to the whole share at the next one.
@@ -44,7 +47,7 @@
 
 import { MAX_USAGE_READING_AGE_MS, MAX_WEEKLY_USAGE_PERCENT } from "../everything/usagePacing";
 import { currentXAccount, type XAccount } from "../api/xAccount";
-import { RUNNER_NOTEWRITER } from "../notewriters/ids";
+import { readTweetNotewriter } from "./tweetRunner";
 import { CLAUDE_RUN_TAGS, readUsageSnapshot, usageShare, type ClaudeRunTag, type UsageSnapshot } from "./usageShare";
 
 /** The tag on each account's Claude runs, and its budget: either a share of
@@ -103,9 +106,12 @@ export function xShareProblem(share: XShare): string | null {
 }
 
 /** Reads the share of this process's X account once, logs it, and says why
- *  it cannot send tweets to Claude, or null when it can. */
+ *  it cannot send tweets to Claude, or null when it can. The share is measured
+ *  on the plan of the notewriter that takes the account's tweets
+ *  (tweetRunner.ts). */
 export async function claudeUnavailableReason(): Promise<string | null> {
-  const share = computeXShare({ now: new Date(), ...(await readUsageSnapshot(RUNNER_NOTEWRITER)) }, currentXAccount());
+  const account = currentXAccount();
+  const share = computeXShare({ now: new Date(), ...(await readUsageSnapshot(await readTweetNotewriter(account))) }, account);
   const problem = xShareProblem(share);
   if (problem) console.log(`[claude] ${problem}. Tweets that draw Claude fail in this run.`);
   else if (share.kind === "measured") console.log(`[claude] ${describeUse(share)}. Tweets that draw Claude go to the runner.`);

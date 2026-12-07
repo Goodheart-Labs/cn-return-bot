@@ -18,12 +18,21 @@
  * Claude draws the same four A/B tests as for the first account: the model,
  * the examples, Jim's taste sentences and the research nudge. Its runner
  * finds the post's pipeline_runs row, and the note Claude saves there
- * is submitted by the next tick. The account's share of the notewriter plan
+ * is submitted when X has a slot for it. Once admitted the account writes
+ * several notes for each slot (DRAFTS_PER_SLOT) and submits the ones X's evaluate_note
+ * scores best (room.ts, submit.ts). The account's share of the notewriter plan
  * is its own (src/claude-notes/xShare.ts). While it is used up, new posts
  * wait.
  *
  * Once an hour it also stores the status X gives each of the account's public
  * notes, because the feedback job reads only the first account's notes.
+ * With pipeline_state `<account>:delete_not_helpful` set to "on" it then
+ * deletes every note X rates Not Helpful (deleteRule.ts). With
+ * `<account>:delete_likely_not_helpful` "on" it also deletes every note X
+ * has not rated yet whose ratings in X's public data are mostly Not Helpful.
+ * Nathan switched both on on 2026-12-03, before the WSDM Cup organizers had
+ * answered whether deleting is allowed. A rule that is off only logs which
+ * notes it would delete.
  *
  * Until X admits the account it works in test mode: it writes as many test
  * notes as Jim allowed (room.ts), which X scores but never shows, and checks
@@ -45,6 +54,7 @@
 
 import "dotenv/config";
 import { walkEligiblePages } from "../api/fetchEligiblePosts";
+import { deleteNote } from "../api/deleteNote";
 import { fetchNotesWritten } from "../api/fetchNotesWritten";
 import { SupabaseLogger } from "../api/supabaseClient";
 import { currentXAccount } from "../api/xAccount";
@@ -57,13 +67,14 @@ import { type FeedReading, formatViewsToCome, readingsOf, scoreReadings, type Vi
 import { fetchClaimCheckHealth } from "../service/client";
 import { describeSummary, isAdmitted, summariseTestNotes } from "./admission";
 import {
-  countOpenNotes, type FeedWalk, handledTweetIds, queuedNotes, readNoteRate, readScoreHistory, readWriterState, saveFeedWalk, stateKey, storedReadings,
+  countOpenNotes, countSettledNotesLast24h, type FeedWalk, handledTweetIds, queuedNotes, readNoteRate, readRatingCounts, readScoreHistory, readWriterState, recordDeletedNote, saveFeedWalk, stateKey, storedReadings,
   storeNoteStatuses,
 } from "./db";
+import { applyDeleteRule, likelyNotHelpfulNotes, notHelpfulNotes, type RatingCounts } from "./deleteRule";
 import { MIN_NOTE_RATE, pickPosts, type ScoredPost } from "./pick";
 import { postsPerDay, type ScoreHistory, viewsThreshold } from "../pipeline/utils/viewsThreshold";
-import { dailyLimit, inLimitCooldown, limitAfterSuccess, roomForChecks, TEST_NOTES_FOR_ADMISSION, type WriterState } from "./room";
-import { submitQueuedNote } from "./submit";
+import { inLimitCooldown, limitAfterSuccess, notesWantedPerDay, roomForChecks, TEST_NOTES_FOR_ADMISSION, type WriterState } from "./room";
+import { bestScoredFirst, submitQueuedNote } from "./submit";
 
 type TestingState = Extract<WriterState, { kind: "testing" }>;
 
@@ -136,14 +147,14 @@ type Threshold = { value: number | null; history: ScoreHistory; noteRate: number
 
 async function currentThreshold(state: WriterState, history: ScoreHistory): Promise<Threshold> {
   const noteRate = await readNoteRate();
-  const wantedPerDay = postsPerDay(dailyLimit(state), noteRate, MIN_NOTE_RATE);
+  const wantedPerDay = postsPerDay(notesWantedPerDay(state), noteRate, MIN_NOTE_RATE);
   return { value: viewsThreshold(history, wantedPerDay), history, noteRate, wantedPerDay };
 }
 
 const describeThreshold = (t: Threshold) =>
   `threshold ${t.value === null ? "not set yet" : formatViewsToCome(t.value)} views to come: ` +
   `${t.history.bestScores.length} posts arrived in ${t.history.hours.toFixed(1)} hours, ` +
-  `and ${t.wantedPerDay.toFixed(0)} posts a day fill the limit at a note rate of ${Math.round(t.noteRate * 100)}%`;
+  `and ${t.wantedPerDay.toFixed(0)} posts a day give the notes wanted at a note rate of ${Math.round(t.noteRate * 100)}%`;
 
 async function handToClaude(scored: ScoredPost, threshold: number, testMode: boolean): Promise<void> {
   const { post } = scored;
@@ -153,13 +164,18 @@ async function handToClaude(scored: ScoredPost, threshold: number, testMode: boo
   await handTweetToClaude({ logger, runId, post, picks: {}, logs, claudeUnavailable: null });
 }
 
-/** Submits the queued notes one by one, until X refuses one for the daily
- *  limit. The writing limit is updated as notes go out. */
+/** Submits the queued notes one by one, the best-scored first, until X
+ *  refuses one for the daily limit. The writing limit is updated as notes go
+ *  out. X scores a test note itself (testNotes.ts), so those go out in the
+ *  order they were written. */
 async function submitQueue(state: WriterState): Promise<void> {
   if (inLimitCooldown(state, new Date())) return;
   let submittedLast24h = state.kind === "admitted" ? state.submittedLast24h : 0;
   let writingLimit = state.kind === "admitted" ? state.writingLimit : 0;
-  for (const note of await queuedNotes()) {
+  const queued = await queuedNotes();
+  const notes = state.kind === "testing" ? queued : await bestScoredFirst(queued);
+  if (notes.length > 1 && state.kind === "admitted") console.log(`[x-watch] ${notes.length} notes wait; evaluate_note scores, best first: ${notes.map((n) => n.evalScore?.toFixed(2) ?? "none").join(", ")}`);
+  for (const note of notes) {
     const outcome = await submitQueuedNote(note, state.kind === "testing", logger);
     if (state.kind === "testing") continue;
     if (outcome === "daily_limit") {
@@ -230,7 +246,7 @@ async function walkAndHandOver(watch: Watch): Promise<void> {
   // The first account's writer leaves the posts above this threshold to this
   // account (src/x-notes/competition.ts).
   await logger.setPipelineState(stateKey("views_threshold"), JSON.stringify(threshold.value));
-  const room = roomForChecks(state, await countOpenNotes(), new Date());
+  const room = roomForChecks(state, await countOpenNotes(), await countSettledNotesLast24h());
   console.log(`[x-watch] walk: ${walk.readings.length} posts, ${scored.length} scored; ${describeThreshold(threshold)}; room ${room}`);
   if (threshold.value === null || room === 0) return;
   const picked = pickPosts(scored, await handledTweetIds(scored.map((s) => s.post.id)), room, threshold.value);
@@ -253,7 +269,26 @@ async function tick(watch: Watch): Promise<void> {
   if (Date.now() - watch.lastHourlyAt >= HOURLY_MS) {
     watch.lastHourlyAt = Date.now();
     if (before.kind === "testing") await checkAdmission();
-    else console.log(`[x-watch] stored ${await storeNoteStatuses(await fetchNotesWritten())} changed note status(es)`);
+    else {
+      const written = await fetchNotesWritten();
+      console.log(`[x-watch] stored ${await storeNoteStatuses(written)} changed note status(es)`);
+      const markDeleted = (noteId: string) => recordDeletedNote(logger, noteId);
+      await applyDeleteRule(notHelpfulNotes(written), "rated Not Helpful", {
+        enabled: (await logger.getPipelineState(stateKey("delete_not_helpful"))) === "on",
+        deleteNote,
+        markDeleted,
+      });
+      const unrated = written.filter((note) => note.status === "needs_more_ratings").map((note) => note.id);
+      const counts = await readRatingCounts(unrated).catch((err) => {
+        console.error("[x-watch] could not read the rating counts, so no likely Not Helpful note is deleted this hour:", err instanceof Error ? err.message : err);
+        return new Map<string, RatingCounts>();
+      });
+      await applyDeleteRule(likelyNotHelpfulNotes(written, counts), "likely to be rated Not Helpful", {
+        enabled: (await logger.getPipelineState(stateKey("delete_likely_not_helpful"))) === "on",
+        deleteNote,
+        markDeleted,
+      });
+    }
   }
   if (before.kind === "testing" && Date.now() - watch.lastScoreCheckAt >= SCORE_CHECK_MS) {
     watch.lastScoreCheckAt = Date.now();
@@ -297,7 +332,7 @@ async function runDaemon(): Promise<never> {
 async function dryRun(): Promise<void> {
   const state = await readWriterState(logger);
   const openNotes = await countOpenNotes();
-  const room = roomForChecks(state, openNotes, new Date());
+  const room = roomForChecks(state, openNotes, await countSettledNotesLast24h());
   console.log(`[x-watch] state ${JSON.stringify(state)}, ${openNotes} open, room ${room}, admitted now: ${await isAdmitted()}`);
   const walk = await walkFeed(state.kind === "testing");
   const scores = scoreReadings(walk.readings, await readingsBefore(walk, null));

@@ -8,8 +8,7 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from "fs";
 import * as path from "path";
 import type { Json } from "../../everything-core/database.types";
-import { pickVariantName } from "../../pipeline/ab-testing/abTests";
-import { CLAUDE_CN_TASTE_TEST } from "../../pipeline/ab-testing/abTestsData";
+import { cnPostPicks } from "../../pipeline/ab-testing/abTests";
 import { CLAUDE_CODE_BOT } from "../../pipeline/orchestration/claudeTweets";
 import { EXAMPLES_PATH, postPrompt } from "../prompts";
 import { claudeQueue } from "../queue";
@@ -35,7 +34,7 @@ const postRunFile = (runDir: string) => path.join(runDir, "run.json");
 const reportFile = (runDir: string) => path.join(runDir, "report.json");
 
 async function startPostRunFor(item: QueueItem, runDir: string): Promise<PostRun> {
-  const picks = { bot: CLAUDE_CODE_BOT, [CLAUDE_CN_TASTE_TEST.name]: pickVariantName(CLAUDE_CN_TASTE_TEST) };
+  const picks = { bot: CLAUDE_CODE_BOT, ...cnPostPicks(item.id) };
   const postRun = { runId: await startPostRun(item.id, picks), picks };
   writeFileSync(postRunFile(runDir), JSON.stringify(postRun));
   return postRun;
@@ -65,10 +64,6 @@ function readReport(runDir: string): Record<string, unknown> | null {
   } catch {
     return null;
   }
-}
-
-async function heldPost(open: { reservation: string; itemId: string; deadline: string }): Promise<HeldPost> {
-  return { assignment: open.reservation, deadline: open.deadline, item: await readItem(open.itemId) };
 }
 
 /** Finishes or fails the post's reservation. The time limit stops a Claude
@@ -122,13 +117,9 @@ export const postJob: JobKind<HeldPost> = {
     while (posts.length < limit) {
       const reserved = await claudeQueue().next();
       if (!reserved) break;
-      posts.push(await heldPost(reserved));
+      posts.push({ assignment: reserved.reservation, deadline: reserved.deadline, item: await readItem(reserved.itemId) });
     }
     return posts;
-  },
-
-  async held() {
-    return Promise.all((await claudeQueue().held()).map(heldPost));
   },
 
   /** Takes the post. A skipped or flagged post is finished without a Claude,
