@@ -133,7 +133,7 @@ export type XReserve =
       /** At most an hour away, and never after the tweet would be given up. */
       deadline: string;
       /** `input` is the post as our own Claudes read it, in Markdown. */
-      tweet: ListedXTweet & { input: string };
+      tweet: Omit<ListedXTweet, "handed_over_at"> & { input: string };
       /** A note has at most max_chars characters, where each link counts as
        *  one, and at least one link. With sources_required, every link of
        *  the note must be one of its sources, each with a quote and what it
