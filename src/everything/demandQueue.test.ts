@@ -104,6 +104,14 @@ describe("queueDemandedPages", () => {
     expect(dbState.calls.recordDemandQueued![0]![0]).toMatchObject({ queued: true });
   });
 
+  test("an item the database will not list again is not counted", async () => {
+    dbState.demandedPages = [text(1)];
+    dbState.existingItem = { id: "item-1", status: "queued", checked_scope: "page", first_checked_at: null };
+    dbState.relistWorks = false;
+    expect(await queueDemandedPages(demandSettings({}))).toBe(0);
+    expect(dbState.calls.relistDemandedItem).toEqual([["item-1"]]);
+  });
+
   test("a page whose item was checked once is left alone", async () => {
     dbState.demandedPages = [text(1)];
     dbState.existingItem = { id: "item-1", status: "queued", checked_scope: "page", first_checked_at: "2026-12-01T00:00:00Z" };

@@ -1091,17 +1091,23 @@ export async function fetchDemandReport(): Promise<DemandReportRow[]> {
 /** Records that the demand rule took a page, so it never takes it again.
  *  `queued` is false for a page that already had an item. */
 /** Lists a never-checked item again because readers opened it: demanded_at
- *  dates it today for the list (migration 211). An item checked meanwhile is
- *  left alone. */
-export async function relistDemandedItem(id: string): Promise<void> {
-  throwOnError(
+ *  dates it today for the list (migration 211). Only an item that is not
+ *  listed and has what the list needs, as everything_demanded_pages asks;
+ *  returns whether it was. */
+export async function relistDemandedItem(id: string): Promise<boolean> {
+  const rows = throwOnError(
     await getSupabaseClient()
       .from("everything_items")
       .update({ demanded_at: new Date().toISOString() })
       .eq("id", id)
       .eq("status", "queued")
-      .is("first_checked_at", null),
-  );
+      .is("first_checked_at", null)
+      .eq("list_open", false)
+      .not("full_text", "is", null)
+      .or("source.neq.youtube,caption_cues.not.is.null")
+      .select("id"),
+  ) as { id: string }[];
+  return rows.length > 0;
 }
 
 export async function recordDemandQueued(row: { page_url: string; kind: string; readers: number; queued: boolean }): Promise<void> {

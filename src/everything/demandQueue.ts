@@ -107,9 +107,15 @@ export async function queueDemandedPages(settings = demandSettings()): Promise<n
     if (existing && !relist) continue;
     left[page.kind]--;
     if (existing) {
-      await relistDemandedItem(existing.id);
-      queued++;
-      console.log(`  listed again, ${page.readers} readers, never checked: ${page.page_url}`);
+      // Like a page that cannot be added, it stays recorded and is not tried again.
+      try {
+        if (await relistDemandedItem(existing.id)) {
+          queued++;
+          console.log(`  listed again, ${page.readers} readers, never checked: ${page.page_url}`);
+        } else console.log(`  not listed again, its item is listed or lacks its text: ${page.page_url}`);
+      } catch (err: any) {
+        console.log(`  could not list again ${page.page_url}: ${err?.message ?? "unknown error"}`);
+      }
       continue;
     }
     try {
