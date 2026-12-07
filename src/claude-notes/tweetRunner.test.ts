@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { secondRunnerTakes, tweetNotewriterFrom, tweetsStartedBy, tweetsToTake } from "./tweetRunner";
+import { secondRunnerTakes, tweetNotewriterFrom, tweetsToTake } from "./tweetRunner";
 
-const wsdm = { xAccount: "wsdm" as const, startedBy: null };
-const stilt = { xAccount: "stilt" as const, startedBy: null };
+const wsdm = { xAccount: "wsdm" as const };
+const stilt = { xAccount: "stilt" as const };
 const owners = (wsdmOwner: string) => (account: string) => (account === "wsdm" ? wsdmOwner : "claude-devbox");
 
 describe("tweetsToTake", () => {
@@ -29,15 +29,6 @@ describe("tweetNotewriterFrom", () => {
     expect(tweetNotewriterFrom(null)).toBe("claude-devbox");
     expect(tweetNotewriterFrom(" ")).toBe("claude-devbox");
     expect(tweetNotewriterFrom("claude-hq-nathan")).toBe("claude-hq-nathan");
-  });
-});
-
-describe("tweetsStartedBy", () => {
-  test("a runner picks up only the running tweets it started", () => {
-    const mine = { ...wsdm, startedBy: "claude-hq-nathan" };
-    const old = { ...wsdm, startedBy: null };
-    expect(tweetsStartedBy([mine, old], "claude-hq-nathan")).toEqual([mine]);
-    expect(tweetsStartedBy([mine, old], "claude-devbox")).toEqual([old]);
   });
 });
 

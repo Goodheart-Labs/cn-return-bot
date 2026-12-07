@@ -27,33 +27,29 @@ export interface XTweet {
   /** The X account the note is for. Its share of the plan pays (xShare.ts). */
   xAccount: XAccount;
   createdAt: string;
-  stage: string;
   input: string;
   /** The A/B picks of the X run, which decide parts of the prompt. */
   picks: Record<string, string>;
-  /** The notewriter whose runner started the tweet's Claude, or null for a
-   *  waiting tweet and for one started before runs recorded it. */
-  startedBy: string | null;
 }
 
 type ClaudeBot = (typeof CLAUDE_BOTS)[number];
 
-/** The open rows of one bot: the tweets for the note writer, or the posts for the Pangram judge. */
-export async function openXTweets(bot: ClaudeBot): Promise<{ waiting: XTweet[]; running: XTweet[] }> {
-  const rows = await fetchAllRows<{ id: string; tweet_id: string; x_account: XAccount; created_at: string; final_stage: string; input: string; started_by: string | null; ab_test_picks: Record<string, string> }>(
+/** The rows of one bot that wait for their Claude, oldest first: the tweets
+ *  for the note writer, or the posts for the Pangram judge. */
+export async function waitingXTweets(bot: ClaudeBot): Promise<XTweet[]> {
+  const rows = await fetchAllRows<{ id: string; tweet_id: string; x_account: XAccount; created_at: string; input: string; ab_test_picks: Record<string, string> }>(
     () => db()
       .from("pipeline_runs")
-      .select("id, tweet_id, x_account, created_at, final_stage, input:logs->claude->>input, started_by:logs->claude->>notewriter, ab_test_picks")
+      .select("id, tweet_id, x_account, created_at, input:logs->claude->>input, ab_test_picks")
       .eq("bot_name", bot)
       .eq("outcome", "in_progress")
-      .in("final_stage", [CLAUDE_WAITING_STAGE, CLAUDE_RUNNING_STAGE]),
+      .eq("final_stage", CLAUDE_WAITING_STAGE),
     "id",
-    { label: "openXTweets" },
+    { label: "waitingXTweets" },
   );
-  const tweets = rows
-    .map((r) => ({ runId: r.id, tweetId: r.tweet_id, xAccount: r.x_account, createdAt: r.created_at, stage: r.final_stage, input: r.input, picks: r.ab_test_picks, startedBy: r.started_by }))
+  return rows
+    .map((r) => ({ runId: r.id, tweetId: r.tweet_id, xAccount: r.x_account, createdAt: r.created_at, input: r.input, picks: r.ab_test_picks }))
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-  return { waiting: tweets.filter((t) => t.stage === CLAUDE_WAITING_STAGE), running: tweets.filter((t) => t.stage === CLAUDE_RUNNING_STAGE) };
 }
 
 async function readClaudeLog(runId: string): Promise<{ logs: Record<string, unknown>; claude: Record<string, unknown> }> {
