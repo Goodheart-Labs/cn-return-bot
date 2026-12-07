@@ -1,0 +1,190 @@
+<title>Bad Epistemics Casebook</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  /* Layout: one reading column of case files, in the Common Notes design
+     system (DESIGN.md). Each claim is tinted like a passage that a note is
+     about, and the rebuttal sits under it in a note box. A sticky row of
+     filter pills narrows the cases by kind. */
+  :root {
+    --bg: #f9fafb;
+    --surface: #ffffff;
+    --fg: #111827;
+    --fg-secondary: #4b5563;
+    --fg-muted: #646b76;
+    --line: #e5e7eb;
+    --line-strong: #d1d5db;
+    --link: #2563eb;
+    --focus: #3b82f6;
+    --tint: #eff6ff;
+    --tint-line: #dbeafe;
+    --note-mark: rgb(96 165 250 / 0.18);
+    --inverse: #111827;
+    --on-inverse: #f9fafb;
+    --positive-fg: #166534;
+    --positive-bg: #dcfce7;
+    --caution-fg: #92400e;
+    --caution-bg: #fef3c7;
+    --font-title: "SF Pro Display", -apple-system-headline, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-body: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #030712; --surface: #111827; --fg: #f3f4f6; --fg-secondary: #d1d5db; --fg-muted: #9ca3af;
+      --line: #374151; --line-strong: #4b5563; --link: #60a5fa; --focus: #60a5fa;
+      --tint: rgb(23 37 84 / 0.5); --tint-line: #1e3a8a; --note-mark: rgb(96 165 250 / 0.24);
+      --inverse: #f3f4f6; --on-inverse: #111827;
+      --positive-fg: #bbf7d0; --positive-bg: #14532d; --caution-fg: #fde68a; --caution-bg: #78350f;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #030712; --surface: #111827; --fg: #f3f4f6; --fg-secondary: #d1d5db; --fg-muted: #9ca3af;
+    --line: #374151; --line-strong: #4b5563; --link: #60a5fa; --focus: #60a5fa;
+    --tint: rgb(23 37 84 / 0.5); --tint-line: #1e3a8a; --note-mark: rgb(96 165 250 / 0.24);
+    --inverse: #f3f4f6; --on-inverse: #111827;
+    --positive-fg: #bbf7d0; --positive-bg: #14532d; --caution-fg: #fde68a; --caution-bg: #78350f;
+    color-scheme: dark;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.55;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 0 4rem;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg);
+  }
+  .page { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 2.5rem; }
+  a { color: var(--link); }
+  a:focus-visible, button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  .opening { padding-top: 2.5rem; display: flex; flex-direction: column; gap: 0.9rem; }
+  h1 { font-family: var(--font-title); font-weight: 700; font-size: clamp(2rem, 1.5rem + 2vw, 2.75rem); line-height: 1.1; margin: 0; text-wrap: balance; }
+  .opening p { margin: 0; max-width: 65ch; color: var(--fg-secondary); }
+  .opening .count { color: var(--fg); font-weight: 600; }
+
+  .filters {
+    position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
+    background: var(--bg); border-bottom: 1px solid var(--line);
+    margin-inline: -4px; padding: 0.6rem 4px;
+    display: flex; gap: 0.4rem; overflow-x: auto; scrollbar-width: thin;
+  }
+  .chip {
+    flex: none; font: 600 0.875rem var(--font-body); color: var(--fg-secondary);
+    background: var(--surface); border: 1px solid var(--line-strong); border-radius: 9999px;
+    padding: 0.3rem 0.8rem; cursor: pointer; white-space: nowrap;
+  }
+  .chip .count { font-weight: 400; margin-left: 0.2rem; font-variant-numeric: tabular-nums; }
+  .chip[aria-pressed="true"] { background: var(--inverse); color: var(--on-inverse); border-color: var(--inverse); }
+
+  h2 { font-family: var(--font-title); font-weight: 700; font-size: 1.5rem; line-height: 1.2; margin: 0; text-wrap: balance; }
+  .picks ul { margin: 0.8rem 0 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.35rem; }
+  .picks h2:not(:first-child) { margin-top: 1.6rem; }
+  .picks li { padding-left: 0.2rem; }
+  .pick-kind { color: var(--fg-muted); font-size: 0.875rem; margin-left: 0.5rem; }
+
+  .kind { display: flex; flex-direction: column; gap: 1.1rem; scroll-margin-top: 4rem; }
+  .pattern { margin: 0; color: var(--fg-secondary); max-width: 65ch; }
+
+  .case {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+    padding: 1.25rem 1.25rem 1.1rem; display: flex; flex-direction: column; gap: 0.85rem;
+    min-width: 0; scroll-margin-top: 4rem;
+  }
+  .case header { display: flex; flex-direction: column; gap: 0.4rem; }
+  h3 { font-family: var(--font-title); font-weight: 700; font-size: 1.25rem; line-height: 1.3; margin: 0; text-wrap: balance; }
+  .meta { margin: 0; color: var(--fg-muted); font-size: 0.875rem; }
+  .dot { padding-inline: 0.15rem; }
+  .pills { margin: 0; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  .pill { font-size: 0.75rem; font-weight: 600; padding: 0.1rem 0.5rem; border-radius: 4px; border: 1px solid transparent; }
+  .pill.strong { color: var(--positive-fg); background: var(--positive-bg); }
+  .pill.good { color: var(--fg-secondary); border-color: var(--line-strong); }
+  .pill.careful { color: var(--caution-fg); background: var(--caution-bg); }
+  .pill.source { color: var(--fg-muted); border-color: var(--line); font-weight: 400; }
+  .pill.pick.jim { color: var(--on-inverse); background: var(--inverse); }
+  .pill.pick.claude { color: var(--fg); border-color: var(--fg); }
+  .what { margin: 0; }
+  .steps { margin: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+  .steps dt { font: 600 0.875rem var(--font-body); color: var(--fg-secondary); }
+  .steps dd { margin: 0; }
+  .claim { margin: 0; line-height: 1.65; }
+  .claim mark { background: var(--note-mark); color: inherit; padding: 0.1em 0.2em; border-radius: 4px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  .links h4, .field { margin: 0 0 0.35rem; font: 600 0.875rem var(--font-body); color: var(--fg-secondary); }
+  .links ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.55rem; }
+  .links li { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+  .link-label { font-size: 0.9375rem; }
+  .url { font-family: var(--font-mono); font-size: 0.8125rem; overflow-wrap: anywhere; }
+  .links.note { background: var(--tint); border: 1px solid var(--tint-line); border-radius: 8px; padding: 0.8rem 0.9rem; }
+  .links.note h4 { color: var(--fg); }
+  .incentive, .caveat { margin: 0; font-size: 0.9375rem; }
+  .caveat { color: var(--fg-secondary); }
+  .field { display: block; margin-bottom: 0.15rem; }
+
+  .method { display: flex; flex-direction: column; gap: 0.4rem; }
+  .method ol, .method ul { margin: 0.8rem 0 0; padding-left: 1.3rem; display: flex; flex-direction: column; gap: 0.6rem; max-width: 68ch; }
+  .method h2:not(:first-child) { margin-top: 1.6rem; }
+  .empty { margin: 0; color: var(--fg-muted); }
+</style>
+
+<div class="page">
+  <div class="opening">
+    <h1>{{TITLE}}</h1>
+    <p>{{INTRO}}</p>
+    <p class="count">{{COUNT}} cases. Every claim link opens the exact post or the exact second of the video.</p>
+  </div>
+
+  <nav class="filters" aria-label="Filter the cases by kind">
+    <button type="button" class="chip" data-filter="all" aria-pressed="true">All</button>
+    <button type="button" class="chip" data-filter="pick-jim" aria-pressed="false">Jim's picks</button>
+    <button type="button" class="chip" data-filter="pick-claude" aria-pressed="false">Claude's picks</button>
+    {{CHIPS}}
+  </nav>
+
+  <section class="picks" id="top-picks">
+    <h2>Jim's top picks</h2>
+    <ul>{{JIM_PICKS}}</ul>
+    <h2>Claude's top picks</h2>
+    <ul>{{CLAUDE_PICKS}}</ul>
+  </section>
+
+  {{KINDS}}
+  <p class="empty" id="empty" hidden>No cases match this filter.</p>
+
+  <section class="method" id="method">
+    <h2>How the search was done</h2>
+    <ol>{{PROCESS}}</ol>
+    <h2>Caveats</h2>
+    <ul>{{CAVEATS}}</ul>
+  </section>
+</div>
+
+<script>
+  const chips = [...document.querySelectorAll(".chip")];
+  const cases = [...document.querySelectorAll(".case")];
+  const kinds = [...document.querySelectorAll(".kind")];
+  const picksList = document.getElementById("top-picks");
+  const method = document.getElementById("method");
+
+  function matches(caseElement, filter) {
+    if (filter === "all") return true;
+    if (filter.startsWith("pick-")) return "pick-" + caseElement.dataset.pick === filter;
+    return caseElement.dataset.kind === filter;
+  }
+
+  function applyFilter(filter) {
+    for (const chip of chips) chip.setAttribute("aria-pressed", String(chip.dataset.filter === filter));
+    for (const caseElement of cases) caseElement.hidden = !matches(caseElement, filter);
+    for (const kind of kinds) kind.hidden = !cases.some((caseElement) => caseElement.dataset.kind === kind.dataset.kind && !caseElement.hidden);
+    picksList.hidden = filter !== "all";
+    method.hidden = filter !== "all";
+    document.getElementById("empty").hidden = cases.some((caseElement) => !caseElement.hidden);
+  }
+
+  for (const chip of chips) chip.addEventListener("click", () => applyFilter(chip.dataset.filter));
+</script>

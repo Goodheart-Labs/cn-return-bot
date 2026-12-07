@@ -14,6 +14,8 @@ export const dbState = {
   /** What findItemForPageUrl answers. */
   existingItem: null as { id: string; status: string; checked_scope: "page" | "paragraph" | null; first_checked_at: string | null } | null,
   /** What fetchDemandedPages answers, before the bars are applied. */
+  /** What relistDemandedItem answers. */
+  relistWorks: true,
   demandedPages: [] as { page_url: string; feed_url: string | null; kind: "text" | "youtube"; readers: number }[],
   /** Makes recordDemandQueued fail, as when its table cannot be written. */
   recordDemandFails: false,
@@ -49,6 +51,7 @@ export const resetDbState = () => {
   dbState.existingItem = null;
   dbState.creatorProjects = [];
   dbState.demandedPages = [];
+  dbState.relistWorks = true;
   dbState.demandReport = [];
   dbState.recordDemandFails = false;
   dbState.itemOutcomes = [];
@@ -97,6 +100,7 @@ export const dbMock = () => ({
   requeueItem: record("requeueItem"),
   resolveNoteRequest: record("resolveNoteRequest"),
   insertQueuedItem: record("insertQueuedItem"),
+  relistDemandedItem: (...args: unknown[]) => record("relistDemandedItem")(...args).then(() => dbState.relistWorks),
   insertItemRun: record("insertItemRun"),
   insertClaimPipelineRun: record("insertClaimPipelineRun"),
   insertClaims: () => Promise.resolve(["requested-claim"]),
