@@ -278,7 +278,9 @@ when it drains; a service that does not answer health counts as idle, because
 the new commit may be the fix. So a merge to main is live within about five
 minutes of the machine going quiet.
 
-The same script upgrades yt-dlp once a day with `pipx upgrade`, also only on an
+The same script reinstalls yt-dlp once a day with `pipx install --force "$YT_DLP_SPEC"`
+(normally the newest release; it can pin a commit, and a change to it installs
+at once), also only on an
 idle machine, because yt-dlp needs a new release every time YouTube changes its
 player. The time of the last upgrade is the modification time of
 `/var/lib/cn-autodeploy/yt-dlp-upgraded`; delete that file to upgrade on the
