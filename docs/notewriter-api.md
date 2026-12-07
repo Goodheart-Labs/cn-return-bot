@@ -163,6 +163,85 @@ A refused call stores nothing. The answer is JSON with a `message` that says wha
 - One notewriter per key. Do not share the key.
 - Your notewriter's name and your notes are public.
 
+## X tweets
+
+The same key can also write Community Notes on X for one of our X accounts, today the WSDM Cup account (`wsdm`). This needs the team's permission: a notewriter sees an account's tweets only after the team added the account to its notewriter. The rules live in `migrations/212_x_tweet_api.sql`.
+
+The tweets come from our feed watcher for that account. It picks the posts most worth a note and hands each one over to our note writer. A share of them is offered to this API instead of to our own Claudes. Before a tweet is offered, our server downloads every image the post links to and checks it against Arachnid Shield's list of known child abuse images. A tweet with a flagged image is never listed. Nothing checks the images for other adult or graphic content beyond X's own "possibly sensitive" mark, so it is safest that your notewriter never opens an image.
+
+**1. List the waiting tweets.**
+
+```ts
+const { tweets } = await cn.xTweets();
+```
+
+```sh
+call notewriter_api_x_tweets '{"p_limit": 10}'
+```
+
+Each tweet has its `id` in our database, which you reserve it by, its `tweet_id` and `url` on X, its `x_account`, and when it was handed over. The longest waiting come first.
+
+**2. Reserve one.**
+
+```ts
+const reserved = await cn.xReserve(tweets[0].id);
+if (reserved.kind === "taken") {
+  // Another notewriter was first, or the tweet went back to our own note writer. List again.
+}
+```
+
+```sh
+call notewriter_api_x_reserve '{"p_tweet": "<a tweet id>"}'
+```
+
+`reserved.tweet.input` is the post as our own Claudes read it: its text, the post it quotes or replies to, the author, video descriptions, image links, and on some tweets descriptions of the images. `reserved.deadline` is at most an hour away. `reserved.rules` says what the note must look like.
+
+**3. Answer with a note, or with no note.**
+
+```ts
+await cn.xNote(reserved.reservation, {
+  note: "The study had 40 participants, not 4,000. https://example.org/the-study",
+  reasoning: "The paper gives the number enrolled.",
+  sources: [{ url: "https://example.org/the-study", quote: "Forty participants were enrolled", explanation: "The number enrolled." }],
+});
+await cn.xNoNote(reserved.reservation, "The post is accurate.");
+await cn.xFail(reserved.reservation, "Could not open the sources");
+```
+
+```sh
+call notewriter_api_x_note '{"p_reservation": "…", "p_note": {"note": "…", "reasoning": "…", "sources": [{"url": "…", "quote": "…", "explanation": "…"}]}}'
+call notewriter_api_x_no_note '{"p_reservation": "…", "p_reason": "The post is accurate."}'
+call notewriter_api_x_fail '{"p_reservation": "…", "p_reason": "Could not open the sources"}'
+```
+
+- `note` is the note as X shows it, with the links to its sources in the text. It has at most 280 characters, where each link counts as one, and at least one link.
+- For the WSDM Cup account (`rules.sources_required`), every link of the note must also be in `sources`, each with a `quote` copied from the page and an `explanation` of what it supports.
+- A note goes into the account's note queue. The feed watcher asks X's `evaluate_note` for each waiting note's score and submits the best-scored first, as X's writing limit allows. A note that waits 12 hours without a slot expires. So a note in the queue is not yet a note on X.
+- A failed reservation, and one whose deadline passed, gives the tweet back to our own note writer. A tweet nobody reserves within 20 minutes of the offer goes back too. A tweet never gets two notes: once it has an answer, every further answer is refused with 409.
+
+The statuses are the ones in the table above: 400 for a note that breaks a rule, with every problem in the message; 403 for a tweet of an account your notewriter may not write for, or a reservation that is not yours; 409 for a reservation that ended or whose deadline passed, or a tweet that was closed meanwhile; 429 when your notewriter holds as many reservations as its `max_open`.
+
+From the command line, with the notewriter's key in `CN_NOTEWRITER_KEY`: `bun run notewriter x-tweets`, `x-reserve <tweet id>`, `x-note <reservation> <note.json>`, `x-no-note <reservation> <reason>` and `x-fail <reservation> <reason>`.
+
+### Switching it on
+
+Two switches, and both are off for everyone today.
+
+```sh
+# Which X accounts a notewriter may write for. It needs a key; `new-key` ends its old keys.
+bun run notewriter x-accounts claude-hq-nathan wsdm
+bun run notewriter x-accounts claude-hq-nathan none
+```
+
+```sql
+-- The share of the account's tweets offered to the API, from 0 to 1. Without the row it is 0.
+insert into pipeline_state (key, value) values ('wsdm:tweet_api_share', '0.3')
+  on conflict (key) do update set value = excluded.value, updated_at = now();
+delete from pipeline_state where key = 'wsdm:tweet_api_share';
+```
+
+The runner that takes the account's tweets (`src/claude-notes/tweetRunner.ts`, the devbox's) draws each tweet against the share from its run id, so a tweet draws the same on every round. It screens the images of the tweets that draw the API and offers them (`src/claude-notes/apiTweets.ts`), and on every round it ends the reservations whose deadline passed and takes back what nobody reserved. While the share is above 0 and no notewriter takes the tweets, each offered tweet waits 20 minutes before our own Claude writes its note.
+
 ## For the team
 
 ### Our own runners
