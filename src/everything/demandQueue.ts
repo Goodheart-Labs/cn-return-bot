@@ -8,6 +8,8 @@
  * migration 183) and adds it with demanded_at set. It stays listed through
  * the next day from then, whatever its publication day, and ranks like any
  * post, by its creator's rank plus 0.7 per reader of the last 24 hours (GOO-868).
+ * A page whose item the walk added but no notewriter reached before it left
+ * the list is listed again the same way (migration 211).
  *
  * A page is taken once. everything_demand_queued keeps it, so a page whose
  * check failed or was skipped is not added again. A page that could not be
@@ -23,6 +25,7 @@ import {
   findItemForPageUrl,
   insertQueuedItem,
   recordDemandQueued,
+  relistDemandedItem,
   type DemandedPage,
 } from "./db";
 import { FAILING_SOURCE_WINDOW_MS, failingSources } from "./retries";
@@ -94,12 +97,21 @@ export async function queueDemandedPages(settings = demandSettings()): Promise<n
     // The database matched the page against every item's address. A video's
     // stored address can still be spelled in a way that match misses.
     const existing = await findItemForPageUrl(page.page_url);
+    // An item the walk added that no notewriter reached before it left the
+    // list is listed again (migration 211). Any other item keeps its page out.
+    const relist = existing !== null && existing.status === "queued" && existing.first_checked_at === null;
     // Recorded before it is queued, and a failure here ends the pass: a page
     // the log does not hold would be offered again, and the daily cap, which
     // counts the log, would stop nothing.
-    await recordDemandQueued({ page_url: page.page_url, kind: page.kind, readers: page.readers, queued: !existing });
-    if (existing) continue;
+    await recordDemandQueued({ page_url: page.page_url, kind: page.kind, readers: page.readers, queued: !existing || relist });
+    if (existing && !relist) continue;
     left[page.kind]--;
+    if (existing) {
+      await relistDemandedItem(existing.id);
+      queued++;
+      console.log(`  listed again, ${page.readers} readers, never checked: ${page.page_url}`);
+      continue;
+    }
     try {
       await insertQueuedItem({
         project_id: await projectForRequest(page),

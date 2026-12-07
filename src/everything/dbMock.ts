@@ -97,6 +97,7 @@ export const dbMock = () => ({
   requeueItem: record("requeueItem"),
   resolveNoteRequest: record("resolveNoteRequest"),
   insertQueuedItem: record("insertQueuedItem"),
+  relistDemandedItem: record("relistDemandedItem"),
   insertItemRun: record("insertItemRun"),
   insertClaimPipelineRun: record("insertClaimPipelineRun"),
   insertClaims: () => Promise.resolve(["requested-claim"]),

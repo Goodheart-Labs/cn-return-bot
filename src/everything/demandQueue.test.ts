@@ -93,6 +93,23 @@ describe("queueDemandedPages", () => {
     expect(dbState.calls.requeueItem).toBeUndefined();
     expect(dbState.calls.recordDemandQueued![0]![0]).toMatchObject({ queued: false });
   });
+
+  test("a page whose item was never checked is listed again, within the cap", async () => {
+    dbState.demandedPages = [text(1), text(2)];
+    dbState.existingItem = { id: "item-1", status: "queued", checked_scope: "page", first_checked_at: null };
+    dbState.demandReport = [{ kind: "text", queued_24h: 19, settled: 0, checked: 0, with_notes: 0 }];
+    expect(await queueDemandedPages(demandSettings({}))).toBe(1);
+    expect(dbState.calls.relistDemandedItem).toEqual([["item-1"]]);
+    expect(dbState.calls.insertQueuedItem).toBeUndefined();
+    expect(dbState.calls.recordDemandQueued![0]![0]).toMatchObject({ queued: true });
+  });
+
+  test("a page whose item was checked once is left alone", async () => {
+    dbState.demandedPages = [text(1)];
+    dbState.existingItem = { id: "item-1", status: "queued", checked_scope: "page", first_checked_at: "2026-12-01T00:00:00Z" };
+    expect(await queueDemandedPages(demandSettings({}))).toBe(0);
+    expect(dbState.calls.relistDemandedItem).toBeUndefined();
+  });
 });
 
 describe("a source that is failing", () => {
