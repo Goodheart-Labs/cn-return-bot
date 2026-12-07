@@ -32,6 +32,8 @@ export const CLAUDE_RUN_TAGS = {
   judge: "judge",
   reviewAnswer: "review-answer",
   xAccount: "x-account",
+  /** The judge of passages that left their post (GOO-911). */
+  quoteChange: "quote-change",
 } as const;
 export type ClaudeRunTag = (typeof CLAUDE_RUN_TAGS)[keyof typeof CLAUDE_RUN_TAGS];
 

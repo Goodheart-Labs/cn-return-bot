@@ -3,7 +3,6 @@ import { useQuery } from "@tanstack/react-query";
 import { browser } from "#imports";
 import { fetchItemForUrl, type PageItem } from "@cn/core/items";
 import { isWholePageChecked } from "@cn/core/wholePageChecked";
-import { fetchNotesForItem } from "@cn/core/notes";
 import { COMMONNOTES_ORIGIN, extractYoutubeVideoId, normalizePageUrl } from "@cn/core/pageUrls";
 import type { NoteRow } from "@cn/core/types";
 import { submitNoteRequest } from "@cn/core/noteRequests";
@@ -11,7 +10,7 @@ import { progressIsTerminal, progressLines } from "@cn/core/requestProgress";
 import { fetchProgressSnapshot } from "@cn/core/requestProgressController";
 import { authorFeedStatusForTab, type AuthorFeedStatus } from "../../utils/authorFeed";
 import { getLiveRequest, removeLiveRequest, saveLiveRequest, type LiveRequest } from "../../utils/liveRequests";
-import { noteCounts, type NoteCounts } from "../../utils/claimGroups";
+import { fetchPageNotes, noteCounts, type NoteCounts } from "../../utils/claimGroups";
 import { genericScriptId } from "../../utils/genericScript";
 import { resolveReaderCanonical } from "../../utils/readerCanonical";
 import { priorityActiveLabel, type CreatorTarget } from "../../utils/creatorTarget";
@@ -56,7 +55,7 @@ async function loadPageState(): Promise<PageState> {
   try {
     const item = await fetchItemForUrl(pageUrl);
     if (!item) return { kind: "no_item", origin, pageUrl };
-    return { kind: "item", origin, item, notes: await fetchNotesForItem(item.id) };
+    return { kind: "item", origin, item, notes: await fetchPageNotes(item.id) };
   } catch {
     return { kind: "load_failed" };
   }

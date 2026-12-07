@@ -85,7 +85,8 @@ function CitationBlock({ quote, restated, updatedQuote }: {
   restated?: boolean;
   /** The wording the source carries now. It is set when the source changed after
    *  we captured the quote. The captured quote is still the one displayed, and
-   *  this text is shown below it as what the source now reads. */
+   *  this text is shown below it as what the source now reads. It is empty when
+   *  the author removed the passage. */
   updatedQuote?: string;
 }) {
   return (
@@ -98,9 +99,13 @@ function CitationBlock({ quote, restated, updatedQuote }: {
           <p className="text-xs text-caution mt-1">⚠ Not an exact quote. This wording isn’t found in the source</p>
         </div>
       )}
-      {updatedQuote && (
+      {updatedQuote !== undefined && (
         <p className="mt-2 pl-3 text-xs text-positive">
-          ✎ The source has since been updated and now reads: <em>“{updatedQuote}”</em>
+          {updatedQuote ? (
+            <>✎ The source has since been updated and now reads: <em>“{updatedQuote}”</em></>
+          ) : (
+            "✎ The author has since removed this passage."
+          )}
         </p>
       )}
     </div>
