@@ -35,24 +35,6 @@ import { orderByRater } from "./noteQueue";
 // so for those we derive the velocity from the post instead.
 const velocityOf = (c: Candidate) => c.velocity ?? velocityPerHour(c.post);
 
-// ── Misinfo submit-priority reserve ─────────────────────────────────────────
-// Misinfo notes are the ones on curated topics, for example Trump election
-// security. They are worth a lot, since they get roughly ten times the views of
-// a standard note. They are also risky. When they rate poorly they drag our hit
-// rate down, and X responds by lowering our future daily cap. That cap is X's
-// anti-spam lever.
-// So misinfo notes get bounded priority instead of blanket priority. Up to
-// MISINFO_RESERVE_24H of them per rolling 24 hours go out ahead of the regular
-// notes. Any beyond that go out behind the regular notes, so a day full of topic
-// hits cannot swallow the whole daily cap. Set this to 0 to keep misinfo behind
-// the regular notes at all times.
-//
-// Set to 0 on 2026-08-18. Topic notes had a 0/126 helpful record while holding
-// priority, so they now queue behind the regular notes. The pre-pass still
-// crawls the XXL feed and its candidates still submit, last.
-export const MISINFO_RESERVE_24H = 0;
-const SUBMISSION_WINDOW_HOURS = 24;
-
 // ── Stale-tweet cutoff ──────────────────────────────────────────────────────
 // The velocity floor screens a post when we fetch it. A note written on a fresh
 // tweet can still sit in the candidate queue waiting for a cap slot and only go
@@ -110,31 +92,6 @@ export function partitionByStaleCutoff(
     }
   }
   return { kept, staleCut };
-}
-
-/**
- * Returns how many misinfo notes may still go out ahead of the regular ones in
- * this 24 hour window. The count covers every misinfo note we submitted, no
- * matter which route found it. The two routes are the pre-pass and the curation
- * inside the regular feed.
- *
- * When the count itself fails we reserve nothing. Misinfo notes are still
- * submitted, just behind the regular ones. That is the safe direction, because
- * it cannot spend the daily cap on the riskier notes.
- */
-export async function misinfoReserveRemaining(logger: SupabaseLogger): Promise<number> {
-  try {
-    const already = await logger.countRecentMisinfoSubmissions(SUBMISSION_WINDOW_HOURS);
-    const remaining = Math.max(0, MISINFO_RESERVE_24H - already);
-    console.log(
-      `[submit] misinfo reserve: ${already}/${MISINFO_RESERVE_24H} used in the last ` +
-        `${SUBMISSION_WINDOW_HOURS}h — ${remaining} note(s) may submit ahead of the regular ones`,
-    );
-    return remaining;
-  } catch (err) {
-    console.warn("[submit] misinfo reserve count failed; misinfo submits behind regulars this run:", err);
-    return 0;
-  }
 }
 
 export interface Candidate {

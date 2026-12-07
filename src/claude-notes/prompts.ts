@@ -1,6 +1,8 @@
-/* The prompts of the Claude note writer: one per post, one per X tweet, one
- * per reviewer message, one per creator whose X account we look up, and the
- * judges.
+/* The prompts of the Claude note writer: one per post, one per reviewer
+ * message, one per creator whose X account we look up, and the judges. The
+ * task for an X tweet stays here because the agent note writer
+ * (src/agent-notes/) still uses it. The Claude prompt for X tweets moved to the
+ * wsdm-notewriter repository.
  *
  * The runner (runner/main.ts) starts one `claude -p` per job. The examples are
  * appended to that Claude's system prompt, so the prompt cache can share
@@ -10,31 +12,12 @@ import * as path from "path";
 import type { QueueItem } from "./store";
 import type { QuoteChange } from "./quoteChanges";
 import type { AskedPassages } from "./take";
-import { MISSED_EXAMPLES_PATH } from "./missedExamples";
-import { tweetHasExamples, tweetHasImageDescriptions, tweetHasMissedExamples } from "./tweetArms";
 import type { CreatorToLookUp } from "./xAccounts";
-import { ACCOUNTS_WITH_SOURCE_DETAILS, X_NOTE_MAX_CHARS, type XTweet } from "./xTweets";
 
 export const REPO = path.resolve(import.meta.dir, "../..");
 /** Built from prod by `claude-notes examples`, and rebuilt by the runner once
  *  a day outside the checkout. */
 export const EXAMPLES_PATH = process.env.CN_EXAMPLES_PATH ?? path.join(REPO, "docs/note-examples.md");
-/** Built once from the public Community Notes data, by the scripts in
- *  src/scripts_jim/2026_10_27_x_claude_examples/. */
-export const X_EXAMPLES_PATH = path.join(REPO, "docs/x-note-examples.md");
-
-/** The files appended to a tweet Claude's system prompt, in order. */
-export const tweetSystemFiles = (picks: Record<string, string>) => [
-  ...(tweetHasExamples(picks) ? [X_EXAMPLES_PATH] : []),
-  ...(tweetHasMissedExamples(picks) ? [MISSED_EXAMPLES_PATH] : []),
-];
-
-/** The arm on of claude_x_missed: where the system prompt's last file comes from. */
-const X_MISSED = `At the end of your system prompt are posts from this same feed that a note writer like you passed over, where another contributor's note was then rated helpful. Before you decide that this post needs no note, ask whether readers are missing a fact the way they were on those posts. `;
-/** Every Pangram note of July 2026 with its post and ratings, built once by
- *  src/scripts_jim/2026_11_25_pangram_notes/buildExamples.ts (GOO-880). */
-export const PANGRAM_EXAMPLES_PATH = path.join(REPO, "docs/pangram-note-examples.md");
-
 /** Jim's sentences on what makes a good note, the variant with_thoughts of the
  *  taste tests. Without them the model learns only from the examples. */
 const CN_THOUGHTS = ` (Notes that point out something clearly wrong/misleading are great, notes that point out a minor error can also be good (but there you need some taste to see if it's an actual minor error that the author would be happy to correct) or if the author was just a bit loose in their language as a deliberate choice, notes that add additional context to support the author's point or to explain something with the goal of making readers less confused can be good but this also requires taste: notes in this category can easily be unnecessary for most readers which is bad or the additional detail can add more confusion than clarity)`;
@@ -46,8 +29,6 @@ const X_RESEARCH_NUDGE = ` Different tweets can require completely different ord
 // sits in front of them, the writer never fetches or opens an image.
 export const NO_IMAGES = "Never download, save or open an image or screenshot from the post or any other page. Never open a PDF with Read either, because Read shows its pages as images; to use a PDF source, take its text with pdftotext. Work from text only: the post, its captions and alt text, and the text of your sources. Give every subagent you start this same rule, word for word.";
 const NO_IMAGES_POST = `${NO_IMAGES} If a claim can only be checked by looking at an image, treat that passage as too_hard.`;
-const NO_IMAGES_TWEET = `${NO_IMAGES} If the tweet can only be checked by looking at an image, run x-no-note with the reason that the image could not be checked.`;
-const NO_IMAGES_TWEET_DESCRIBED = `${NO_IMAGES} Another model has looked at the post's images for you: under each "### Image" heading the post below has its description of the image and the text it read in it. Check the post from those, and bear in mind that a description can get a detail wrong. If the tweet can only be checked by seeing more of an image than its description tells, run x-no-note with the reason that the image could not be checked.`;
 const WITH_THOUGHTS = "with_thoughts";
 /** The arm on of claude_cn_background (2026-12-01). The two kinds are the ones
  *  Nathan was shown samples of; arguing with a thesis and confirming a claim
@@ -61,8 +42,8 @@ We are also trying out background notes. Where a passage is not wrong or mislead
 const EXAMPLES_PLACE = "In your system prompt";
 
 /** How the job's Claude may split its work. */
-const subagentRule = (submits: string, withExamples = true) =>
-  `use only fork subagents: the Agent tool with subagent_type "fork". A fork starts with your whole context, so it knows this prompt${withExamples ? " and the examples in your system prompt" : ""}. A fork may ${submits} itself, or put what it found in its answer to you. Both are fine.`;
+const subagentRule = (submits: string) =>
+  `use only fork subagents: the Agent tool with subagent_type "fork". A fork starts with your whole context, so it knows this prompt and the examples in your system prompt. A fork may ${submits} itself, or put what it found in its answer to you. Both are fine.`;
 
 /** The prompt's section on the passages readers asked about, or nothing when
  *  no reader asked. A reader's reason comes from an anonymous stranger, so the
@@ -154,49 +135,6 @@ export function tweetTask(params: { modelName: string; examplesAt: string | null
 export const tweetInputSection = (input: string) => `The post, as our pipeline shows it:
 
 ${input}`;
-
-/** For an account whose notes name their sources (GOO-851): a Haiku subagent
- *  checks each source, as X's link check and the raters would. */
-const SOURCE_CHECK = `Before you use a source, check it with a Haiku subagent: the Agent tool with subagent_type "general-purpose" and model "haiku", one per source. Give it the note, the source's address and the rule on images above, and ask it to open the page with WebFetch and answer three things: whether the page loads, because X rejects a note whose links do not; whether the page supports the note; and if it does, a quote copied exactly from the page, and what the quote supports. Use only sources a Haiku subagent confirmed, and put its quote and explanation in note.json.`;
-
-export function tweetPrompt(params: { tweet: XTweet; runDir: string }): string {
-  const { tweet, runDir } = params;
-  const withExamples = tweetHasExamples(tweet.picks);
-  const withMissed = tweetHasMissedExamples(tweet.picks);
-  const withSourceDetails = ACCOUNTS_WITH_SOURCE_DETAILS.includes(tweet.xAccount);
-  const sourcesField = withSourceDetails ? `, "sources": [{ "url": "<a link of the note, exactly as in the note>", "quote": "<copied exactly from the page>", "explanation": "<what it supports>" }]` : "";
-  return `${tweetTask({ modelName: "Claude", examplesAt: withExamples ? EXAMPLES_PLACE : null, picks: tweet.picks })}${withMissed ? ` ${X_MISSED.trimEnd()}` : ""}
-
-${tweetHasImageDescriptions(tweet.picks) ? NO_IMAGES_TWEET_DESCRIBED : NO_IMAGES_TWEET} Your run folder is ${runDir}; write every file there.
-
-If the post needs a note, write ${runDir}/note.json as { "runId": "${tweet.runId}", "note": "<the note, with the links to its sources>", "reasoning": "<a few sentences on why the post needs it>"${sourcesField} } and run \`bun run claude-notes x-note ${runDir}/note.json\` from ${REPO}. A note has at most ${X_NOTE_MAX_CHARS} characters, where each link counts as one, and needs at least one link.${withSourceDetails ? " Every link in the note must be one of the sources." : ""} If the post needs no note, run \`bun run claude-notes x-no-note ${tweet.runId} "<why>"\` from the same folder. Stop once one of the two has succeeded.
-${withSourceDetails ? `\n${SOURCE_CHECK}\n` : ""}
-If you use subagents${withSourceDetails ? " for anything else" : ""}, ${subagentRule("submit the note", withExamples || withMissed)}
-
-${tweetInputSection(tweet.input)}`;
-}
-
-/** The Pangram judge (GOO-880): whether a post that Pangram called AI-written
- *  should get a note that says so. The judge has no tools and answers in the
- *  shape of PANGRAM_VERDICT_SCHEMA. The question is Jim's wording. */
-export function pangramPrompt(tweet: XTweet): string {
-  return `Hi Claude, Pangram, an AI-text detector, says the post below was written by AI. We could add a Community Note to it on X that says "According to Pangram this post is AI generated", with a link to Pangram's report on the post. In your system prompt are all the notes like this that we wrote in July 2026, each with its post and how raters rated it. Most were rated not helpful.
-
-Do you think this post should definitely get a Community Note saying that it is AI generated? There are many cases where viewers don't care or actively know that something is AI generated. So only give the judgement that this needs a "This is written by AI" Community Note if users don't think this is AI written and would be shocked if they found out that it was.
-
-${tweetInputSection(tweet.input)}`;
-}
-
-/** The Pangram judge's answer. */
-export const PANGRAM_VERDICT_SCHEMA = {
-  type: "object",
-  properties: {
-    reasoning: { type: "string" },
-    should_get_this_is_ai_written_community_note: { type: "boolean" },
-  },
-  required: ["reasoning", "should_get_this_is_ai_written_community_note"],
-  additionalProperties: false,
-};
 
 /** The quote change judge (GOO-911): what an edit to a post means for the
  *  notes on a passage that is no longer in it. The judge has no tools and

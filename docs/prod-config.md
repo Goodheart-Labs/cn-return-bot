@@ -255,15 +255,16 @@ was read only by the Writing Limit Probe workflow, which GOO-887 removed on
 ### Repository variables
 
 A repository variable is like a secret but readable in logs. No variable was
-set on 2026-10-01, so the code's defaults apply. The last four are read only by
-the X run of the first account, which no workflow starts since GOO-887:
+set on 2026-10-01, so the code's defaults apply. The last four were read only
+by the X run of the first account, which no workflow starts since GOO-887 and
+which moved to `deprecated/x-notewriter/` with GOO-928:
 
 | Variable | Default when unset | Read in |
 |---|---|---|
 | `EVERYTHING_DAILY_SPEND_CAP_USD` | 50 | [src/everything/spendCap.ts](../src/everything/spendCap.ts) |
-| `CAPACITY_BAR_ENABLED` | on | [src/pipeline/capacity/window.ts](../src/pipeline/capacity/window.ts) |
+| `CAPACITY_BAR_ENABLED` | on | [deprecated/x-notewriter/src/production/runPipeline.ts](../deprecated/x-notewriter/src/production/runPipeline.ts), through `barEnabled`, which GOO-928 removed |
 | `NOTE_RATER_ENABLED` | on | [src/pipeline/score/noteRater.ts](../src/pipeline/score/noteRater.ts) |
-| `NOTE_QUEUE_ENABLED` | on | [src/pipeline/orchestration/noteQueue.ts](../src/pipeline/orchestration/noteQueue.ts) |
+| `NOTE_QUEUE_ENABLED` | on | [deprecated/x-notewriter/src/production/runPipeline.ts](../deprecated/x-notewriter/src/production/runPipeline.ts), through `noteQueueEnabled`, which GOO-928 removed |
 | `NOTE_BAR_MIN_NET` | 0.05 | [src/pipeline/score/raterBar.ts](../src/pipeline/score/raterBar.ts) |
 
 ### GitHub Pages
@@ -454,8 +455,9 @@ Three separate X apps exist, in X's developer portal.
    that signs requests with them is
    [src/api/getOAuthToken.ts](../src/api/getOAuthToken.ts).
 1. **The WSDM Cup notewriter app** (GOO-851, 2026-11-23). It acts as the
-   second notewriter account, which `cn-x-watch` writes for
-   ([src/x-watch/main.ts](../src/x-watch/main.ts)). Its four credentials are
+   second notewriter account, which the feed watcher of
+   https://github.com/Goodheart-Labs/wsdm-notewriter writes for. Its four
+   credentials are
    `X_WSDM_API_KEY`, `X_WSDM_API_KEY_SECRET`, `X_WSDM_ACCESS_TOKEN` and
    `X_WSDM_ACCESS_TOKEN_SECRET`, only in the services machine's
    `service.env`. Its app is connected only to X's Community Notes package,

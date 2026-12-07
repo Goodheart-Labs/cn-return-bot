@@ -28,13 +28,12 @@ SERVICE_USER="cnbot"
 # A deploy runs the copy of this script that was installed before it. So a
 # unit added to this list is first installed by the deploy after the one that
 # adds it. A new unit must be installed by hand once (cp, daemon-reload,
-# enable --now), as cn-fetch was on 2026-09-28, cn-walk for GOO-791,
-# cn-feed-views for GOO-834 and cn-x-watch for GOO-851.
+# enable --now), as cn-fetch was on 2026-09-28 and cn-walk for GOO-791.
 # cn-site-checks runs once a night from its timer, which is installed by hand
 # too. A deploy during its run restarts it on the new code.
-# cn-feed-views is left out while it is dormant. ops/README.md says how to
-# start it again.
-UNITS=(cn-claim-check cn-extraction cn-intake cn-fetch cn-walk cn-site-checks cn-x-watch)
+# The X note writer's units, cn-x-watch and cn-feed-views, left this list when
+# the X note writer moved to the wsdm-notewriter repository (GOO-928).
+UNITS=(cn-claim-check cn-extraction cn-intake cn-fetch cn-walk cn-site-checks)
 
 # When yt-dlp was last upgraded. The file's modification time is the record;
 # its content is the YT_DLP_SPEC it installed.
