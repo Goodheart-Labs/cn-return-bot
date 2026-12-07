@@ -11,6 +11,7 @@ import type { Json } from "../everything-core/database.types";
 import { fetchAllRows } from "../everything-core/paging";
 import { CLAUDE_BOTS, CLAUDE_CODE_BOT, CLAUDE_RUNNING_STAGE, CLAUDE_WAITING_STAGE, PANGRAM_BOT } from "../pipeline/orchestration/claudeTweets";
 import { buildPangramNote, PANGRAM_APPROVED, PANGRAM_NOTE_STATUS, type PangramNoteVariant } from "../pipeline/pangram-monitoring/pangramNote";
+import { CLAUDE_NOTEWRITER } from "../notewriters/ids";
 import { countNoteLength } from "../pipeline/utils/noteLength";
 import { db } from "../serviceDb";
 
@@ -26,7 +27,6 @@ export interface XTweet {
   /** The X account the note is for. Its share of the plan pays (xShare.ts). */
   xAccount: XAccount;
   createdAt: string;
-  stage: string;
   input: string;
   /** The A/B picks of the X run, which decide parts of the prompt. */
   picks: Record<string, string>;
@@ -34,22 +34,22 @@ export interface XTweet {
 
 type ClaudeBot = (typeof CLAUDE_BOTS)[number];
 
-/** The open rows of one bot: the tweets for the note writer, or the posts for the Pangram judge. */
-export async function openXTweets(bot: ClaudeBot): Promise<{ waiting: XTweet[]; running: XTweet[] }> {
-  const rows = await fetchAllRows<{ id: string; tweet_id: string; x_account: XAccount; created_at: string; final_stage: string; input: string; ab_test_picks: Record<string, string> }>(
+/** The rows of one bot that wait for their Claude, oldest first: the tweets
+ *  for the note writer, or the posts for the Pangram judge. */
+export async function waitingXTweets(bot: ClaudeBot): Promise<XTweet[]> {
+  const rows = await fetchAllRows<{ id: string; tweet_id: string; x_account: XAccount; created_at: string; input: string; ab_test_picks: Record<string, string> }>(
     () => db()
       .from("pipeline_runs")
-      .select("id, tweet_id, x_account, created_at, final_stage, input:logs->claude->>input, ab_test_picks")
+      .select("id, tweet_id, x_account, created_at, input:logs->claude->>input, ab_test_picks")
       .eq("bot_name", bot)
       .eq("outcome", "in_progress")
-      .in("final_stage", [CLAUDE_WAITING_STAGE, CLAUDE_RUNNING_STAGE]),
+      .eq("final_stage", CLAUDE_WAITING_STAGE),
     "id",
-    { label: "openXTweets" },
+    { label: "waitingXTweets" },
   );
-  const tweets = rows
-    .map((r) => ({ runId: r.id, tweetId: r.tweet_id, xAccount: r.x_account, createdAt: r.created_at, stage: r.final_stage, input: r.input, picks: r.ab_test_picks }))
+  return rows
+    .map((r) => ({ runId: r.id, tweetId: r.tweet_id, xAccount: r.x_account, createdAt: r.created_at, input: r.input, picks: r.ab_test_picks }))
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-  return { waiting: tweets.filter((t) => t.stage === CLAUDE_WAITING_STAGE), running: tweets.filter((t) => t.stage === CLAUDE_RUNNING_STAGE) };
 }
 
 async function readClaudeLog(runId: string): Promise<{ logs: Record<string, unknown>; claude: Record<string, unknown> }> {
@@ -61,22 +61,29 @@ async function readClaudeLog(runId: string): Promise<{ logs: Record<string, unkn
 
 /** Updates an open row of one of `bots` and adds `claudeLog` to its
  *  logs.claude. Throws when the row is no longer open, so a Claude learns that
- *  its answer was not taken. */
-async function updateOpenRow(runId: string, bots: readonly ClaudeBot[], claudeLog: Record<string, unknown>, columns: Record<string, unknown>) {
+ *  its answer was not taken. With `fromStage` the row must also still be at
+ *  that stage, which makes the update a claim only one caller wins. */
+async function updateOpenRow(runId: string, bots: readonly ClaudeBot[], claudeLog: Record<string, unknown>, columns: Record<string, unknown>, fromStage?: string) {
   const { logs, claude } = await readClaudeLog(runId);
-  const { data, error } = await db()
+  const update = db()
     .from("pipeline_runs")
     .update({ ...columns, logs: { ...logs, claude: { ...claude, ...claudeLog } } as Json })
     .eq("id", runId)
     .in("bot_name", bots)
-    .eq("outcome", "in_progress")
-    .select("id");
+    .eq("outcome", "in_progress");
+  const { data, error } = await (fromStage ? update.eq("final_stage", fromStage) : update).select("id");
   if (error) throw new Error(JSON.stringify(error));
-  if (!data.length) throw new Error(`Run ${runId} is not an open run of ${bots.join(" or ")}`);
+  if (!data.length) throw new Error(`Run ${runId} is not an open run of ${bots.join(" or ")}${fromStage ? ` at ${fromStage}` : ""}`);
 }
 
-export async function markXTweetRunning(runId: string, attempt: number) {
-  await updateOpenRow(runId, CLAUDE_BOTS, { startedAt: new Date().toISOString(), attempt }, { final_stage: CLAUDE_RUNNING_STAGE });
+/** `imageScreen` is the image screen's answer on the first attempt, kept in
+ *  logs.claude.imageScreen, beside the notewriter whose runner starts the
+ *  Claude. The first attempt takes the row only while it still waits, so of
+ *  two runners that see the same waiting tweet one starts it and the other's
+ *  start throws (tweetRunner.ts). */
+export async function markXTweetRunning(runId: string, attempt: number, imageScreen?: object) {
+  const claudeLog = { startedAt: new Date().toISOString(), attempt, notewriter: CLAUDE_NOTEWRITER, ...(imageScreen && { imageScreen }) };
+  await updateOpenRow(runId, CLAUDE_BOTS, claudeLog, { final_stage: CLAUDE_RUNNING_STAGE }, attempt === 1 ? CLAUDE_WAITING_STAGE : undefined);
 }
 
 /** The X accounts whose notes must name their sources, each with a quote from
