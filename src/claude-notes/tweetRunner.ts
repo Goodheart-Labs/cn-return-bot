@@ -18,7 +18,19 @@
  *
  * X's contest feeds are not filtered for adult or graphic media, so a runner
  * takes tweets only on a host whose image screen is on (imageScreen.ts). A
- * host without the Arachnid Shield login takes none, whatever the row says. */
+ * host without the Arachnid Shield login takes none, whatever the row says.
+ *
+ * The runner that owns an account can also hand a share of its tweets to the
+ * X tweet API (GOO-922, apiTweets.ts), where notewriters with their own key,
+ * such as Nathan's Claude Code on hq, answer them. The share is the
+ * pipeline_state row `<account>:tweet_api_share`, a number from 0 to 1:
+ *
+ *   insert into pipeline_state (key, value) values ('wsdm:tweet_api_share', '0.3')
+ *     on conflict (key) do update set value = excluded.value, updated_at = now();
+ *
+ * Without the row the share is 0 and nothing goes to the API. Which tweets
+ * go is drawn from each tweet's run id, so a tweet draws the same on every
+ * round. A tweet the API gave back is the runner's again. */
 
 import type { XAccount } from "../api/xAccount";
 import { getSupabaseClient } from "../api/supabaseClient";
@@ -44,11 +56,62 @@ export function secondRunnerTakes(xTweets: string | undefined): { tweets: boolea
   return { tweets: xTweets === "1" || xTweets === "only", posts: xTweets !== "only" };
 }
 
-type OwnedTweet = { xAccount: XAccount };
+export const tweetApiShareKey = (account: XAccount) => `${account}:tweet_api_share`;
+
+/** The share the stored value names: 0 without a value. Anything other than
+ *  a number from 0 to 1 throws, because a mistyped share must not quietly
+ *  send every tweet, or none, to the API. */
+export function tweetApiShareFrom(stored: string | null | undefined): number {
+  const text = stored?.trim();
+  if (!text) return 0;
+  const share = Number(text);
+  if (!Number.isFinite(share) || share < 0 || share > 1) throw new Error(`${text} is not a share from 0 to 1 of the tweets that go to the X tweet API`);
+  return share;
+}
+
+/** The share of the account's tweets that goes to the X tweet API. */
+export async function readTweetApiShare(account: XAccount): Promise<number> {
+  const { data, error } = await getSupabaseClient().from("pipeline_state").select("value").eq("key", tweetApiShareKey(account)).maybeSingle();
+  if (error) throw new Error(`Could not read the X tweet API's share of X account ${account}: ${error.message}`);
+  return tweetApiShareFrom(data?.value);
+}
+
+/** Whether the tweet goes to the X tweet API. Run ids are random UUIDs, so
+ *  their first 8 hex digits, read as a fraction, are a fair draw that comes
+ *  out the same on every round. */
+export function drawsApi(runId: string, share: number): boolean {
+  const HEX_DIGITS_DRAWN = 8;
+  return parseInt(runId.replace(/-/g, "").slice(0, HEX_DIGITS_DRAWN), 16) / 16 ** HEX_DIGITS_DRAWN < share;
+}
+
+type OwnedTweet = { xAccount: XAccount; runId: string; returnedFromApi: boolean };
+type Owner = (account: XAccount) => string;
+type ApiShare = (account: XAccount) => number;
+
+/** "take": this runner starts a Claude on it. "offer": this runner screens
+ *  it and offers it to the X tweet API. "none": it is another runner's, or
+ *  this host does not screen images. */
+function tweetRoute(tweet: OwnedTweet, me: string, screens: boolean, owner: Owner, apiShare: ApiShare): "take" | "offer" | "none" {
+  if (!screens || owner(tweet.xAccount) !== me) return "none";
+  return !tweet.returnedFromApi && drawsApi(tweet.runId, apiShare(tweet.xAccount)) ? "offer" : "take";
+}
 
 /** The waiting tweets this runner may start: none without the image screen,
- *  and otherwise those of the accounts whose tweets are this notewriter's. */
-export function tweetsToTake<T extends OwnedTweet>(waiting: T[], me: string, screens: boolean, owner: (account: XAccount) => string): T[] {
-  if (!screens) return [];
-  return waiting.filter((tweet) => owner(tweet.xAccount) === me);
+ *  and otherwise those of the accounts whose tweets are this notewriter's,
+ *  except the ones that go to the X tweet API. */
+export function tweetsToTake<T extends OwnedTweet>(waiting: T[], me: string, screens: boolean, owner: Owner, apiShare: ApiShare): T[] {
+  return waiting.filter((tweet) => tweetRoute(tweet, me, screens, owner, apiShare) === "take");
+}
+
+/** The waiting tweets this runner offers to the X tweet API. */
+export function tweetsToOffer<T extends OwnedTweet>(waiting: T[], me: string, screens: boolean, owner: Owner, apiShare: ApiShare): T[] {
+  return waiting.filter((tweet) => tweetRoute(tweet, me, screens, owner, apiShare) === "offer");
+}
+
+/** Who owns each account of the waiting tweets, and its X tweet API share. */
+export async function readTweetRoutes(waiting: OwnedTweet[]): Promise<{ owner: Owner; apiShare: ApiShare }> {
+  const accounts = [...new Set(waiting.map((tweet) => tweet.xAccount))];
+  const owners = new Map(await Promise.all(accounts.map(async (account) => [account, await readTweetNotewriter(account)] as const)));
+  const shares = new Map(await Promise.all(accounts.map(async (account) => [account, await readTweetApiShare(account)] as const)));
+  return { owner: (account) => owners.get(account)!, apiShare: (account) => shares.get(account)! };
 }

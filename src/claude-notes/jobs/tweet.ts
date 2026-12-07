@@ -5,7 +5,8 @@
  * or `x-no-note`. The next X run rates a queued note and submits it.
  *
  * A runner takes a tweet only if its host screens images and the tweet's X
- * account is its notewriter's (tweetRunner.ts). */
+ * account is its notewriter's (tweetRunner.ts). The tweets that go to the X
+ * tweet API are left to apiTweets.ts. */
 
 import { readFileSync, writeFileSync } from "node:fs";
 import * as path from "node:path";
@@ -15,7 +16,7 @@ import { CLAUDE_NOTEWRITER } from "../../notewriters/ids";
 import { type ImageScreen, imageScreenOn, screenImages } from "../imageScreen";
 import { tweetPrompt, tweetSystemFiles } from "../prompts";
 import { tweetModel } from "../tweetArms";
-import { readTweetNotewriter, tweetsToTake } from "../tweetRunner";
+import { readTweetRoutes, tweetsToTake } from "../tweetRunner";
 import { CLAUDE_RUN_TAGS } from "../usageShare";
 import { X_SHARES } from "../xShare";
 import { failXTweet, markXTweetRunning, waitingXTweets, xTweetIsOpen, type XTweet } from "../xTweets";
@@ -38,7 +39,7 @@ export const sweptAt = (tweet: XTweet) => Date.parse(tweet.createdAt) + CLAUDE_T
  *  screen itself fails, the tweet fails too and the error goes on to the
  *  scheduler. A host without a screen never gets here (waiting), and if it
  *  did, the start throws and the tweet stays for a runner that screens. */
-async function screenTweet(tweet: XTweet): Promise<Extract<ImageScreen, { kind: "clear" }> | null> {
+export async function screenTweet(tweet: XTweet): Promise<Extract<ImageScreen, { kind: "clear" }> | null> {
   let screen;
   try {
     screen = await screenImages(tweet.input);
@@ -76,9 +77,8 @@ export const tweetJob: JobKind<XTweet> = {
   async waiting() {
     if (!imageScreenOn()) return [];
     const waiting = await waitingXTweets(CLAUDE_CODE_BOT);
-    const owners = new Map<XTweet["xAccount"], string>();
-    for (const account of new Set(waiting.map((tweet) => tweet.xAccount))) owners.set(account, await readTweetNotewriter(account));
-    return tweetsToTake(waiting, CLAUDE_NOTEWRITER, true, (account) => owners.get(account)!)
+    const { owner, apiShare } = await readTweetRoutes(waiting);
+    return tweetsToTake(waiting, CLAUDE_NOTEWRITER, true, owner, apiShare)
       .filter((tweet) => sweptAt(tweet) - STOP_BEFORE_DEADLINE_MS - Date.now() >= MIN_TIME_TO_START_MS);
   },
 
