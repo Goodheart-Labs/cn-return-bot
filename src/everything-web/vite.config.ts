@@ -25,6 +25,36 @@ const publicFolderPages: Plugin = {
   },
 };
 
+/* In bundled mode (see experimental.bundledDev below), a page request that
+ * arrives while Vite rebuilds the bundle gets a waiting page that says
+ * "Bundling in progress". That page reloads only when the server announces
+ * the new bundle over its websocket, and the server announces it only once.
+ * Through the tunnel to Jim's Mac the page often connects after that moment
+ * and then waits forever. In a test with the tunnel's delay on 2026-12-07,
+ * 3 of 5 waiting pages never reloaded. So this plugin adds a script to the
+ * waiting page that reloads it every 2 seconds. A reload during the rebuild
+ * gets the waiting page again, and the first one after it gets the real page.
+ * Vite marks its waiting page with this global, so a Vite upgrade that
+ * renames it turns the plugin off. */
+const WAITING_PAGE_MARK = "__vite_is_fallback_page__";
+const WAITING_PAGE_RELOAD_MS = 2000;
+const reloadWaitingPage: Plugin = {
+  name: "reload-waiting-page",
+  apply: "serve",
+  configureServer(server) {
+    server.middlewares.use((_req, res, next) => {
+      const end = res.end.bind(res) as (...args: unknown[]) => typeof res;
+      res.end = ((chunk?: unknown, ...rest: unknown[]) => {
+        const page = typeof chunk === "string" && chunk.includes(WAITING_PAGE_MARK)
+          ? chunk.replace("</head>", `<script>setTimeout(() => location.reload(), ${WAITING_PAGE_RELOAD_MS})</script></head>`)
+          : chunk;
+        return end(page, ...rest);
+      }) as typeof res.end;
+      next();
+    });
+  },
+};
+
 /* The investigations in src/scripts_jim keep their results in a data/ folder
  * that git ignores. Pages that exist only in development, such as the note
  * judge experiment, read those files at /__scripts_jim/<folder>/data/<file>.
@@ -52,7 +82,7 @@ const investigationData: Plugin = {
 export default defineConfig(({ command, mode }) => {
   settleSupabaseEnv(command, mode);
   return {
-    plugins: [react(), publicFolderPages, investigationData, sitemap()],
+    plugins: [react(), publicFolderPages, investigationData, reloadWaitingPage, sitemap()],
     resolve: { alias: CN_ALIASES },
     /* The root .env feeds local development. Only variables prefixed with
      * VITE_ reach the client. */
