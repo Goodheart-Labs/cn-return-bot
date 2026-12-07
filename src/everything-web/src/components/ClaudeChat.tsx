@@ -15,11 +15,13 @@ export interface ChatLine {
  *  answer, and a box to send the next message. Claude's answers are Markdown.
  *  The review page and the development pages each keep the messages their
  *  own way and hand them in. */
-export function ClaudeChat({ lines, waiting, onSend, placeholder, hint }: {
+export function ClaudeChat({ lines, waiting, onSend, placeholder, title, hint }: {
   lines: ChatLine[];
   waiting: boolean;
   onSend: (text: string) => Promise<unknown>;
   placeholder: string;
+  /** Left out where the control that opens the chat already names it. */
+  title?: string;
   hint?: ReactNode;
 }) {
   const [text, setText] = useState("");
@@ -40,10 +42,12 @@ export function ClaudeChat({ lines, waiting, onSend, placeholder, hint }: {
   };
   return (
     <form onSubmit={(event) => void submit(event)} className="space-y-3 border-t border-line pt-4 text-sm">
-      <div>
-        <h3 className="font-semibold text-fg">Chat with Claude</h3>
-        {hint && <p className="text-xs text-fg-muted">{hint}</p>}
-      </div>
+      {(title || hint) && (
+        <div>
+          {title && <h3 className="font-semibold text-fg">{title}</h3>}
+          {hint && <p className="text-xs text-fg-muted">{hint}</p>}
+        </div>
+      )}
       {lines.map((line) =>
         line.fromClaude ? (
           <div key={line.key} className="space-y-2 text-fg-secondary [&_a]:text-link [&_a]:underline [&_ul]:list-disc [&_ul]:pl-5">

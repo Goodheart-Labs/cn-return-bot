@@ -424,6 +424,7 @@ function Chat({ draft, view }: { draft: ReviewDraft; view: ReviewView }) {
       waiting={waitsForClaude(draft)}
       onSend={(text) => send.mutateAsync({ step: "message", text })}
       placeholder="Ask a question or suggest a change"
+      title="Chat with Claude"
       hint="Claude answers here within a few minutes. When you ask for a change, its new text appears under Improved version."
     />
   );

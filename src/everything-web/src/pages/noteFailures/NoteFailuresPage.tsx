@@ -92,7 +92,11 @@ function ChatToggle({ noteId }: { noteId: string }) {
   return (
     <details onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary className="cursor-pointer font-semibold text-link">Chat with Claude</summary>
-      {open && <NoteChat noteId={noteId} />}
+      {open && (
+        <div className="mt-2">
+          <NoteChat noteId={noteId} />
+        </div>
+      )}
     </details>
   );
 }
