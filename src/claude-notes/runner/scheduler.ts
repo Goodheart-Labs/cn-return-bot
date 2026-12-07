@@ -69,9 +69,13 @@ export function createScheduler(deps: SchedulerDeps) {
   }
 
   /** The job file says the job is open before the kind prepares it, so a
-   *  runner that dies while the kind takes the work starts it again. */
+   *  runner that dies while the kind takes the work starts it again. Preparing
+   *  changes the work's state, for example a tweet's stage, so nothing that
+   *  waits or can fail runs between the end of preparing and the file saying
+   *  that the Claude started. That is why the weekly usage is read first. */
   async function start(job: Job) {
     saveJob(job.runDir, { work: job.work, attempt: job.attempt, claude: null });
+    const weeklyAtStart = await deps.weekly();
     let prepared;
     try {
       prepared = await job.kind.prepare(job.work, job.runDir, job.attempt);
@@ -85,7 +89,7 @@ export function createScheduler(deps: SchedulerDeps) {
       forgetJob(job.runDir);
       return;
     }
-    const claude = { startedAt: Date.now(), weeklyAtStart: await deps.weekly() };
+    const claude = { startedAt: Date.now(), weeklyAtStart };
     saveJob(job.runDir, { work: job.work, attempt: job.attempt, claude });
     track(job, claude);
     deps.sessions.start(sessionName(job), job.runDir, prepared.prompt, prepared.command);
