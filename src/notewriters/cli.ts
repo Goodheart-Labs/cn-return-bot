@@ -17,11 +17,6 @@
  *   me                                         limits, open reservations, health
  *   posts [limit] [team]                       a page of the list; "team" counts only our own notewriters
  *   reserve <post id> [at most]                reserves a post
- *   x-tweets [limit]                           the X tweets that wait for a note (GOO-922)
- *   x-reserve <tweet id>                       reserves an X tweet
- *   x-note <reservation> <note.json>           answers it with a note: { note, reasoning, sources: [{ url, quote, explanation }] }
- *   x-no-note <reservation> <reason>           answers it with no note
- *   x-fail <reservation> <reason>              gives it up; our own note writer answers it
  *
  * For admins, with the secret key:
  *   add <notewriter> <name> <owner> [lease minutes]
@@ -29,12 +24,9 @@
  *   create <notewriter> <name> <owner> <contact email> [notes a day] [open at once]
  *                                              an outside notewriter; prints its key once
  *   new-key <notewriter>                       ends its keys and prints a new one
- *   switch <notewriter> on | off [reason]      off refuses its key and ends its open reservations
- *   x-accounts <notewriter> <account,... | none>
- *                                              the X accounts whose tweets it may take over the API, such as wsdm */
+ *   switch <notewriter> on | off [reason]      off refuses its key and ends its open reservations */
 
 import { readFileSync } from "fs";
-import { X_ACCOUNT_KEY_PREFIX } from "../api/xAccount";
 import { db } from "../serviceDb";
 import { notewriterClient } from "./client";
 import { addNote, fail, finish, nextPost, status, subscribe } from "./v1";
@@ -86,12 +78,6 @@ async function addNotewriter(id: string, name: string, owner: string, leaseMinut
   return status(id);
 }
 
-async function setXAccounts(notewriter: string, accounts: string[]) {
-  const unknown = accounts.filter((account) => !Object.hasOwn(X_ACCOUNT_KEY_PREFIX, account));
-  if (unknown.length) throw new Error(`Unknown X accounts: ${unknown.join(", ")}. Known: ${Object.keys(X_ACCOUNT_KEY_PREFIX).join(", ")}`);
-  return unwrap(await db().from("everything_notewriters").update({ x_accounts: accounts }).eq("id", notewriter).select("id, x_accounts").single());
-}
-
 async function run(): Promise<unknown> {
   switch (command) {
     case "next":
@@ -114,16 +100,6 @@ async function run(): Promise<unknown> {
       return client().posts({ limit: args[0] ? Number(args[0]) : 10, othersFrom: args[1] === "team" ? "team" : "everyone" });
     case "reserve":
       return client().reserve(arg(0), args[1] ? Number(args[1]) : 1);
-    case "x-tweets":
-      return client().xTweets(args[0] ? Number(args[0]) : undefined);
-    case "x-reserve":
-      return client().xReserve(arg(0));
-    case "x-note":
-      return client().xNote(arg(0), readJson(arg(1)));
-    case "x-no-note":
-      return client().xNoNote(arg(0), words(1));
-    case "x-fail":
-      return client().xFail(arg(0), words(1));
     case "add":
       return addNotewriter(arg(0), arg(1), arg(2), args[3]);
     case "create":
@@ -139,8 +115,6 @@ async function run(): Promise<unknown> {
     case "switch":
       if (arg(1) !== "on" && arg(1) !== "off") throw new Error(`Give on or off, not ${arg(1)}`);
       return unwrap(await db().rpc("notewriter_admin_switch", { p_notewriter: arg(0), p_on: arg(1) === "on", p_reason: args[2] ? words(2) : undefined }));
-    case "x-accounts":
-      return setXAccounts(arg(0), arg(1) === "none" ? [] : arg(1).split(","));
     default:
       throw new Error(`Unknown command ${command}. See the usage at the top of src/notewriters/cli.ts`);
   }

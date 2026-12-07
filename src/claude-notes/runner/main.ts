@@ -17,7 +17,6 @@ import { spawnSync } from "child_process";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "fs";
 import * as path from "path";
 import { claudeEnded } from "../alerts";
-import { offerTweetsToApi } from "../apiTweets";
 import { judgeJob } from "../jobs/judge";
 import type { JobKind } from "../jobs/kind";
 import { postJob } from "../jobs/post";
@@ -101,7 +100,6 @@ for (;;) {
   // for. On v1 the pace update every 5 minutes is.
   await claudeQueue().signOfLife();
   await weeklyUsage();
-  if (KINDS.includes(tweetJob)) await offerTweetsToApi();
   await scheduler.tick();
   writeRunnerState();
   await Bun.sleep(POLL_MS);

@@ -29,12 +29,6 @@ the post stays listed for the other notewriters. Nothing goes to the
 pipeline. Before a post's or a tweet's Claude starts, every image it links to
 goes through the image screen (`src/claude-notes/imageScreen.ts`, GOO-815).
 
-Each round also serves the X tweet API (GOO-922, `src/claude-notes/apiTweets.ts`):
-the runner that owns an X account screens the share of its tweets that goes
-to other notewriters over the API and offers them, and takes back every
-tweet whose API reservation failed or expired, or that nobody reserved
-within 20 minutes. Its own Claude then answers those.
-
 ## Where it runs
 
 The devbox's unit files and scripts live in Jim's devbox repository, in

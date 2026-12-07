@@ -9,7 +9,7 @@ import type { XAccount } from "../api/xAccount";
 import type { DraftSource } from "./store";
 import type { Json } from "../everything-core/database.types";
 import { fetchAllRows } from "../everything-core/paging";
-import { API_WAITING_STAGE, CLAUDE_BOTS, CLAUDE_CODE_BOT, CLAUDE_RUNNING_STAGE, CLAUDE_WAITING_STAGE, PANGRAM_BOT } from "../pipeline/orchestration/claudeTweets";
+import { CLAUDE_BOTS, CLAUDE_CODE_BOT, CLAUDE_RUNNING_STAGE, CLAUDE_WAITING_STAGE, PANGRAM_BOT } from "../pipeline/orchestration/claudeTweets";
 import { buildPangramNote, PANGRAM_APPROVED, PANGRAM_NOTE_STATUS, type PangramNoteVariant } from "../pipeline/pangram-monitoring/pangramNote";
 import { CLAUDE_NOTEWRITER } from "../notewriters/ids";
 import { countNoteLength } from "../pipeline/utils/noteLength";
@@ -30,9 +30,6 @@ export interface XTweet {
   input: string;
   /** The A/B picks of the X run, which decide parts of the prompt. */
   picks: Record<string, string>;
-  /** The X tweet API had the tweet and gave it back (migration 212), so the
-   *  runner's own Claude answers it, whatever the share says. */
-  returnedFromApi: boolean;
 }
 
 type ClaudeBot = (typeof CLAUDE_BOTS)[number];
@@ -40,10 +37,10 @@ type ClaudeBot = (typeof CLAUDE_BOTS)[number];
 /** The rows of one bot that wait for their Claude, oldest first: the tweets
  *  for the note writer, or the posts for the Pangram judge. */
 export async function waitingXTweets(bot: ClaudeBot): Promise<XTweet[]> {
-  const rows = await fetchAllRows<{ id: string; tweet_id: string; x_account: XAccount; created_at: string; input: string; ab_test_picks: Record<string, string>; returned_at: string | null }>(
+  const rows = await fetchAllRows<{ id: string; tweet_id: string; x_account: XAccount; created_at: string; input: string; ab_test_picks: Record<string, string> }>(
     () => db()
       .from("pipeline_runs")
-      .select("id, tweet_id, x_account, created_at, input:logs->claude->>input, ab_test_picks, returned_at:logs->claude->api->>returnedAt")
+      .select("id, tweet_id, x_account, created_at, input:logs->claude->>input, ab_test_picks")
       .eq("bot_name", bot)
       .eq("outcome", "in_progress")
       .eq("final_stage", CLAUDE_WAITING_STAGE),
@@ -51,7 +48,7 @@ export async function waitingXTweets(bot: ClaudeBot): Promise<XTweet[]> {
     { label: "waitingXTweets" },
   );
   return rows
-    .map((r) => ({ runId: r.id, tweetId: r.tweet_id, xAccount: r.x_account, createdAt: r.created_at, input: r.input, picks: r.ab_test_picks, returnedFromApi: r.returned_at !== null }))
+    .map((r) => ({ runId: r.id, tweetId: r.tweet_id, xAccount: r.x_account, createdAt: r.created_at, input: r.input, picks: r.ab_test_picks }))
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 
@@ -89,21 +86,6 @@ export async function markXTweetRunning(runId: string, attempt: number, imageScr
   await updateOpenRow(runId, CLAUDE_BOTS, claudeLog, { final_stage: CLAUDE_RUNNING_STAGE }, attempt === 1 ? CLAUDE_WAITING_STAGE : undefined);
 }
 
-/** Offers a waiting tweet to the X tweet API (migration 212), with the image
- *  screen's answer. Only a tweet that still waits for the runner is offered. */
-export async function offerXTweetToApi(runId: string, imageScreen: object) {
-  const claudeLog = { imageScreen, api: { offeredAt: new Date().toISOString() } };
-  await updateOpenRow(runId, [CLAUDE_CODE_BOT], claudeLog, { final_stage: API_WAITING_STAGE }, CLAUDE_WAITING_STAGE);
-}
-
-/** Ends the X tweet API's reservations whose deadline passed, and gives back
- *  the offers nobody reserved in time. Both tweets go back to the runner. */
-export async function tidyApiTweets(): Promise<{ expired: number; returned: number }> {
-  const { data, error } = await db().rpc("x_tweet_api_tidy");
-  if (error) throw new Error(`Could not tidy the X tweet API: ${error.message}`);
-  return data as { expired: number; returned: number };
-}
-
 /** The X accounts whose notes must name their sources, each with a quote from
  *  the page and what it supports, as Common Notes' drafts do (GOO-851). Their
  *  Claude checks every source with a Haiku subagent first (prompts.ts). */
@@ -136,18 +118,12 @@ async function readXAccount(runId: string): Promise<XAccount> {
   return data.x_account as XAccount;
 }
 
-/** Everything that is wrong with a note for the account. The X tweet API
- *  checks the same rules in the database (x_note_problems, migration 212),
- *  and xNoteRules.sql.test.ts keeps the two in step. */
-export function noteProblemsFor(account: XAccount, note: string, sources: DraftSource[] | undefined): string[] {
-  return [...xNoteProblems(note), ...(ACCOUNTS_WITH_SOURCE_DETAILS.includes(account) ? sourceProblems(note, sources) : [])];
-}
-
 /** Saves Claude's note and puts it in the note queue, from where the next X
  *  run rates and submits it. The sources are kept in logs.claude.sources. */
 export async function saveXNote(runId: string, note: { note: string; reasoning: string; sources?: DraftSource[] }) {
   const text = note.note.trim();
-  const problems = noteProblemsFor(await readXAccount(runId), text, note.sources);
+  const needsSources = ACCOUNTS_WITH_SOURCE_DETAILS.includes(await readXAccount(runId));
+  const problems = [...xNoteProblems(text), ...(needsSources ? sourceProblems(text, note.sources) : [])];
   if (problems.length) throw new Error(`The note was not saved. ${problems.join(" ")}`);
   await updateOpenRow(runId, [CLAUDE_CODE_BOT], { note: text, reasoning: note.reasoning, ...(note.sources && { sources: note.sources }), answeredAt: new Date().toISOString() }, {
     outcome: "candidate",

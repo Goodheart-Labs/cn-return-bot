@@ -2,18 +2,23 @@
 -- Claude Code on hq, can now write notes for an X account over the same kind
 -- of API as Common Notes' notewriter API v2 (migration 184): it lists the
 -- account's tweets that wait for a note, reserves one, and answers with a
--- note or with no note. A note goes into the account's note queue, where
--- cn-x-watch scores and submits it like a note of the runner's own Claudes.
+-- note or with no note. A note waits with the account's other notes, and the
+-- feed watcher submits it like a note of the runner's own Claudes.
+--
+-- The code that uses these functions lives in Goodheart-Labs/wsdm-notewriter
+-- (GOO-928): the runner's side in src/claude-notes/apiTweets.ts, the client in
+-- src/x-tweet-api/, and the guide in docs/x-tweet-api.md. This repository
+-- keeps only the schema.
 --
 -- How a tweet reaches the API. cn-x-watch hands a tweet over as a
 -- pipeline_runs row of the bot claude-code, waiting at the final stage
 -- claude_waiting. The runner that takes the account's tweets (the devbox's,
--- src/claude-notes/tweetRunner.ts) offers a share of them to the API: the
+-- src/claude-notes/tweetRunner.ts in wsdm-notewriter) offers a share of them to the API: the
 -- pipeline_state row `<account>:tweet_api_share`, a number from 0 to 1,
 -- missing means 0. Before it offers a tweet, it screens the tweet's images
 -- with Arachnid Shield, as it does before it starts a Claude, and moves the
 -- row to api_waiting. So the API only ever lists tweets whose images were
--- screened. The stages, as in src/pipeline/orchestration/claudeTweets.ts:
+-- screened. The stages, as in wsdm-notewriter's src/pipeline/orchestration/claudeTweets.ts:
 --
 --   claude_waiting   waits for the runner
 --   api_waiting      screened and offered to the API
@@ -64,7 +69,7 @@ grant select on x_tweet_reservations to service_role;
 -- ---------------------------------------------------------------------------
 
 -- Everything that is wrong with an X note, in the words of xNoteProblems and
--- sourceProblems in src/claude-notes/xTweets.ts, which the runner's Claudes
+-- sourceProblems in wsdm-notewriter's src/claude-notes/xTweets.ts, which the runner's Claudes
 -- go through. The two must agree: xNoteRules.sql.test.ts checks the cases of
 -- this migration's verify file against the TypeScript. A note has at most
 -- 280 characters, where each link counts as one, and at least one link. A
@@ -231,8 +236,8 @@ begin
 end;
 $$;
 
--- Answers a reserved tweet with a note, which goes into the account's note
--- queue as a runner's Claude's note does (saveXNote in xTweets.ts).
+-- Answers a reserved tweet with a note, which waits to be submitted as a
+-- runner's Claude's note does (saveXNote in wsdm-notewriter's xTweets.ts).
 -- p_note: note (with its links), reasoning, sources [{url, quote, explanation}].
 create function notewriter_api_x_note(p_reservation uuid, p_note jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$

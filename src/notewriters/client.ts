@@ -1,7 +1,6 @@
 /* The notewriter API v2 (GOO-791): a typed client with one function per call.
  * The rules live in the database functions notewriter_api_* of migration 184,
- * and of migration 212 for X tweets (GOO-922), and docs/notewriter-api.md is
- * the guide. The client needs nothing from this
+ * and docs/notewriter-api.md is the guide. The client needs nothing from this
  * repository, so a notewriter outside the team can copy this file as it is.
  *
  * Every call sends two keys: the Supabase key (the website's public key for a
@@ -113,43 +112,6 @@ export type OwnNote = {
 
 export type NotesPage = { notes: OwnNote[]; next: [string, string] | null };
 
-/** An X tweet that waits for a note. Its images were screened for known
- *  abuse images before it was listed. */
-export type ListedXTweet = {
-  /** The tweet's id in our database. Reserve it by this id. */
-  id: string;
-  /** The tweet's id on X. */
-  tweet_id: string;
-  url: string;
-  /** The X account the note goes out from. */
-  x_account: string;
-  handed_over_at: string;
-};
-
-export type XReserve =
-  | {
-      kind: "reserved";
-      reservation: string;
-      /** At most an hour away, and never after the tweet would be given up. */
-      deadline: string;
-      /** `input` is the post as our own Claudes read it, in Markdown. */
-      tweet: Omit<ListedXTweet, "handed_over_at"> & { input: string };
-      /** A note has at most max_chars characters, where each link counts as
-       *  one, and at least one link. With sources_required, every link of
-       *  the note must be one of its sources, each with a quote and what it
-       *  supports. */
-      rules: { max_chars: number; sources_required: boolean };
-    }
-  | { kind: "taken" };
-
-export type NewXNote = {
-  /** The note with the links to its sources, as X shows it. */
-  note: string;
-  /** Why the post needs the note. */
-  reasoning?: string;
-  sources?: { url: string; quote: string; explanation: string }[];
-};
-
 export class NotewriterApiError extends Error {
   constructor(
     readonly status: number,
@@ -218,18 +180,6 @@ export function notewriterClient({ supabaseUrl, apiKey, notewriterKey }: Notewri
     addNote: (reservation: string, note: NewNote) => call<AddedNote>("notewriter_api_add_note", { p_reservation: reservation, p_note: note }),
     notes: (options: { limit?: number; after?: [string, string] | null } = {}) =>
       call<NotesPage>("notewriter_api_notes", { p_limit: options.limit, p_after: options.after ?? undefined }),
-    /** The X tweets that wait for a note, of the X accounts this notewriter
-     *  may write for, the longest waiting first. */
-    xTweets: (limit?: number) => call<{ tweets: ListedXTweet[] }>("notewriter_api_x_tweets", { p_limit: limit }),
-    /** Reserves an X tweet. "taken" means another notewriter was first. */
-    xReserve: (tweetId: string) => call<XReserve>("notewriter_api_x_reserve", { p_tweet: tweetId }),
-    /** Answers a reserved X tweet with a note. It goes into the account's
-     *  note queue, from where the best-scored notes are submitted to X. */
-    xNote: (reservation: string, note: NewXNote) => call<{ kind: "queued" }>("notewriter_api_x_note", { p_reservation: reservation, p_note: note }),
-    /** Answers a reserved X tweet with no note. */
-    xNoNote: (reservation: string, reason: string) => call<Record<string, never>>("notewriter_api_x_no_note", { p_reservation: reservation, p_reason: reason }),
-    /** Gives a reserved X tweet up. Our own note writer answers it instead. */
-    xFail: (reservation: string, reason: string) => call<Record<string, never>>("notewriter_api_x_fail", { p_reservation: reservation, p_reason: reason }),
   };
 }
 

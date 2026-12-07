@@ -52,7 +52,7 @@ declare
                        "sources": [{"url": "https://a.example/study", "quote": "Forty participants were enrolled", "explanation": "The number enrolled.", "extra": "dropped"}]}';
 begin
   -- The rules of a note, checked against the TypeScript by
-  -- src/claude-notes/xNoteRules.sql.test.ts. Each case: the account, the note,
+  -- src/claude-notes/xNoteRules.test.ts in wsdm-notewriter. Each case: the account, the note,
   -- its sources, and the problems joined by " | ".
   r := r || jsonb_build_object('x_note_cases', (select bool_and(array_to_string(x_note_problems(acc, note, src::jsonb), ' | ') = expected) from (values
     ('stilt', 'The study had 40 participants. https://a.example/study', '[]', ''),
