@@ -23,6 +23,7 @@ import { postJob } from "../jobs/post";
 import { reviewAnswerJob } from "../jobs/reviewAnswer";
 import { pangramJob } from "../jobs/pangram";
 import { tweetJob } from "../jobs/tweet";
+import { quoteChangeJob } from "../jobs/quoteChange";
 import { xHandleJob } from "../jobs/xHandle";
 import { EXAMPLES_PATH, REPO } from "../prompts";
 import { imageScreenOn } from "../imageScreen";
@@ -44,7 +45,7 @@ const RUNNER_STATE_FILE = path.join(RUNS_DIR, "runner-state");
 
 /** The kinds in the order their waiting work starts: the small and urgent
  *  first, posts last, since they take a slot for the longest. */
-const KINDS: JobKind<any>[] = POSTS_ONLY ? [...(TAKES_TWEETS ? [tweetJob] : []), ...(TAKES_POSTS ? [postJob] : [])] : [reviewAnswerJob, tweetJob, pangramJob, judgeJob, xHandleJob, postJob];
+const KINDS: JobKind<any>[] = POSTS_ONLY ? [...(TAKES_TWEETS ? [tweetJob] : []), ...(TAKES_POSTS ? [postJob] : [])] : [reviewAnswerJob, tweetJob, pangramJob, judgeJob, xHandleJob, quoteChangeJob, postJob];
 
 const scheduler = createScheduler({
   kinds: KINDS,

@@ -1833,6 +1833,50 @@ export type Database = {
         }
         Relationships: []
       }
+      everything_quote_changes: {
+        Row: {
+          claim_id: string
+          found_at: string
+          judged_at: string | null
+          new_text: string
+          now_reads: string | null
+          old_quote: string
+          old_text: string
+          reasoning: string | null
+          verdict: string | null
+        }
+        Insert: {
+          claim_id: string
+          found_at?: string
+          judged_at?: string | null
+          new_text: string
+          now_reads?: string | null
+          old_quote: string
+          old_text: string
+          reasoning?: string | null
+          verdict?: string | null
+        }
+        Update: {
+          claim_id?: string
+          found_at?: string
+          judged_at?: string | null
+          new_text?: string
+          now_reads?: string | null
+          old_quote?: string
+          old_text?: string
+          reasoning?: string | null
+          verdict?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "everything_quote_changes_claim_id_fkey"
+            columns: ["claim_id"]
+            isOneToOne: true
+            referencedRelation: "everything_claims"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       everything_rater_prefs: {
         Row: {
           show_on_leaderboard: boolean
@@ -3935,6 +3979,15 @@ export type Database = {
       }
       everything_join_safari_waitlist: {
         Args: { p_email: string }
+        Returns: undefined
+      }
+      everything_judge_quote_change: {
+        Args: {
+          p_claim_id: string
+          p_now_reads: string
+          p_reasoning: string
+          p_verdict: string
+        }
         Returns: undefined
       }
       everything_leaderboard: {

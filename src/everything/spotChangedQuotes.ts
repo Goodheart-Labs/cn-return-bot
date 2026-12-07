@@ -1,16 +1,13 @@
 /**
- * Finds posts that changed where one of our notes quotes them, and records
- * what the post says there now in everything_claims.updated_quote (migrations
- * 056 and 200). The note's card then shows "the source has since been updated
- * and now reads", and the note is listed on commonnotes.net/corrections.
- *
- * It reads again every text post with a passage quoted by a visible note that
- * has a Helpful vote, and compares each passage with the post as it reads now
- * (changedQuote.ts). It writes only when the text around the passage is still
- * there and other words stand in its place. The author may also have reworded
- * the start of what follows. A passage that was removed, or rewritten with its
- * surroundings, is only counted in the log. The extension stops showing a note
- * once its passage is marked changed.
+ * Finds the passages that our notes quote and that are no longer in their
+ * post, and hands each one to a Claude (migration 210). It reads again every
+ * text post with a passage quoted by a visible note that has a Helpful vote,
+ * and compares each passage with the post as it reads now (changedQuote.ts).
+ * A passage that is gone gets a row in everything_quote_changes with the text
+ * around it, as stored and as it reads now. The Claude note runner on the
+ * devbox then judges whether the passage was only reworded, corrected or
+ * removed (src/claude-notes/jobs/quoteChange.ts). A post that no longer reads
+ * on past the passage, as behind a paywall, is only counted in the log.
  *
  *   bun run src/everything/spotChangedQuotes.ts [--dry-run]
  *
@@ -72,9 +69,10 @@ async function readNow(url: string): Promise<string | null> {
   }
 }
 
-async function recordChange(claimId: string, nowReads: string): Promise<void> {
-  // Only a claim nobody marked in the meantime is written.
-  const { error } = await getSupabaseClient().from("everything_claims").update({ updated_quote: nowReads }).eq("id", claimId).is("updated_quote", null).is("quote_updated_at", null);
+/** Hands a passage that is gone to the judge. */
+async function recordChange(candidate: Candidate, change: { oldText: string; newText: string }): Promise<void> {
+  const row = { claim_id: candidate.claim_id, old_quote: candidate.context_quote, old_text: change.oldText, new_text: change.newText };
+  const { error } = await getSupabaseClient().from("everything_quote_changes").upsert(row, { onConflict: "claim_id", ignoreDuplicates: true });
   if (error) throw new Error(`Supabase: ${error.message}`);
 }
 
@@ -86,8 +84,8 @@ async function checkPost(candidates: Candidate[], dryRun: boolean, counts: Recor
     const verdict: QuoteVerdict | { kind: "unreadable" } = live === null ? { kind: "unreadable" } : compareQuote(candidate.context_quote, stored!, live);
     counts[verdict.kind] = (counts[verdict.kind] ?? 0) + 1;
     if (verdict.kind === "still_there" || verdict.kind === "not_in_stored" || verdict.kind === "unreadable") continue;
-    console.log(`${verdict.kind}: ${url}\n  was: ${candidate.context_quote}${verdict.kind === "changed" ? `\n  now: ${verdict.nowReads}` : ""}`);
-    if (verdict.kind === "changed" && !dryRun) await recordChange(candidate.claim_id, verdict.nowReads);
+    console.log(`${verdict.kind}: ${url}\n  was: ${candidate.context_quote}`);
+    if (verdict.kind === "gone" && !dryRun) await recordChange(candidate, verdict);
   }
 }
 

@@ -1,5 +1,6 @@
 /* The prompts of the Claude note writer: one per post, one per X tweet, one
- * per reviewer message and one per creator whose X account we look up.
+ * per reviewer message, one per creator whose X account we look up, and the
+ * judges.
  *
  * The runner (runner/main.ts) starts one `claude -p` per job. The examples are
  * appended to that Claude's system prompt, so the prompt cache can share
@@ -7,6 +8,7 @@
 
 import * as path from "path";
 import type { QueueItem } from "./store";
+import type { QuoteChange } from "./quoteChanges";
 import type { AskedPassages } from "./take";
 import { MISSED_EXAMPLES_PATH } from "./missedExamples";
 import { tweetHasExamples, tweetHasImageDescriptions, tweetHasMissedExamples } from "./tweetArms";
@@ -193,6 +195,49 @@ export const PANGRAM_VERDICT_SCHEMA = {
     should_get_this_is_ai_written_community_note: { type: "boolean" },
   },
   required: ["reasoning", "should_get_this_is_ai_written_community_note"],
+  additionalProperties: false,
+};
+
+/** The quote change judge (GOO-911): what an edit to a post means for the
+ *  notes on a passage that is no longer in it. The judge has no tools and
+ *  answers in the shape of QUOTE_CHANGE_VERDICT_SCHEMA. The three cases are
+ *  Jim's. */
+export function quoteChangePrompt(change: QuoteChange): string {
+  const notes = change.notes.map((note) => `<note>\n${note}\n</note>`).join("\n");
+  return `Hi Claude, our Community Notes on commonnotes.net quote a passage from a post. The author has since edited the post, and the passage is no longer in it word for word.
+
+Decide which of these happened:
+- "reworded": the passage was rewritten, but its meaning did not change, so the notes are just as relevant as before.
+- "corrected": the passage was changed so that the notes are no longer relevant.
+- "removed": the passage was taken out, and nothing stands in its place.
+
+For "reworded" and "corrected", put in "now_reads" the words that stand in the passage's place now, copied exactly from the post as it reads now. For "removed", leave "now_reads" empty.
+
+The passage: "${change.oldQuote}"
+
+${change.notes.length === 1 ? "The note" : "The notes"} on it:
+${notes}
+
+The post around the passage when we wrote the notes:
+<before>
+${change.oldText}
+</before>
+
+The post around the same place now:
+<now>
+${change.newText}
+</now>`;
+}
+
+/** The quote change judge's answer. */
+export const QUOTE_CHANGE_VERDICT_SCHEMA = {
+  type: "object",
+  properties: {
+    reasoning: { type: "string" },
+    verdict: { type: "string", enum: ["reworded", "corrected", "removed"] },
+    now_reads: { type: "string" },
+  },
+  required: ["reasoning", "verdict", "now_reads"],
   additionalProperties: false,
 };
 
