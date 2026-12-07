@@ -282,7 +282,13 @@ The same script upgrades yt-dlp once a day with `pipx upgrade`, also only on an
 idle machine, because yt-dlp needs a new release every time YouTube changes its
 player. The time of the last upgrade is the modification time of
 `/var/lib/cn-autodeploy/yt-dlp-upgraded`; delete that file to upgrade on the
-next tick. A failed upgrade fails the `cn-autodeploy` unit, which
+next tick. When the upgrade brought a new version, the script reads one video's
+captions with it (`bun run check-yt-dlp`, as the service user with the
+services' environment). If that fails, it installs the version from before the
+upgrade again, because a new release can break our caption calls: 2026.12.06
+crashed on every one of them (GOO-916). The next day's upgrade tries the newest
+release again, since `pipx upgrade` ignores the version an install was pinned
+to. A failed upgrade or a rollback fails the `cn-autodeploy` unit, which
 `journalctl -u cn-autodeploy` shows.
 
 The machine always deploys `main`, whatever branch the checkout is on.

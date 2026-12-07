@@ -145,7 +145,16 @@ download() {
 # GOO-603 the machine kept the version it was set up with. A failed upgrade
 # fails this unit, after the deploy above has already happened, and it is
 # tried again on the next tick.
+#
+# A new release can also break our own caption calls. yt-dlp 2026.12.06
+# crashed on every call that asks for the web player first, which ours do, and
+# no captions could be read for most of a day (GOO-916). So after an upgrade
+# that changed the version, the machine reads one video's captions with it.
+# When that fails, the version from before the upgrade goes back on, and the
+# unit fails so that the journal shows it. The next day's upgrade tries the
+# newest release again.
 upgrade_yt_dlp_once_a_day() {
+  local before after
   if [ -n "$(find "$YT_DLP_UPGRADE_STAMP" -mmin "-$YT_DLP_UPGRADE_EVERY_MINUTES" 2> /dev/null)" ]; then
     return 0
   fi
@@ -153,10 +162,44 @@ upgrade_yt_dlp_once_a_day() {
     echo "deferring the yt-dlp upgrade"
     return 0
   fi
-  sudo -u "$SERVICE_USER" bash -c 'PIPX_HOME=~/.local/pipx PIPX_BIN_DIR=~/.local/bin pipx upgrade yt-dlp'
+  before=$(yt_dlp_version)
+  as_service_user_with_pipx upgrade yt-dlp
   mkdir -p "$(dirname "$YT_DLP_UPGRADE_STAMP")"
   touch "$YT_DLP_UPGRADE_STAMP"
-  echo "yt-dlp is at $(sudo -u "$SERVICE_USER" /home/$SERVICE_USER/.local/bin/yt-dlp --version)"
+  after=$(yt_dlp_version)
+  if [ "$after" = "$before" ]; then
+    echo "yt-dlp stays at $before"
+    return 0
+  fi
+  if captions_can_be_read; then
+    echo "yt-dlp is at $after"
+    return 0
+  fi
+  echo "yt-dlp $after could not read captions, so $before goes back on"
+  as_service_user_with_pipx install --force "yt-dlp==$before"
+  return 1
+}
+
+yt_dlp_version() {
+  sudo -u "$SERVICE_USER" "/home/$SERVICE_USER/.local/bin/yt-dlp" --version
+}
+
+as_service_user_with_pipx() {
+  sudo -u "$SERVICE_USER" env PIPX_HOME="/home/$SERVICE_USER/.local/pipx" PIPX_BIN_DIR="/home/$SERVICE_USER/.local/bin" pipx "$@"
+}
+
+# Reads one video's captions with the installed yt-dlp, through our own caption
+# code (bun run check-yt-dlp). It runs as the service user, in the checkout,
+# with the same environment as the services, the way their unit files set it.
+captions_can_be_read() {
+  local home="/home/$SERVICE_USER"
+  systemd-run --quiet --wait --pipe --collect \
+    -p User="$SERVICE_USER" \
+    -p WorkingDirectory="$REPO_DIR" \
+    -p EnvironmentFile="$ENV_FILE" \
+    -p Environment="PATH=$home/.bun/bin:$home/.local/bin:/usr/local/bin:/usr/bin:/bin" \
+    -p RuntimeMaxSec=10min \
+    "$home/.bun/bin/bun" run check-yt-dlp
 }
 
 main "$@"; exit
