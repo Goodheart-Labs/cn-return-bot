@@ -47,6 +47,10 @@ YT_DLP_UPGRADE_STAMP="/var/lib/cn-autodeploy/yt-dlp-upgraded"
 # 2026.12.06 is on PyPI; .github/actions/setup-youtube-captions pins the same.
 YT_DLP_SPEC="git+https://github.com/yt-dlp/yt-dlp.git@8a9aca7067428e6f51179854f51da86d2c8dfab9"
 YT_DLP_UPGRADE_EVERY_MINUTES=1440
+# How soon a trial runs again when it could not reach YouTube at all, and the
+# exit code with which check-yt-dlp says so (src/pipeline/media/checkYtDlp.ts).
+YT_DLP_RETRY_UNREACHABLE_MINUTES=60
+CHECK_EXIT_YOUTUBE_UNREACHABLE=75
 # Where pipx keeps the yt-dlp the services run, and where it puts a new version
 # on trial first. The services find yt-dlp in the first folder's bin through
 # their PATH.
@@ -166,6 +170,11 @@ download() {
 # video's captions with it. Only when that works is it installed for the
 # services. When it fails, the services keep the version they have, the unit
 # fails so that the journal shows it, and the next day tries again.
+#
+# YouTube sometimes refuses the proxy for a while, whatever the yt-dlp version.
+# A trial that could not reach YouTube therefore decides nothing. The unit
+# does not fail then, and the trial runs again an hour later. On 2026-12-08
+# such a moment rejected a good version for a whole day (GOO-930).
 upgrade_yt_dlp_once_a_day() {
   if [ -n "$(find "$YT_DLP_UPGRADE_STAMP" -mmin "-$YT_DLP_UPGRADE_EVERY_MINUTES" 2> /dev/null)" ] &&
     [ "$(cat "$YT_DLP_UPGRADE_STAMP")" = "$YT_DLP_SPEC" ]; then
@@ -180,7 +189,15 @@ upgrade_yt_dlp_once_a_day() {
   # that a failing version is tried once a day and not on every tick.
   mkdir -p "$(dirname "$YT_DLP_UPGRADE_STAMP")"
   printf '%s' "$YT_DLP_SPEC" > "$YT_DLP_UPGRADE_STAMP"
-  if ! captions_can_be_read_with "$YT_DLP_TRIAL_DIR/bin"; then
+  local check_exit=0
+  captions_can_be_read_with "$YT_DLP_TRIAL_DIR/bin" || check_exit=$?
+  if [ "$check_exit" -eq "$CHECK_EXIT_YOUTUBE_UNREACHABLE" ]; then
+    # Dating the stamp back makes the daily wait above run out an hour from now.
+    touch -d "$((YT_DLP_UPGRADE_EVERY_MINUTES - YT_DLP_RETRY_UNREACHABLE_MINUTES)) minutes ago" "$YT_DLP_UPGRADE_STAMP"
+    echo "the trial of yt-dlp from $YT_DLP_SPEC could not reach YouTube, so it runs again in $YT_DLP_RETRY_UNREACHABLE_MINUTES minutes"
+    return 0
+  fi
+  if [ "$check_exit" -ne 0 ]; then
     echo "yt-dlp from $YT_DLP_SPEC could not read captions, so the services keep $(yt_dlp_version "$YT_DLP_SERVICE_DIR/bin")"
     return 1
   fi
