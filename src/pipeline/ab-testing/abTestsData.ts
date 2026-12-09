@@ -426,9 +426,6 @@ export const CLAUDE_CN_TASTE_TEST: ABTest = {
 // (cnPostPicks), so a post that is checked again stays in its arm. Read it per post after
 // two weeks, about 2026-12-15: publicly Helpful notes a post in each arm, and the Not
 // helpful votes on the background notes. Not in AB_TESTS, like the taste test.
-// 2026-12-09: on for every post, on Nathan's word ("if they liked the notes written by desk
-// write more"). By then 12 of the 15 background notes with a public vote were publicly
-// Helpful, against 83 of 99 ordinary notes.
 export const CLAUDE_CN_BACKGROUND_TEST: ABTest = {
   name: "claude_cn_background",
   variants: [
