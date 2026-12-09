@@ -55,11 +55,12 @@ the extension, and the scraper.
 
 ## Production
 
-Our notes on X go out from the WSDM Cup notewriter account, written by the
-`cn-x-watch` daemon on the services machine ([ops/README.md](ops/README.md)).
-[src/production/runPipeline.ts](src/production/runPipeline.ts) is the older X
-pipeline of the first account, which X paused on 2026-11-25. Run it only with
-`--local`; use the tryout script for development.
+Our notes on X go out from the WSDM Cup notewriter account. Its notewriter
+lives in its own repository, https://github.com/Goodheart-Labs/wsdm-notewriter,
+and runs from there since GOO-928. The old copy of the X notewriter is in
+[deprecated/x-notewriter/](deprecated/x-notewriter/README.md), kept for
+reference only. The services machine runs the Common Notes services
+([ops/README.md](ops/README.md)).
 
 Supabase migrations live in [migrations/](migrations/) and are applied separately.
 

@@ -3,9 +3,22 @@
  * character toward the note limit.
  */
 
+/** X's limit, where every link counts as one character. */
+export const X_NOTE_MAX_CHARS = 280;
+const URL_PATTERN = /https?:\/\/\S+/g;
+
 /** Count note length treating URLs as 1 character each. */
 export function countNoteLength(note: string): number {
-  return note.replace(/https?:\/\/\S+/g, "X").length;
+  return note.replace(URL_PATTERN, "X").length;
+}
+
+/** Everything that is wrong with a note by X's rules. */
+export function xNoteProblems(note: string): string[] {
+  const problems: string[] = [];
+  const length = countNoteLength(note);
+  if (length > X_NOTE_MAX_CHARS) problems.push(`The note has ${length} characters, counting each link as one. X allows ${X_NOTE_MAX_CHARS}.`);
+  if (!note.match(URL_PATTERN)) problems.push("The note has no link. X requires at least one source link.");
+  return problems;
 }
 
 /**

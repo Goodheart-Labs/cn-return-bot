@@ -13,8 +13,12 @@ server `ubuntu-8gb-hel1-1` at `95.217.155.79`, reached from the devbox with
 | `cn-fetch` | fetches outside pages, API answers and images for the other three, in a sandbox | Unix socket `/run/cn-fetch/fetch.sock` |
 | `cn-pot-provider` | a Docker container that hands out YouTube PO tokens | 127.0.0.1:4416 |
 | `cn-site-checks` | once a night from its timer: tests our site readers and the extension against the live sites (GOO-804) | none |
-| `cn-feed-views` | dormant, not installed (GOO-887). Running, every 10 minutes it records the view counts of every post in X's XL feed with the first X account's keys, and writes and submits that account's Claude and Pangram notes (GOO-834, GOO-880) | none |
-| `cn-x-watch` | every 30 seconds: the WSDM Cup notewriter account's feed watcher, which hands new small-feed posts to Claude and submits its notes (GOO-851) | none |
+
+The X notewriter's units, `cn-x-watch` and the dormant `cn-feed-views`, ran
+from this repository until GOO-928. The X notewriter now lives in
+https://github.com/Goodheart-Labs/wsdm-notewriter, whose feed watcher runs on
+this machine as `wsdm-x-watch` with its own unit files and its own autodeploy
+(its ops/README.md). The old unit files are in `deprecated/x-notewriter/ops/`.
 
 The first two are pure functions behind HTTP and hold no database credentials.
 Intake and the walk are callers: they hold the service key and write the rows.
@@ -175,92 +179,19 @@ systemctl start --no-block cn-site-checks   # a first run now, to see it work
 journalctl -u cn-site-checks -f
 ```
 
-## The dormant X feed daemon
+## Switching off the old X units
 
-`cn-feed-views` (src/feed-views/main.ts, GOO-834) is dormant. X paused the
-first X account on 2026-11-25, and every walk failed with HTTP 403 from 19:20
-UTC on. GOO-887 removed the daemon, and GOO-880 brought its code back with the
-first account's rebuilt note writer, so that it can start again. It is not in
-autodeploy's `UNITS` and its unit file is not installed, so nothing calls X
-with the first account's keys.
-
-Running, it reads the small, large and XL tiers of X's eligible-posts feed
-every 10 minutes, on the clock, with the first account's keys in service.env.
-It stores one reading of each XL post's views and other counts in
-`feed_tweet_views`, with the post's predicted views still to come (migrations
-193 and 197), one row per walk of the feed in `feed_view_walks`, and the full
-row of each new post in `feed_tweets`. It keeps everything. Then it reads the
-XXL tier until the walk has made 250 requests (GOO-880), so two walks in one
-15-minute window stay within X's 500. The posts only in XXL are scored in
-memory for the Pangram pass and never stored.
-
-After each walk it runs the first X account's note writer (src/x-notes/,
-GOO-865, GOO-880). The writer submits the approved Pangram notes and the note
-queue, sends long-form posts above its Pangram threshold to Pangram, and hands
-the best new posts to the Claude note writer on the runner. It writes only
-Claude Code notes, never pipeline notes. The Pangram pass needs
-`PANGRAM_API_KEY` in service.env, which is there. When an hour passes without
-a stored walk, or without a round of the note writer that finished, it tells
-Slack.
-
-To start it again:
-
-1. Check that X lifted the pause. While the account is paused, every walk
-   fails with HTTP 403.
-2. Add `cn-feed-views` back to `UNITS` in ops/autodeploy.sh and merge that.
-3. Install the unit once, as root:
+The autodeploy only restarts the units in its `UNITS` list, and since GOO-928
+that list has no X unit. Once wsdm-notewriter runs the feed watcher, the old
+`cn-x-watch` unit must be stopped and removed by hand, as root:
 
 ```bash
-install -m 644 /opt/cn-return-bot/ops/cn-feed-views.service /etc/systemd/system/
-systemctl daemon-reload && systemctl enable --now cn-feed-views
+systemctl disable --now cn-x-watch
+rm /etc/systemd/system/cn-x-watch.service && systemctl daemon-reload
 ```
 
-The Pangram pass sets no threshold, and so checks nothing, until it has 3
-hours of scores in `pangram_feed_scores`. Until then it stores every
-long-form post's score.
-
-When X paused the account, the daemon was switched off as root with:
-
-```bash
-systemctl disable --now cn-feed-views
-rm /etc/systemd/system/cn-feed-views.service && systemctl daemon-reload
-```
-
-## The WSDM Cup notewriter's feed watcher
-
-`cn-x-watch` (src/x-watch/main.ts, GOO-851) writes the notes of the second X
-notewriter account, the WSDM Cup account. The unit sets `X_ACCOUNT=wsdm`, and
-the account's four keys are these lines of service.env:
-
-```
-X_WSDM_API_KEY=
-X_WSDM_API_KEY_SECRET=
-X_WSDM_ACCESS_TOKEN=
-X_WSDM_ACCESS_TOKEN_SECRET=
-```
-
-Every 30 seconds it sweeps the account's stale Claude tweets and submits the
-notes Claude wrote. Every 10 minutes it walks the account's whole feed, stores
-each post's view count and predicted views still to come in
-`x_watch_feed_views` (migration 203), and, while the writing limit has room,
-hands the best posts above a threshold to the Claude note writer. The threshold
-lets through as many posts as fill the writing limit at Claude's note rate,
-judged by the posts that arrived in the feed over the last 7 days
-(src/x-watch/pick.ts, GOO-874). Until X admits the
-account it works in test mode: it writes only as many test notes as allowed,
-and checks hourly whether X admitted it. `bun run x-watch-allow-test-notes <n>`
-allows n more, and Slack hears when a batch is written and scored. The account has its own budget of 500 feed requests per
-15 minutes, so it shares nothing with the first account. When an hour
-passes without a good tick, it tells Slack. Once, as root:
-
-```bash
-cp /opt/cn-return-bot/ops/cn-x-watch.service /etc/systemd/system/
-systemctl daemon-reload && systemctl enable --now cn-x-watch
-journalctl -u cn-x-watch -f
-```
-
-`bun run x-watch-test-notes` lists the account's test notes
-with X's evaluator scores.
+`cn-feed-views` was switched off the same way when X paused the first account
+on 2026-11-25.
 
 ## Deploys
 
@@ -297,7 +228,7 @@ The machine always deploys `main`, whatever branch the checkout is on.
 ## Moving to a new machine
 
 Only two things find this machine: the repository secrets `CLAIM_CHECK_URL` and
-`EXTRACTION_URL`, which the X note writer and the Common Notes feed run read when
+`EXTRACTION_URL`, which the Common Notes feed run reads when
 they start. Everything else on the machine either waits to be called, or, like
 `cn-intake`, looks for work in the database by itself. Two copies of intake
 would both take the same reader request. So the two machines must never run it

@@ -27,7 +27,7 @@ export interface ABTest {
 
 // 2026-10-27 (GOO-527): a third of the tweets go to a Claude Code note writer, then
 // on Nathan's ai-box. The X run draws this test itself. While the X share of
-// its Claude plan is used up, those tweets fail (src/claude-notes/xShare.ts).
+// its Claude plan is used up, those tweets fail (deprecated/x-notewriter/src/claude-notes/xShare.ts).
 // On 2026-11-10 Jim stopped the Claude tweets, to save the plan's week for his own work,
 // and on 2026-11-14 he turned them back on at their old weight. On 2026-11-19 (GOO-787)
 // the note writer got a Claude account of its own, and Jim doubled the weight to 100, so
@@ -343,15 +343,15 @@ const CLAUDE_X_RESEARCH_NUDGE_TEST: ABTest = {
   name: "claude_x_research_nudge",
   prerequisites: { botId: CLAUDE_PROMPT_BOTS },
   variants: [
-    { variant: { name: "off", overrides: {} }, weight: 50 },
-    { variant: { name: "on",  overrides: {} }, weight: 50 },
+    { variant: { name: "off", overrides: {} }, weight: 0 },
+    { variant: { name: "on",  overrides: {} }, weight: 100 },
   ],
 };
 
 // 2026-11-20 (GOO-838): which Claude writes the claude-code bot's tweets, and
 // whether its system prompt has the 100 example notes. Jim asked for Sonnet
 // and medium effort next to Opus at high effort, the only setup until then.
-// The runner turns the picks into its command (src/claude-notes/tweetArms.ts).
+// The runner turns the picks into its command (deprecated/x-notewriter/src/claude-notes/tweetArms.ts).
 const CLAUDE_X_MODEL_TEST: ABTest = {
   name: "claude_x_model",
   prerequisites: { botId: ["claude-code"] },
@@ -391,7 +391,7 @@ const CLAUDE_X_IMAGES_TEST: ABTest = {
 
 // 2026-12-06: whether the Claude's system prompt also has the posts of this
 // feed it declined where another writer's note was rated Helpful
-// (docs/x-missed-examples.md, src/claude-notes/missedExamples.ts). Those posts
+// (deprecated/x-notewriter/docs/x-missed-examples.md, deprecated/x-notewriter/src/claude-notes/missedExamples.ts). Those posts
 // pay as well as the ones it noted, and there are ten times as many.
 export const CLAUDE_X_MISSED_ON = "on";
 const CLAUDE_X_MISSED_TEST: ABTest = {
@@ -429,8 +429,8 @@ export const CLAUDE_CN_TASTE_TEST: ABTest = {
 export const CLAUDE_CN_BACKGROUND_TEST: ABTest = {
   name: "claude_cn_background",
   variants: [
-    { variant: { name: "off", overrides: {} }, weight: 50 },
-    { variant: { name: "on",  overrides: {} }, weight: 50 },
+    { variant: { name: "off", overrides: {} }, weight: 0 },
+    { variant: { name: "on",  overrides: {} }, weight: 100 },
   ],
 };
 

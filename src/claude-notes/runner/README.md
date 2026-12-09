@@ -19,15 +19,16 @@ waiting, how to prepare one job and how to close it:
 | Job | tmux session | At once |
 |---|---|---|
 | A Common Notes post from the post list | `cn-post-<item>` | 5 |
-| An X tweet the X run handed to Claude (GOO-527) | `cn-x-<run id>` | 6 |
 | A reviewer's message on the review page | `cn-msg-<draft>` | 3 |
 | A creator whose X account nobody looked up | `cn-xacct-<slug>` | 1 |
 | A posted note to judge, isolated from the runner's keys | `cn-judge-<draft>` | 1 |
 
 A post whose Claude exits twice without a report fails its reservation, and
 the post stays listed for the other notewriters. Nothing goes to the
-pipeline. Before a post's or a tweet's Claude starts, every image it links to
-goes through the image screen (`src/claude-notes/imageScreen.ts`, GOO-815).
+pipeline. Before a post's Claude starts, every image it links to goes through
+the image screen (`src/claude-notes/imageScreen.ts`, GOO-815). The runner
+wrote notes for X tweets too until GOO-928. That job now runs from the
+wsdm-notewriter repository.
 
 ## Where it runs
 
@@ -88,5 +89,5 @@ account as above.
 - `journalctl --user -u cn-notes-runner -f` shows what the runner starts and ends.
 - `TMUX_TMPDIR=~/.local/share/cn-notes/tmux tmux attach -t cn-post-<first 8 characters of the item id>` shows a Claude at work. The runner's Claudes run on their own tmux server, so they stay out of Jim's session list.
 - A merged PR reaches the runner through a freeze (`journalctl --user -u cn-notes-deploy`). Within 5 minutes the deploy creates the drain file, and the runner stops starting Claudes while new work waits in the database. When the runner reports in `/var/tmp/cn-notes-devbox/runner-state` that nothing is at work any more, the deploy updates the checkout, removes the file and restarts the runner. Nothing is cut off and nothing is lost. A freeze lasts as long as the longest Claude still at work, usually under an hour.
-- Every Claude has a time limit. A post's Claude is stopped 10 minutes before its reservation ends, a tweet's 10 minutes before the X run would sweep the tweet, and a reviewer answer or X handle lookup after an hour. A stopped job gets no second try: drafts it saved stay, and the post or tweet is closed by the runner.
+- Every Claude has a time limit. A post's Claude is stopped 10 minutes before its reservation ends, and a reviewer answer or X handle lookup after an hour. A stopped job gets no second try: drafts it saved stay, and the post is closed by the runner.
 - A changed unit file in the devbox repository takes effect after `git pull && ./install.sh` there.

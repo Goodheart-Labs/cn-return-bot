@@ -1,8 +1,4 @@
-import type { SupabaseLogger } from "../../api/supabaseClient";
 
-const SUBMISSION_WINDOW_HOURS = 24;
-export const BAR_WINDOW_DAYS = 7;
-export const BAR_FLOOR_WINDOW_DAYS = 30;
 const MIN_DAYS_OF_DECISIONS = 3;
 export const EXPLORE_SHARE = 0.1;
 
@@ -11,24 +7,6 @@ export interface Window {
   capSource: "last_403" | "writing_limit" | "unknown";
   used24h: number;
   remaining: number | null;
-}
-
-export async function estimateWindow(logger: SupabaseLogger): Promise<Window> {
-  const used24h = await logger.countRecentSubmissions(SUBMISSION_WINDOW_HOURS);
-  const hitAt = Date.parse((await logger.getPipelineState("limit_hit_at")) ?? "");
-  const hitValue = Number(await logger.getPipelineState("limit_hit_value"));
-  const stored = Number(await logger.getPipelineState("writing_limit"));
-  const recentHit = Number.isFinite(hitAt) && Date.now() - hitAt < SUBMISSION_WINDOW_HOURS * 3_600_000;
-  let cap: number | null = null;
-  let capSource: Window["capSource"] = "unknown";
-  if (recentHit && Number.isFinite(hitValue) && hitValue > 0 && used24h <= hitValue) {
-    cap = hitValue;
-    capSource = "last_403";
-  } else if (Number.isFinite(stored) && stored > 0) {
-    cap = stored;
-    capSource = "writing_limit";
-  }
-  return { cap, capSource, used24h, remaining: cap === null ? null : Math.max(0, cap - used24h) };
 }
 
 export function quantileBar(scores: number[], spanDays: number, perDay: number, distinctDays: number): number | null {
@@ -51,17 +29,4 @@ export function barWithFloor(
   if (bar7 === null) return bar30;
   if (bar30 === null) return bar7;
   return Math.max(bar7, bar30);
-}
-
-export async function barFor(logger: SupabaseLogger, scorerName: string, cap: number): Promise<number | null> {
-  const [week, month] = await Promise.all([
-    logger.fetchRankingSubmitScores(scorerName, BAR_WINDOW_DAYS),
-    logger.fetchRankingSubmitScores(scorerName, BAR_FLOOR_WINDOW_DAYS),
-  ]);
-  return barWithFloor(week, month, cap);
-}
-
-// On by default. Set the repo variable CAPACITY_BAR_ENABLED=false to switch it off.
-export function barEnabled(): boolean {
-  return process.env.CAPACITY_BAR_ENABLED !== "false";
 }
