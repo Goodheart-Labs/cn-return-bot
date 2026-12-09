@@ -1,19 +1,26 @@
 """Run the note judge on rated notes of the split (GOO-912).
 
 The judge is one Claude Code run per note (`claude -p`, Opus at high effort,
-every tool) with judge_prompt.md as its instructions. It reads the post and
-the note with its links, and decides: submit the note, rewrite it (and gives
-the new note), or submit nothing. It never sees the raters' verdict.
+every tool) with a prompt file as its instructions, judge_prompt.md unless
+--prompt names another. It reads the post and the note with its links, and
+decides: submit the note, rewrite it (and gives the new note), or submit
+nothing. It never sees the raters' verdict. With --full-input it reads
+everything our Claude Code note writer reads about the post, from
+build_judge_inputs.ts, instead of only the post's text and the image
+descriptions the pipeline had.
 
 Each answer lands in data/judge/<run>/<note id>.json. A note that already has
 an answer is skipped, so an interrupted run continues where it stopped.
 
   uv run src/scripts_jim/2026_12_07_note_quality_filter/run_judge.py --run v1 --split train --label not_helpful
+  uv run src/scripts_jim/2026_12_07_note_quality_filter/run_judge.py --run v1 --split train --label helpful --sample 100
+  uv run src/scripts_jim/2026_12_07_note_quality_filter/run_judge.py --run v2 --prompt src/scripts_jim/2026_12_07_note_quality_filter/data/judge_prompt_v2.md --full-input --split val
 """
 
 import argparse
 import csv
 import json
+import random
 import subprocess
 import sys
 import time
@@ -27,8 +34,10 @@ from prod_sql import query  # noqa: E402
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
 JUDGE_DIR = HERE / "data" / "judge"
-PROMPT = HERE / "judge_prompt.md"
+DEFAULT_PROMPT = HERE / "judge_prompt.md"
+FULL_INPUTS = HERE / "data" / "judge_inputs"
 PARALLEL_JUDGES = 20
+SAMPLE_SEED = 912
 JUDGE_MAX_SECONDS = 30 * 60
 DECISIONS = ["submit", "rewrite", "no_note"]
 SCHEMA = {
@@ -96,13 +105,14 @@ def fetch_inputs(notes: list[dict]) -> dict[str, str]:
 
 
 def judge(note_id: str, text: str, run_dir: Path, settings: str) -> dict:
+    prompt = run_dir / "prompt.md"
     work_dir = run_dir / "work" / note_id
     work_dir.mkdir(parents=True, exist_ok=True)
     (work_dir / "input.md").write_text(text)
     started = time.time()
     completed = subprocess.run(
         ["claude", "-p", "--output-format", "json", "--model", "opus", "--effort", "high",
-         "--append-system-prompt-file", str(PROMPT), "--json-schema", json.dumps(SCHEMA),
+         "--append-system-prompt-file", str(prompt), "--json-schema", json.dumps(SCHEMA),
          "--settings", settings, "--permission-mode", "bypassPermissions"],
         input=text, cwd=work_dir, capture_output=True, text=True, timeout=JUDGE_MAX_SECONDS,
     )
@@ -117,17 +127,25 @@ def main() -> None:
     parser.add_argument("--run", required=True, help="Name of the run, for example the prompt version")
     parser.add_argument("--split", choices=["train", "val", "test"], action="append", required=True)
     parser.add_argument("--label", choices=["helpful", "not_helpful"], action="append")
+    parser.add_argument("--prompt", type=Path, default=DEFAULT_PROMPT, help="The judge's instructions")
+    parser.add_argument("--full-input", action="store_true", help="Give the judge everything the note writer read")
+    parser.add_argument("--sample", type=int, help="Judge only this many of the notes, always the same random ones")
     args = parser.parse_args()
 
     with (HERE / "split.csv").open() as file:
         notes = [row for row in csv.DictReader(file) if row["split"] in args.split and (not args.label or row["label"] in args.label)]
+    if args.sample:
+        notes = random.Random(SAMPLE_SEED).sample(sorted(notes, key=lambda row: row["note_id"]), args.sample)
     run_dir = JUDGE_DIR / args.run
     run_dir.mkdir(parents=True, exist_ok=True)
-    (run_dir / "prompt.md").write_text(PROMPT.read_text())
+    (run_dir / "prompt.md").write_text(args.prompt.read_text())
     todo = [row["note_id"] for row in notes if not (run_dir / f"{row['note_id']}.json").exists()]
     print(f"{len(notes)} notes, {len(todo)} still to judge")
     if todo:
-        inputs = fetch_inputs([row for row in notes if row["note_id"] in todo])
+        inputs = (
+            {note_id: (FULL_INPUTS / f"{note_id}.md").read_text() for note_id in todo}
+            if args.full_input else fetch_inputs([row for row in notes if row["note_id"] in todo])
+        )
         settings = image_guard_settings()
 
         def judge_and_save(note_id: str) -> None:

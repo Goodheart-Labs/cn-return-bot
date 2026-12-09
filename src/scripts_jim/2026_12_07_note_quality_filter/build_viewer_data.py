@@ -9,7 +9,10 @@ whole posts. It lists the notes of labels.csv, which are the unhelpful notes of
 the training split, with their categories and the explanation from
 ~/dev/data/goo-912/explanations/. With --judge-run it also lists every other
 note of the split that run judged, without categories, and adds the run's
-answer to each note.
+answer to each note. Each helpful training note that run rejected carries the
+categories of judge_miss_labels.csv and the explanation from
+~/dev/data/goo-912/judge_misses/<run>/, and each note of fewshot.csv carries
+why it was picked as an example of the second judge's prompt.
 It also translates every post, quoted post and note that is not in English with
 Gemini, and keeps the translations in data/translations.json, so a second run
 asks only about new notes.
@@ -33,6 +36,7 @@ from prod_sql import query  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 EXPLANATIONS = Path.home() / "dev/data/goo-912/explanations"
+JUDGE_MISSES = Path.home() / "dev/data/goo-912/judge_misses"
 OUT = HERE / "data" / "failures.json"
 TRANSLATIONS = HERE / "data" / "translations.json"
 TRANSLATION_MODEL = "google/gemini-3.8-flash"
@@ -52,6 +56,39 @@ CATEGORIES = [
     ("hostile_rater_pool", "Hostile rater pool", "The note was accurate and fair, and one-sided raters rejected it anyway."),
     ("weak_sources", "Weak sources", "An advocacy group, the post itself, an extremist site, or pages about a different event."),
 ]
+
+
+# The categories of judge_miss_categories.md, in the order of its table.
+JUDGE_MISS_CATEGORIES = [
+    ("media", "Misjudged the media", "The false claim sat in the image or video: AI-made, staged, old or miscaptioned. The judge looked only at the words, or dropped the note because it could not check the media itself."),
+    ("read_as_joke", "Took it for a joke or opinion", "The judge read a false claim of fact as a joke, a meme, an opinion, a hint or a panicked question."),
+    ("main_point_too_narrow", "Main point read too narrowly", "The judge took the false part of the post for a side detail."),
+    ("context_not_enough", "Wanted proof, not context", "The note showed the claim was unverified, a paid ad or missing key context, and the judge accepted only a claim proven false."),
+    ("controversy_rule", "Controversy rule overused", "The judge rewrote a correct note to grant what is true or to win over the author's side, often on topics that are not controversial."),
+    ("source_strictness", "Source did not back a detail", "A link was weak or did not mention a side detail, and the judge held that against a note whose main claim was right."),
+    ("wording_rewrite", "Rewrote over wording", "The judge agreed with the note but rewrote it over one word, or because it did not say outright what is false."),
+    ("could_not_open_source", "Could not open a source", "A source would not load for the judge, so it treated the claim as unsupported."),
+    ("judge_fact_error", "Got a fact wrong", "The judge made a factual mistake of its own."),
+    ("our_data_artifact", "Misled by our stored data", "The judge saw &quot; codes in our stored note text, or judged after a date in the note had passed."),
+    ("judge_right", "The judge had a point", "The note had a real error or a bad source that raters let pass, and the judge caught it."),
+]
+
+
+def read_labels(path: Path, explanation_of) -> dict[str, dict]:
+    with path.open() as file:
+        return {
+            row["note_id"]: {
+                "primary": row["primary"],
+                "secondary": [label for label in row["secondary"].split(";") if label],
+                "summary": row["summary"],
+                "explanation": explanation_of(row["note_id"]),
+            }
+            for row in csv.DictReader(file)
+        }
+
+
+def as_categories(categories: list[tuple[str, str, str]]) -> list[dict]:
+    return [{"id": id, "label": label, "description": description} for id, label, description in categories]
 
 
 def explanation(note_id: str) -> str:
@@ -104,20 +141,20 @@ def main() -> None:
     load_dotenv(HERE.parents[2] / ".env")
     with (HERE / "split.csv").open() as file:
         split = {row["note_id"]: row for row in csv.DictReader(file)}
-    with (HERE / "labels.csv").open() as file:
-        failures = {
-            row["note_id"]: {
-                "primary": row["primary"],
-                "secondary": [label for label in row["secondary"].split(";") if label],
-                "summary": row["summary"],
-                "explanation": explanation(row["note_id"]),
-            }
-            for row in csv.DictReader(file)
-        }
+    failures = read_labels(HERE / "labels.csv", explanation)
+    judge_misses = read_labels(
+        HERE / "judge_miss_labels.csv",
+        lambda note_id: json.loads((JUDGE_MISSES / args.judge_run / f"{note_id}.json").read_text())["explanation"],
+    ) if args.judge_run else {}
+    with (HERE / "fewshot.csv").open() as file:
+        few_shot = {row["note_id"]: row["reason"] for row in csv.DictReader(file)}
     judge_dir = HERE / "data" / "judge" / (args.judge_run or "")
     judged = {path.stem for path in judge_dir.glob("*.json")} if args.judge_run else set()
     notes = [
-        {"noteId": note_id, "split": split[note_id]["split"], "label": split[note_id]["label"], "writer": split[note_id]["bot_name"], "failure": failures.get(note_id)}
+        {
+            "noteId": note_id, "split": split[note_id]["split"], "label": split[note_id]["label"], "writer": split[note_id]["bot_name"],
+            "failure": failures.get(note_id), "judgeMiss": judge_misses.get(note_id), "fewShot": few_shot.get(note_id),
+        }
         for note_id in split
         if note_id in failures or note_id in judged
     ]
@@ -128,8 +165,7 @@ def main() -> None:
         if note["noteId"] in judged:
             answer = json.loads((judge_dir / f"{note['noteId']}.json").read_text())
             note["judge"] = {"decision": answer["decision"], "reason": answer["reason"], "note": answer.get("note") or None}
-    categories = [{"id": id, "label": label, "description": description} for id, label, description in CATEGORIES]
-    OUT.write_text(json.dumps({"categories": categories, "notes": notes}, indent=1))
+    OUT.write_text(json.dumps({"categories": as_categories(CATEGORIES), "judgeMissCategories": as_categories(JUDGE_MISS_CATEGORIES), "notes": notes}, indent=1))
     print(f"{len(notes)} notes -> {OUT}")
 
 

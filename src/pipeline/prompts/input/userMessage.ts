@@ -165,7 +165,7 @@ export function buildUserMessageFromInput(post: Post, input: BotInput): string {
   });
 }
 
-function formatMediaItems(items: GeminiMediaItem[]): string {
+export function formatMediaItems(items: GeminiMediaItem[]): string {
   const parts: string[] = [];
   let imageIdx = 0;
   let videoIdx = 0;

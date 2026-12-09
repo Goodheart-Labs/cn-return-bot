@@ -1,15 +1,18 @@
-"""Write one context file per not-helpful note of the training split (GOO-912).
+"""Write one context file per rated note of the training split (GOO-912).
 
 Each file gives a reader who has never seen the post everything we know about
 it: the post as we stored it, our note, how raters voted on the note with the
 reason tags they ticked (from X's public data), and the other writers' notes on
 the same post with their classification and status. An Opus subagent reads one file and explains
-why raters found the note unhelpful.
+why raters found the note unhelpful, or why the note judge rejected a note
+raters found helpful (explain_judge_misses.py).
 
 Run from the worktree root after build_dataset.py:
-  uv run src/scripts_jim/2026_12_07_note_quality_filter/build_contexts.py
+  uv run src/scripts_jim/2026_12_07_note_quality_filter/build_contexts.py --label not_helpful
+  uv run src/scripts_jim/2026_12_07_note_quality_filter/build_contexts.py --label helpful
 """
 
+import argparse
 import csv
 import io
 import json
@@ -26,6 +29,7 @@ csv.field_size_limit(sys.maxsize)
 HERE = Path(__file__).resolve().parent
 CONTEXT_DIR = Path.home() / "dev/data/goo-912/contexts"
 DUMP_DATE = "2026-12-06"
+LABEL_NAMES = {"helpful": "Helpful", "not_helpful": "Not Helpful"}
 DUMP_DIR = Path.home() / "dev/data/cn-public-data" / DUMP_DATE
 
 
@@ -142,7 +146,7 @@ def render_other_notes(others: list[dict]) -> list[str]:
 
 def render(detail: dict, split_row: dict, others: list[dict]) -> str:
     lines = [
-        f"# Not-helpful note {detail['note_id']}",
+        f"# Note {detail['note_id']}, rated {LABEL_NAMES[split_row['label']]}",
         "",
         *render_post(detail),
         "",
@@ -160,8 +164,11 @@ def render(detail: dict, split_row: dict, others: list[dict]) -> str:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--label", choices=list(LABEL_NAMES), required=True)
+    args = parser.parse_args()
     with (HERE / "split.csv").open() as file:
-        targets = [row for row in csv.DictReader(file) if row["split"] == "train" and row["label"] == "not_helpful"]
+        targets = [row for row in csv.DictReader(file) if row["split"] == "train" and row["label"] == args.label]
     details = fetch_details([row["note_id"] for row in targets])
     tweet_ids = {row["tweet_id"] for row in targets}
     our_note_ids = {row["note_id"] for row in query(f"select note_id from notes where tweet_id in ({sql_list(list(tweet_ids))})")}
