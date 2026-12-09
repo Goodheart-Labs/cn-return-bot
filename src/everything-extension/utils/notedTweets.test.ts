@@ -1,6 +1,6 @@
 import { beforeEach, expect, test } from "bun:test";
 import { fakeBrowser } from "@webext-core/fake-browser";
-import { getNotedTweetIds, NOTED_TWEET_DAYS, syncNotedTweets, takeTweetCheck, TWEET_CHECKS_PER_DAY } from "./notedTweets";
+import { countTweetCheck, getNotedTweetIds, NOTED_TWEET_DAYS, syncNotedTweets, tweetCheckLeft, TWEET_CHECKS_PER_DAY } from "./notedTweets";
 
 beforeEach(() => fakeBrowser.reset());
 
@@ -55,7 +55,10 @@ test("a failed fetch keeps the list and is tried again on the next tick", async 
 
 test("a device gets five checks a day and a fresh five the next day", async () => {
   const day = new Date(2026, 11, 9, 23, 0);
-  for (let i = 0; i < TWEET_CHECKS_PER_DAY; i++) expect(await takeTweetCheck(day)).toBe(true);
-  expect(await takeTweetCheck(day)).toBe(false);
-  expect(await takeTweetCheck(new Date(2026, 11, 10, 0, 5))).toBe(true);
+  for (let i = 0; i < TWEET_CHECKS_PER_DAY; i++) {
+    expect(await tweetCheckLeft(day)).toBe(true);
+    await countTweetCheck(day);
+  }
+  expect(await tweetCheckLeft(day)).toBe(false);
+  expect(await tweetCheckLeft(new Date(2026, 11, 10, 0, 5))).toBe(true);
 });

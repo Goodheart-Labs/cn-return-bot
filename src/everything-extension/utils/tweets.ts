@@ -51,6 +51,7 @@ function authorHandle(article: Element): string | null {
 function tweetText(article: Element): string {
   const parts: string[] = [];
   for (const run of article.querySelectorAll("[dir]")) {
+    if (run.closest(TWEET_ARTICLE) !== article) continue;
     // Only what is inside the tweet counts: a timeline row is itself one link
     // around its tweet, and the page names a writing direction too.
     const control = run.closest("a, button, [role='button'], [role='link']");
@@ -64,9 +65,13 @@ function tweetText(article: Element): string {
 }
 
 /** The tweet an article is, or null when it names none. An article can link
- *  more than one tweet, because a quoted tweet links its own page too. The
- *  tweet the page is open on wins, then the first link under the author's own
- *  handle, then the first link. */
+ *  more than one tweet, because a quoted tweet may link its own page too.
+ *  Only a link under the author's own handle can be the tweet itself. When
+ *  the author quotes themself there are two of those: in a timeline the
+ *  tweet's own link comes first, in its header, and on the tweet's own page it
+ *  comes last, under the words, so there the open tweet is the one. One case
+ *  stays wrong: a reply that quotes its own author's tweet, seen on that
+ *  quoted tweet's page, is taken for the quoted tweet. */
 export function tweetOf(article: Element, pageUrl: string): TweetOnPage | null {
   const links = tweetLinks(article);
   if (!links.length) return null;
@@ -78,10 +83,9 @@ export function tweetOf(article: Element, pageUrl: string): TweetOnPage | null {
   }
   const openId = pagePath.match(/^\/[A-Za-z0-9_]{1,15}\/status\/(\d{1,25})/)?.[1];
   const author = authorHandle(article);
-  const own =
-    links.find((link) => link.tweetId === openId) ??
-    links.find((link) => link.handle.toLowerCase() === author) ??
-    links[0]!;
+  const byAuthor = links.filter((link) => link.handle.toLowerCase() === author);
+  const candidates = byAuthor.length ? byAuthor : links;
+  const own = candidates.find((link) => link.tweetId === openId) ?? candidates[0]!;
   return { article, tweetId: own.tweetId, handle: own.handle, url: `https://x.com/${own.handle}/status/${own.tweetId}`, text: tweetText(article) };
 }
 

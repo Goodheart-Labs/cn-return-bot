@@ -80,13 +80,18 @@ export function onNotedTweetIdsChanged(onChange: (ids: string[]) => void): () =>
 export const TWEET_CHECKS_PER_DAY = 5;
 const TWEET_CHECKS_KEY = "cn:tweetChecks";
 
-/** Takes one of today's checks. False when the device has used them up. The
- *  day is the device's own calendar day. */
-export async function takeTweetCheck(now = new Date()): Promise<boolean> {
-  const day = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+const dayOf = (now: Date) => `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+
+async function tweetChecksUsed(now: Date): Promise<number> {
   const stored = (await browser.storage.local.get(TWEET_CHECKS_KEY))[TWEET_CHECKS_KEY] as { day?: string; count?: number } | undefined;
-  const used = stored?.day === day && typeof stored.count === "number" ? stored.count : 0;
-  if (used >= TWEET_CHECKS_PER_DAY) return false;
-  await browser.storage.local.set({ [TWEET_CHECKS_KEY]: { day, count: used + 1 } });
-  return true;
+  return stored?.day === dayOf(now) && typeof stored.count === "number" ? stored.count : 0;
+}
+
+/** Whether the device may ask for another tweet today. The day is the
+ *  device's own calendar day. */
+export const tweetCheckLeft = async (now = new Date()): Promise<boolean> => (await tweetChecksUsed(now)) < TWEET_CHECKS_PER_DAY;
+
+/** Counts one check, once its request is saved. */
+export async function countTweetCheck(now = new Date()): Promise<void> {
+  await browser.storage.local.set({ [TWEET_CHECKS_KEY]: { day: dayOf(now), count: (await tweetChecksUsed(now)) + 1 } });
 }

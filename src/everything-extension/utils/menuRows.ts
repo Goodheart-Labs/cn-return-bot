@@ -5,7 +5,7 @@ import { submitNoteRequest } from "@cn/core/noteRequests";
 import { NOTE_STACK_GLYPH_PATH } from "@cn/ui/icons";
 import { getWholePageCheckedUrls, pageIsCovered } from "./coveredPages";
 import { priorityButtonLabel, priorityDoneLabel, type CreatorTarget } from "./creatorTarget";
-import { takeTweetCheck, TWEET_CHECKS_PER_DAY } from "./notedTweets";
+import { countTweetCheck, tweetCheckLeft, TWEET_CHECKS_PER_DAY } from "./notedTweets";
 import { rememberPressed, unlessPrioritized } from "./prioritizedCreators";
 import { showInfoCard } from "./requestInfo";
 import { addRequestedPage, getRequestedPages } from "./settings";
@@ -39,7 +39,7 @@ export interface MenuPage {
    *  request, so the check does not depend on fetching the page. */
   text?: string;
   /** True for a page whose checks count against the device's few a day
-   *  (takeTweetCheck in notedTweets.ts). */
+   *  (tweetCheckLeft in notedTweets.ts). */
   checksPerDay?: boolean;
 }
 
@@ -127,7 +127,7 @@ async function checkPage(page: MenuPage, creator: CreatorTarget | null): Promise
     await browser.runtime.sendMessage({ type: "cn-check-open-page" });
     return null;
   }
-  if (page.checksPerDay && !(await takeTweetCheck())) {
+  if (page.checksPerDay && !(await tweetCheckLeft())) {
     return `You have asked for ${TWEET_CHECKS_PER_DAY} checks today. You can ask for more tomorrow.`;
   }
   await submitNoteRequest({
@@ -137,6 +137,7 @@ async function checkPage(page: MenuPage, creator: CreatorTarget | null): Promise
     pageText: page.text,
     creatorFeedUrl: creator?.feedUrl ?? null,
   });
+  if (page.checksPerDay) await countTweetCheck().catch(() => {});
   // This is only a local reminder. The request itself is already saved.
   await addRequestedPage(page.url).catch(() => {});
   return `Checking this ${page.noun} now.`;

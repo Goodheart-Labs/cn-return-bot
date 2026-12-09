@@ -52,15 +52,15 @@ export async function mountTweetCards(ctx: ContentScriptContext, hasNote: (tweet
       position: "inline",
       anchor: article,
       append: "last",
+      // Runs again each time the card is put back into a tweet X drew anew.
+      // The container and its React root stay the same, with the card in them.
       onMount(container) {
         container.classList.add("cn-theme-root");
         container.classList.toggle("dark", isPageDark(article));
-        const root = createRoot(container);
-        card.mounted = { container, root, remount: () => ui.mount(), remove: () => ui.remove() };
-        return root;
+        card.mounted ??= { container, root: createRoot(container), remount: () => ui.mount(), remove: () => ui.remove() };
       },
-      onRemove(root) {
-        root?.unmount();
+      onRemove() {
+        card.mounted?.root.unmount();
       },
     });
     // The tweet left the page, or its element became another tweet, meanwhile.
@@ -82,7 +82,11 @@ export async function mountTweetCards(ctx: ContentScriptContext, hasNote: (tweet
         for (const id of tweetIds) notesOf.set(id, notes.filter((note) => note.tweetId === id));
         scan();
       },
-      (err) => console.warn("[common-notes] tweet notes lookup failed:", err),
+      (err) => {
+        console.warn("[common-notes] tweet notes lookup failed:", err);
+        // The page may not change again, so the next try does not wait for it.
+        setTimeout(scan, RETRY_AFTER_MS + SCAN_DEBOUNCE_MS);
+      },
     );
   }
 

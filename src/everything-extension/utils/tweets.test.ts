@@ -51,28 +51,41 @@ describe("the tweets on a saved page of x.com", () => {
 // X shows no quoted tweet to a browser without an account, so these three are
 // written by hand in the shape of the saved tweets.
 describe("a tweet that links more than one tweet", () => {
-  const QUOTE = `<article>
+  // In a timeline a tweet's own link is in its header, before what it quotes.
+  const IN_TIMELINE = `<article>
     <a href="/alice"><img alt="@alice"></a>
-    <a href="/bob/status/111"><div dir="auto">Bob's words</div></a>
-    <div dir="auto"><span>Alice's words</span></div>
     <a href="/alice/status/222">3h</a>
+    <div dir="auto"><span>Alice's words</span></div>
+    <a href="/bob/status/111"><div dir="auto">Bob's words</div></a>
+  </article>`;
+  // On its own page the link is under the words, after what it quotes.
+  const ON_OWN_PAGE = `<article>
+    <a href="/alice"><img alt="@alice"></a>
+    <div dir="auto"><span>Alice's words</span></div>
+    <a href="/bob/status/111"><div dir="auto">Bob's words</div></a>
+    <a href="/alice/status/222">3:41 PM</a>
     <a href="/alice/status/222/photo/1">picture</a>
   </article>`;
+  const first = (html: string) => body(html).querySelector("article")!;
 
-  test("in a timeline the link under the author's own handle wins over the quoted tweet's", () => {
-    const tweet = tweetOf(body(QUOTE).querySelector("article")!, "https://x.com/home");
-    expect(tweet).toMatchObject({ tweetId: "222", handle: "alice", text: "Alice's words" });
+  test("the link under the author's own handle wins over the quoted tweet's, in both layouts", () => {
+    expect(tweetOf(first(IN_TIMELINE), "https://x.com/home")).toMatchObject({ tweetId: "222", handle: "alice", text: "Alice's words" });
+    expect(tweetOf(first(ON_OWN_PAGE), "https://x.com/alice/status/222")?.tweetId).toBe("222");
+    // A reply by Alice that quotes the tweet the page is open on is still Alice's reply.
+    expect(tweetOf(first(IN_TIMELINE), "https://x.com/bob/status/111")?.tweetId).toBe("222");
   });
 
-  test("on a tweet's own page the open tweet wins, even when its author quotes themself first", () => {
-    const selfQuote = QUOTE.replace("/bob/status/111", "/alice/status/111");
-    expect(tweetOf(body(selfQuote).querySelector("article")!, "https://x.com/alice/status/222")?.tweetId).toBe("222");
-    expect(tweetOf(body(selfQuote).querySelector("article")!, "https://x.com/home")?.tweetId).toBe("111");
+  test("an author who quotes themself: the header link in a timeline, the open tweet on its own page", () => {
+    const self = (html: string) => first(html.replace("/bob/status/111", "/alice/status/111"));
+    expect(tweetOf(self(IN_TIMELINE), "https://x.com/home")?.tweetId).toBe("222");
+    expect(tweetOf(self(ON_OWN_PAGE), "https://x.com/alice/status/222")?.tweetId).toBe("222");
   });
 
   test("an article that links no tweet is none, and a quoted article answers for itself", () => {
     expect(tweetOf(body('<article><a href="/alice">Alice</a><a href="/i/lists/1">a list</a></article>').querySelector("article")!, "https://x.com/home")).toBeNull();
     const nested = body('<article><a href="/alice">A</a><article><a href="/bob">B</a><a href="/bob/status/111">1h</a></article><a href="/alice/status/222">2h</a></article>');
     expect(tweetsIn(nested, "https://x.com/home").map((tweet) => tweet.tweetId)).toEqual(["222", "111"]);
+    const words = body('<article><a href="/alice">A</a><a href="/alice/status/222">2h</a><div dir="auto">Outer</div><article><a href="/bob/status/111">1h</a><div dir="auto">Inner</div></article></article>');
+    expect(tweetsIn(words, "https://x.com/home").map((tweet) => tweet.text)).toEqual(["Outer", "Inner"]);
   });
 });

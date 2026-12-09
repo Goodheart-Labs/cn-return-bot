@@ -155,6 +155,20 @@ async function syncNotedSites() {
   }
 }
 
+let tweetListSync: Promise<void> | null = null;
+
+/** Keeps the list of noted tweets current for a device that uses x.com
+ *  (utils/notedTweets.ts). One sync runs at a time: a second one started
+ *  meanwhile would merge into the list as it was before the first finished,
+ *  and write over it. The five-minute tick catches up on what it skipped. */
+function syncTweetList(xOpenedNow: boolean) {
+  tweetListSync ??= syncNotedTweets(fetchNotedTweetIds, { xOpenedNow })
+    .catch((err) => console.warn("[common-notes] noted-tweets sync failed:", err))
+    .finally(() => {
+      tweetListSync = null;
+    });
+}
+
 /** There is one selection menu and it sits on every page, because writing a
  *  note works anywhere. On a covered page the content script is already
  *  mounted and opens the overlay directly. On an uncovered page the menu click
@@ -407,7 +421,7 @@ export default defineBackground(() => {
   browser.alarms.onAlarm.addListener((alarm) => {
     if (alarm.name !== SYNC_ALARM) return;
     void syncNotedSites();
-    void syncNotedTweets(fetchNotedTweetIds);
+    syncTweetList(false);
     // A browser left open across midnight has no boot to send the next
     // day's heartbeat, so the sync tick carries it.
     void trackDailyActivity();
@@ -511,7 +525,7 @@ export default defineBackground(() => {
       return undefined; // Nothing to answer. The content script does not wait.
     }
     if ((message as { type?: string })?.type === X_OPENED_MESSAGE_TYPE) {
-      void syncNotedTweets(fetchNotedTweetIds, { xOpenedNow: true });
+      syncTweetList(true);
       return undefined; // Nothing to answer. The content script watches the stored list.
     }
     if ((message as { type?: string })?.type === "cn-sync-noted-sites") {
