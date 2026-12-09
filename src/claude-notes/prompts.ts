@@ -36,7 +36,7 @@ const WITH_THOUGHTS = "with_thoughts";
 const withBackground = (picks: Record<string, string>) => picks.claude_cn_background === "on";
 const CN_BACKGROUND = `
 
-We are also trying out background notes. Where a passage is not wrong or misleading, your research may still have found something most readers of it would want to know: a fact the post left out that changes how the passage reads, or the source of a claim the post gives without one. You may write a note on such a passage, with kind "background" and outcome "note". It needs a source with a checked quote like every other note. It only adds the fact or names the source: it does not argue with the author's opinion, and it does not merely say that a claim is right. Write at most two background notes on a post, the two its readers would miss most, and none when nothing is that useful.`;
+You may also write background notes. Where a passage is not wrong or misleading, your research may still have found something most readers of it would want to know: a fact the post left out that changes how the passage reads, or the source of a claim the post gives without one. You may write a note on such a passage, with kind "background" and outcome "note". It needs a source with a checked quote like every other note. It only adds the fact or names the source: it does not argue with the author's opinion, and it does not merely say that a claim is right. Write at most two background notes on a post, the two its readers would miss most, and none when nothing is that useful. Never write two notes on the same fact, whether background or not.`;
 
 /** Where the examples are, in the words of the prompt's first paragraph. */
 const EXAMPLES_PLACE = "In your system prompt";
