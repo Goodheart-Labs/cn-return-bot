@@ -343,8 +343,8 @@ const CLAUDE_X_RESEARCH_NUDGE_TEST: ABTest = {
   name: "claude_x_research_nudge",
   prerequisites: { botId: CLAUDE_PROMPT_BOTS },
   variants: [
-    { variant: { name: "off", overrides: {} }, weight: 50 },
-    { variant: { name: "on",  overrides: {} }, weight: 50 },
+    { variant: { name: "off", overrides: {} }, weight: 0 },
+    { variant: { name: "on",  overrides: {} }, weight: 100 },
   ],
 };
 
@@ -429,8 +429,8 @@ export const CLAUDE_CN_TASTE_TEST: ABTest = {
 export const CLAUDE_CN_BACKGROUND_TEST: ABTest = {
   name: "claude_cn_background",
   variants: [
-    { variant: { name: "off", overrides: {} }, weight: 50 },
-    { variant: { name: "on",  overrides: {} }, weight: 50 },
+    { variant: { name: "off", overrides: {} }, weight: 0 },
+    { variant: { name: "on",  overrides: {} }, weight: 100 },
   ],
 };
 
