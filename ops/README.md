@@ -219,7 +219,10 @@ the service user with the services' environment). Only when that works is it
 installed for the services, because a new version can break our caption calls:
 2026.12.06 crashed on every one of them (GOO-916). When it fails, the services
 keep their version, the `cn-autodeploy` unit fails, and
-`journalctl -u cn-autodeploy` shows why. The modification time of
+`journalctl -u cn-autodeploy` shows why. A trial that could not reach YouTube
+at all, through its bot check or empty caption files, says nothing about the
+version. Then the check exits with code 75, the unit does not fail, and the
+trial runs again an hour later (GOO-930). The modification time of
 `/var/lib/cn-autodeploy/yt-dlp-upgraded` records the last try and its content
 the spec it tried; delete that file to try again on the next tick.
 
