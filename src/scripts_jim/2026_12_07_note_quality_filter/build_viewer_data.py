@@ -7,17 +7,18 @@ The page lives at /admin/note-failures on the website's development server and
 reads data/failures.json, which git ignores, because the explanations retell
 whole posts. It lists the notes of labels.csv, which are the unhelpful notes of
 the training split, with their categories and the explanation from
-~/dev/data/goo-912/explanations/. With --judge-run it also lists every other
-note of the split that run judged, without categories, and adds the run's
-answer to each note. Each helpful training note that run rejected carries the
-categories of judge_miss_labels.csv and the explanation from
-~/dev/data/goo-912/judge_misses/<run>/, and each note of fewshot.csv carries
-why it was picked as an example of the second judge's prompt.
+~/dev/data/goo-912/explanations/. Each --judge-run (it may be given more than
+once) also lists every other note of the split that run judged, without
+categories, and adds the run's answer to each note. Each helpful training note
+that the first judge (v1) rejected carries the categories of
+judge_miss_labels.csv and the explanation from
+~/dev/data/goo-912/judge_misses/v1/, and each note of fewshot.csv carries why
+it was picked as an example of the second judge's prompt.
 It also translates every post, quoted post and note that is not in English with
 Gemini, and keeps the translations in data/translations.json, so a second run
 asks only about new notes.
 
-  uv run src/scripts_jim/2026_12_07_note_quality_filter/build_viewer_data.py
+  uv run --script src/scripts_jim/2026_12_07_note_quality_filter/build_viewer_data.py --judge-run v1 --judge-run v2
 """
 
 import argparse
@@ -36,7 +37,9 @@ from prod_sql import query  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 EXPLANATIONS = Path.home() / "dev/data/goo-912/explanations"
-JUDGE_MISSES = Path.home() / "dev/data/goo-912/judge_misses"
+# The judge run whose rejections of helpful notes were explained and labelled.
+JUDGE_MISS_RUN = "v1"
+JUDGE_MISSES = Path.home() / "dev/data/goo-912/judge_misses" / JUDGE_MISS_RUN
 OUT = HERE / "data" / "failures.json"
 TRANSLATIONS = HERE / "data" / "translations.json"
 TRANSLATION_MODEL = "google/gemini-3.8-flash"
@@ -136,7 +139,7 @@ def translations(note_ids: list[str]) -> dict[str, dict]:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--judge-run", help="A run of run_judge.py whose answers the page shows")
+    parser.add_argument("--judge-run", action="append", default=[], help="A run of run_judge.py whose answers the page shows")
     args = parser.parse_args()
     load_dotenv(HERE.parents[2] / ".env")
     with (HERE / "split.csv").open() as file:
@@ -144,28 +147,30 @@ def main() -> None:
     failures = read_labels(HERE / "labels.csv", explanation)
     judge_misses = read_labels(
         HERE / "judge_miss_labels.csv",
-        lambda note_id: json.loads((JUDGE_MISSES / args.judge_run / f"{note_id}.json").read_text())["explanation"],
-    ) if args.judge_run else {}
+        lambda note_id: json.loads((JUDGE_MISSES / f"{note_id}.json").read_text())["explanation"],
+    ) if JUDGE_MISS_RUN in args.judge_run else {}
     with (HERE / "fewshot.csv").open() as file:
         few_shot = {row["note_id"]: row["reason"] for row in csv.DictReader(file)}
-    judge_dir = HERE / "data" / "judge" / (args.judge_run or "")
-    judged = {path.stem for path in judge_dir.glob("*.json")} if args.judge_run else set()
+    judge_dirs = {run: HERE / "data" / "judge" / run for run in args.judge_run}
+    judged = {run: {path.stem for path in judge_dir.glob("*.json")} for run, judge_dir in judge_dirs.items()}
     notes = [
         {
             "noteId": note_id, "split": split[note_id]["split"], "label": split[note_id]["label"], "writer": split[note_id]["bot_name"],
             "failure": failures.get(note_id), "judgeMiss": judge_misses.get(note_id), "fewShot": few_shot.get(note_id),
         }
         for note_id in split
-        if note_id in failures or note_id in judged
+        if note_id in failures or any(note_id in ids for ids in judged.values())
     ]
     OUT.parent.mkdir(exist_ok=True)
     translated = translations([note["noteId"] for note in notes])
     for note in notes:
         note["translations"] = {key: text for key, text in translated[note["noteId"]].items() if text}
-        if note["noteId"] in judged:
-            answer = json.loads((judge_dir / f"{note['noteId']}.json").read_text())
-            note["judge"] = {"decision": answer["decision"], "reason": answer["reason"], "note": answer.get("note") or None}
-    OUT.write_text(json.dumps({"categories": as_categories(CATEGORIES), "judgeMissCategories": as_categories(JUDGE_MISS_CATEGORIES), "notes": notes}, indent=1))
+        note["judges"] = {}
+        for run, judge_dir in judge_dirs.items():
+            if note["noteId"] in judged[run]:
+                answer = json.loads((judge_dir / f"{note['noteId']}.json").read_text())
+                note["judges"][run] = {"decision": answer["decision"], "reason": answer["reason"], "note": answer.get("note") or None}
+    OUT.write_text(json.dumps({"judgeRuns": args.judge_run, "categories": as_categories(CATEGORIES), "judgeMissCategories": as_categories(JUDGE_MISS_CATEGORIES), "notes": notes}, indent=1))
     print(f"{len(notes)} notes -> {OUT}")
 
 

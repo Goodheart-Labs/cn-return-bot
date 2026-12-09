@@ -72,8 +72,8 @@ interface RatedNote {
   fewShot: string | null;
   /** English translations of the texts that are not in English. */
   translations: XTranslations;
-  /** The note judge's answer, once a run of run_judge.py judged the note. */
-  judge?: JudgeAnswer;
+  /** The answer of each run of run_judge.py that judged the note, by run name. */
+  judges: Record<string, JudgeAnswer>;
 }
 
 type JudgeDecision = "submit" | "rewrite" | "no_note";
@@ -93,6 +93,8 @@ const JUDGE_DECISIONS: { value: JudgeDecision; label: string }[] = [
 const judgeLabel = (decision: JudgeDecision) => JUDGE_DECISIONS.find((d) => d.value === decision)!.label;
 
 interface FailureData {
+  /** The judge runs on the page, oldest first, such as v1 and v2. */
+  judgeRuns: string[];
   categories: Category[];
   judgeMissCategories: Category[];
   notes: RatedNote[];
@@ -128,31 +130,33 @@ function failureFields(data: FailureData): FieldDef[] {
     { id: "judgeMiss", label: "Why the judge rejected it", kind: "choice", multiple: true, sortable: false, options: asOptions(data.judgeMissCategories) },
     { id: "fewShot", label: "Few-shot example", kind: "choice", multiple: true, sortable: false, options: FEW_SHOT },
     X_WRITER,
-    { id: "judge", label: "Judge", kind: "choice", multiple: true, sortable: false, options: JUDGE_DECISIONS },
+    ...data.judgeRuns.map((run): FieldDef => ({ id: judgeField(run), label: `Judge ${run}`, kind: "choice", multiple: true, sortable: false, options: JUDGE_DECISIONS })),
     { id: "split", label: "Split", kind: "choice", multiple: true, sortable: false, options: SPLITS },
     { id: "label", label: "Rated", kind: "choice", multiple: true, sortable: false, options: RATINGS },
   ];
 }
 
+const judgeField = (run: string) => `judge_${run}`;
+
 const allReasons = (failure: Failure | null) => (failure ? [failure.primary, ...failure.secondary] : null);
 
 const fieldValues = (rated: RatedNote) => ({
+  ...Object.fromEntries(Object.entries(rated.judges).map(([run, answer]) => [judgeField(run), answer.decision])),
   primary: rated.failure?.primary ?? null,
   reasons: allReasons(rated.failure),
   judgeMiss: allReasons(rated.judgeMiss),
   fewShot: rated.fewShot ? "picked" : "not_picked",
   writer: rated.writer,
-  judge: rated.judge?.decision ?? null,
   split: rated.split,
   label: rated.label,
 });
 
 /** What the note judge decided, why, and the note it wrote instead. */
-function JudgeFacts({ judge }: { judge: JudgeAnswer }) {
+function JudgeFacts({ run, judge }: { run: string; judge: JudgeAnswer }) {
   return (
     <div className="space-y-1 rounded-control border border-line p-3">
       <p>
-        <span className="font-semibold text-fg">Judge: {judgeLabel(judge.decision)}.</span> <span className="text-fg-secondary">{judge.reason}</span>
+        <span className="font-semibold text-fg">Judge {run}: {judgeLabel(judge.decision)}.</span> <span className="text-fg-secondary">{judge.reason}</span>
       </p>
       {judge.note && <p className="whitespace-pre-wrap text-fg [overflow-wrap:anywhere]">{judge.note}</p>}
     </div>
@@ -240,7 +244,7 @@ function NoteFacts({ rated, data }: { rated: RatedNote; data: Categories }) {
       )}
       {rated.failure && <FailureFacts title="Why unhelpful" failure={rated.failure} categories={data.failure} />}
       {rated.judgeMiss && <FailureFacts title="Why the judge rejected it" failure={rated.judgeMiss} categories={data.judgeMiss} />}
-      {rated.judge && <JudgeFacts judge={rated.judge} />}
+      {Object.entries(rated.judges).map(([run, judge]) => <JudgeFacts key={run} run={run} judge={judge} />)}
       {rated.failure && <Explanation title="Why raters found it unhelpful" markdown={rated.failure.explanation} />}
       {rated.judgeMiss && <Explanation title="Why the judge rejected it" markdown={rated.judgeMiss.explanation} />}
       <Disclosure title="What the second judge reads">{() => <LazyText url={writerInputUrl(rated.noteId)} />}</Disclosure>
@@ -255,6 +259,42 @@ interface Categories {
 }
 
 const byId = (categories: Category[]) => new Map(categories.map((category) => [category.id, category]));
+
+/** How often each judge run made each decision, for each split and rating it
+ *  judged. A click on a cell filters the list to those notes. */
+function JudgeResults({ data, onPick }: { data: FailureData; onPick: (run: string, split: Split, label: Rating, decision: JudgeDecision) => void }) {
+  const groups = data.judgeRuns.flatMap((run) =>
+    SPLITS.flatMap((split) =>
+      RATINGS.map((rating) => ({ run, split, rating, notes: data.notes.filter((rated) => rated.judges[run] && rated.split === split.value && rated.label === rating.value) })),
+    ),
+  ).filter((group) => group.notes.length > 0);
+  return (
+    <div className="space-y-2">
+      <SectionTitle>What each judge decided</SectionTitle>
+      <table className="w-full text-left text-sm">
+        <thead className="text-fg-muted">
+          <tr>
+            <th className="py-1 pr-3 font-normal">Judge</th><th className="py-1 pr-3 font-normal">Notes</th>
+            {JUDGE_DECISIONS.map((decision) => <th key={decision.value} className="py-1 pr-3 font-normal">{decision.label}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {groups.map(({ run, split, rating, notes }) => (
+            <tr key={`${run}-${split.value}-${rating.value}`} className="border-t border-line">
+              <td className="py-1.5 pr-3 font-semibold text-fg">{run}</td>
+              <td className="py-1.5 pr-3">{`${split.label}, ${rating.label.toLowerCase()} (${notes.length})`}</td>
+              {JUDGE_DECISIONS.map((decision) => (
+                <td key={decision.value} className="cursor-pointer py-1.5 pr-3 tabular-nums hover:bg-surface-hover" onClick={() => onPick(run, split.value, rating.value, decision.value)}>
+                  {notes.filter((rated) => rated.judges[run]!.decision === decision.value).length}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 /** One table of categories with how many of the listed notes have each as
  *  their main reason and as any reason. A click on a row filters the list to it. */
@@ -317,6 +357,10 @@ function FailureList({ data, notes }: { data: FailureData; notes: Map<string, XN
   return (
     <section className="max-w-feed space-y-4">
       <div className="space-y-6 text-sm">
+        <JudgeResults
+          data={data}
+          onPick={(run, split, label, decision) => setQuery({ ...query, filters: [{ field: judgeField(run), values: [decision] }, { field: "split", values: [split] }, { field: "label", values: [label] }] })}
+        />
         <CategoryTable title="Why raters found our training notes unhelpful" categories={data.categories} failures={data.notes.flatMap((rated) => rated.failure ?? [])} onPick={showOnly("primary")} />
         <CategoryTable title="Why the judge rejected helpful training notes" categories={data.judgeMissCategories} failures={data.notes.flatMap((rated) => rated.judgeMiss ?? [])} onPick={showOnly("judgeMiss")} />
         <div className="space-y-1">
