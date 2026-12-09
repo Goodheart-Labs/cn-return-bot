@@ -12,6 +12,8 @@ import { initBackgroundAnalytics, trackDailyActivity } from "../utils/analytics"
 import { authorFeedForTab, TAB_CREATOR_MESSAGE_TYPE } from "../utils/authorFeed";
 import { CHECKED_PAGE_URLS_KEY, COVERED_PAGE_URLS_KEY, getCoveredPageUrls, NOTED_PAGE_STATUS_COUNTS_KEY } from "../utils/coveredPages";
 import { mergeCoveredUrls, parseSyncState, planSync } from "../utils/notedSitesSync";
+import { syncNotedTweets, X_OPENED_MESSAGE_TYPE } from "../utils/notedTweets";
+import { fetchNotedTweetIds } from "@cn/core/tweetNotes";
 import { PRIORITIZED_CREATOR_URLS_KEY } from "../utils/prioritizedCreators";
 import { GENERIC_SCRIPT_PREFIX, SUBSTACK_DOMAIN_MESSAGE_TYPE, hostnamePattern, registerGenericScripts, genericScriptId } from "../utils/genericScript";
 import { saveLiveRequest } from "../utils/liveRequests";
@@ -405,6 +407,7 @@ export default defineBackground(() => {
   browser.alarms.onAlarm.addListener((alarm) => {
     if (alarm.name !== SYNC_ALARM) return;
     void syncNotedSites();
+    void syncNotedTweets(fetchNotedTweetIds);
     // A browser left open across midnight has no boot to send the next
     // day's heartbeat, so the sync tick carries it.
     void trackDailyActivity();
@@ -506,6 +509,10 @@ export default defineBackground(() => {
       // off it. The row is written here, where the reader secret lives.
       void writeVisit(message as VisitMessage);
       return undefined; // Nothing to answer. The content script does not wait.
+    }
+    if ((message as { type?: string })?.type === X_OPENED_MESSAGE_TYPE) {
+      void syncNotedTweets(fetchNotedTweetIds, { xOpenedNow: true });
+      return undefined; // Nothing to answer. The content script watches the stored list.
     }
     if ((message as { type?: string })?.type === "cn-sync-noted-sites") {
       // The popup sends this when it opens, so that a newly covered site
