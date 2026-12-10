@@ -35,15 +35,15 @@ export interface ABTest {
 // (GOO-829) the tweet Claudes became about half as expensive, and Jim doubled the weight
 // again, to 200, so Claude gets 4 of every 7 tweets.
 // 2026-11-12 (GOO-734): the agent note writer of src/agent-notes/ on GPT-6.1 Terra and on
-// Sonnet 5.5, with our Serper search and page fetch (src/bots/agentBots.ts). Each gets a
+// Sonnet 5.5, with our Serper search and page fetch (deprecated/x-notewriter/src/bots/agentBots.ts). Each gets a
 // sixth of the tweets, the weight of 25 Jim chose for GPT on 2026-11-09.
+// 2026-12-10: both agent arms removed. Their bots moved to deprecated/x-notewriter/,
+// because no X run in this repository draws a bot any more.
 export const BOT_TEST: ABTest = {
   name: "bot",
   variants: [
     { variant: { name: "simple-bot",       overrides: { botId: "simple-bot" }},       weight: 100 },
     { variant: { name: "claude-code",      overrides: { botId: "claude-code" }},      weight: 200 },
-    { variant: { name: "gpt61terra-agent", overrides: { botId: "gpt61terra-agent" }}, weight: 25 },
-    { variant: { name: "sonnet55-agent",   overrides: { botId: "sonnet55-agent" }},   weight: 25 },
   ],
 };
 
@@ -326,9 +326,9 @@ const PANGRAM_MONITORING_TEST: ABTest = {
 // tweets. with_thoughts adds Jim's sentences on what makes a good note to the
 // examples in the system prompt; on adds his nudge to research more. The X run
 // draws both for a tweet that drew claude-code (handTweetToClaude), and the
-// runner builds the prompt from the picks. Since 2026-11-12 (GOO-734)
-// the agent bots, which share Claude's tweet prompt, draw them too.
-const CLAUDE_PROMPT_BOTS = ["claude-code", "gpt61terra-agent", "sonnet55-agent"];
+// runner builds the prompt from the picks. From 2026-11-12 (GOO-734) until
+// 2026-12-10 the agent bots, which shared Claude's tweet prompt, drew them too.
+const CLAUDE_PROMPT_BOTS = ["claude-code"];
 
 const CLAUDE_X_TASTE_TEST: ABTest = {
   name: "claude_x_taste",
