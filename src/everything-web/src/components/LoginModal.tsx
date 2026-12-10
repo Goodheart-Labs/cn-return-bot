@@ -1,4 +1,4 @@
-import { signInWithTwitter } from "@cn/core/auth";
+import { signInWithX } from "@cn/core/auth";
 import { SignInForm } from "@cn/features/auth/SignInForm";
 import { Modal } from "@cn/ui/Modal";
 
@@ -15,7 +15,7 @@ export function LoginModal({ open, onClose }: { open: boolean; onClose: () => vo
       </p>
       <SignInForm
         surface="web"
-        signInWithX={async () => ({ error: (await signInWithTwitter()).error?.message })}
+        signInWithX={async () => ({ error: (await signInWithX()).error?.message })}
         onSignedIn={onClose}
       />
     </Modal>
