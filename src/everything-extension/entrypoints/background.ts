@@ -329,8 +329,8 @@ export default defineBackground(() => {
   // of the day to send the heartbeat.
   void trackDailyActivity();
   registerDevSelfReload();
-  // Firefox can lose its menus without an install/update event. Repair them
-  // on every background start, including browser restarts and re-enabling.
+  // The menus are made at every start, not only on install, because Firefox
+  // forgets them whenever its background page stops.
   void ensureContextMenus().catch((error) => console.error("[common-notes] Could not restore context menus:", error));
   // The 5-minute alarm keeps long-lived sessions current (the MV3 worker
   // can't hold a timer), and the popup pings cn-sync-noted-sites on open.

@@ -2,7 +2,8 @@ import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
 import { browser } from "#imports";
 import { ensureContextMenus, WRITE_MENU_ID } from "./contextMenus";
 
-// Model both Chrome's persistent menus and Firefox starts with missing menus.
+// A fake menu registry. It starts empty, as Firefox's does after a restart,
+// and it keeps its items between calls, as Chrome's does.
 const items = new Map<string | number, unknown>();
 const created: (string | number)[] = [];
 const lastErrorDescriptor = Object.getOwnPropertyDescriptor(browser.runtime, "lastError");
@@ -48,7 +49,7 @@ test("another start preserves registered menus without creating duplicate ids", 
   expect(items.size).toBe(4);
 });
 
-test("a later start repairs just the lost menu, including after a manual workaround", async () => {
+test("a later start creates only the menu item that went missing", async () => {
   await ensureContextMenus();
   items.delete(WRITE_MENU_ID);
   created.length = 0;
