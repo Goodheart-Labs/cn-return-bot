@@ -2,14 +2,12 @@ import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:
 import type { SupabaseLogger } from "../../api/supabaseClient";
 import * as api from "../../api/submitNote";
 import type { SubmissionAdmission, SubmissionClaimOutcome } from "../capacity/submissionReserve";
-import type { Candidate } from "./submitCandidates";
 import { submitNoteForTweet } from "./submitNoteForTweet";
 
 const capacity = { cap: 10, used24h: 6, inFlight: 0, remaining: 4, reserve: 0, canSubmit: true, probe: false, signalQueued: 0, nextAttemptAt: null };
-const candidate: Candidate = {
+const candidate = {
   post: { id: "1234", author_id: "author", created_at: new Date().toISOString(), text: "claim", media: [] },
-  tweetResult: { pipelineResult: null, outcome: "candidate", finalStage: "evaluation", scores: [], pipelineRunId: "run", noteText: "A sourced correction." },
-  botId: "simple-bot",
+  tweetResult: { pipelineResult: null, outcome: "candidate" as const, finalStage: "evaluation", scores: [], pipelineRunId: "run", noteText: "A sourced correction." },
 };
 
 function loggerMock() {
@@ -25,11 +23,8 @@ function loggerMock() {
   const markCandidateSubmitted = mock(async () => {});
   const markCandidateExpired = mock(async () => {});
   const completePipelineRun = mock(async () => {});
-  const countRecentSubmissions = mock(async () => 7);
-  const getPipelineState = mock(async () => "10");
-  const setPipelineState = mock(async () => {});
   const methods = { claimNoteSubmission, finishNoteSubmissionClaim, logNoteSubmission, markCandidateSubmitted,
-    markCandidateExpired, completePipelineRun, countRecentSubmissions, getPipelineState, setPipelineState };
+    markCandidateExpired, completePipelineRun };
   return { logger: methods as unknown as SupabaseLogger, calls, ...methods };
 }
 
@@ -106,13 +101,11 @@ describe("shared note submission admission", () => {
   });
 
   test("a daily-limit rejection settles with its reason so admission can record the limit atomically", async () => {
-    const { logger, finishNoteSubmissionClaim, setPipelineState } = loggerMock();
+    const { logger, finishNoteSubmissionClaim } = loggerMock();
     spyOn(api, "submitNote").mockRejectedValue({ response: { status: 403, data: { detail: "daily limit exceeded" } } });
     expect(await submitNoteForTweet(candidate, logger)).toEqual({ status: "daily_limit" });
     expect(finishNoteSubmissionClaim.mock.calls[0]?.[1]).toBe("rejected");
     expect(finishNoteSubmissionClaim).toHaveBeenCalledWith("claim-id", "rejected", null, '{"detail":"daily limit exceeded"}');
-    // The database records the limit itself; the code only starts the probe's step over.
-    expect(setPipelineState.mock.calls).toEqual([["writing_limit_step", "1"]] as any);
   });
 
   test("an ineligible rejection releases capacity and expires the candidate", async () => {

@@ -1,45 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { automaticGenerationPreflight, isUncertainSubmissionError, parseSubmissionAdmission, parseSubmissionCapacity } from "./submissionReserve";
+import { isUncertainSubmissionError, parseSubmissionAdmission, parseSubmissionCapacity } from "./submissionReserve";
 
 const capacity = { cap: 10, used24h: 6, inFlight: 1, remaining: 3, reserve: 0,
   canSubmit: true, probe: false, signalQueued: 0, nextAttemptAt: null };
-
-describe("automatic generation capacity preflight", () => {
-  test("does not authorize paid generation without a database logger", async () => {
-    expect((await automaticGenerationPreflight(null)).allowed).toBe(false);
-  });
-
-  test("a missing migration or failed capacity read closes generation instead of throwing", async () => {
-    const result = await automaticGenerationPreflight({
-      getNoteSubmissionCapacity: async () => { throw new Error("RPC does not exist"); },
-    });
-    expect(result).toMatchObject({ allowed: false, reason: expect.stringContaining("migration 100") });
-  });
-
-  test.each([null, 0, 2, 3])("an estimate of %s remaining does not close the preflight", async (remaining) => {
-    const snapshot = { ...capacity, cap: remaining === null ? null : 10, remaining };
-    const result = await automaticGenerationPreflight({ getNoteSubmissionCapacity: async () => snapshot });
-    expect(result).toEqual({ allowed: true, capacity: snapshot });
-  });
-
-  test("an approved Signal note takes priority over automatic generation", async () => {
-    const snapshot = { ...capacity, signalQueued: 1 };
-    expect((await automaticGenerationPreflight({ getNoteSubmissionCapacity: async () => snapshot })).allowed).toBe(false);
-  });
-
-  test("a real limit pauses generation until shared admission authorizes another attempt", async () => {
-    const snapshot = { ...capacity, canSubmit: false, nextAttemptAt: "2026-09-15T12:00:00Z" };
-    expect(await automaticGenerationPreflight({ getNoteSubmissionCapacity: async () => snapshot }))
-      .toMatchObject({ allowed: false, reason: expect.stringContaining(snapshot.nextAttemptAt) });
-  });
-
-  test("an allowed cooldown probe passes the preflight despite zero estimated headroom", async () => {
-    const snapshot = { ...capacity, remaining: 0, probe: true };
-    const result = await automaticGenerationPreflight({ getNoteSubmissionCapacity: async () => snapshot });
-    expect(result.allowed).toBe(true);
-  });
-
-});
 
 describe("submission admission RPC responses", () => {
   test("keeps unavailable capacity distinct from zero", () => {

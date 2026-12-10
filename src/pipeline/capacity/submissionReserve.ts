@@ -14,31 +14,6 @@ export interface SubmissionCapacity {
   nextAttemptAt: string | null;
 }
 
-/**
- * Avoid generating automatic candidates while X is full or Signal is waiting.
- * This is only a read: the final atomic claim remains the submission authority.
- */
-export async function automaticGenerationPreflight(
-  logger: { getNoteSubmissionCapacity(): Promise<SubmissionCapacity> } | null,
-): Promise<{ allowed: true; capacity: SubmissionCapacity } | { allowed: false; reason: string }> {
-  if (!logger) return { allowed: false, reason: "Supabase is unavailable for the submission capacity check" };
-  let capacity: SubmissionCapacity;
-  try {
-    capacity = await logger.getNoteSubmissionCapacity();
-  } catch {
-    return { allowed: false, reason: "submission capacity is unavailable; check migration 100 and database access" };
-  }
-  if (capacity.signalQueued > 0) {
-    return { allowed: false, reason: `${capacity.signalQueued} approved Signal note(s) have submission priority` };
-  }
-  if (!capacity.canSubmit) {
-    return { allowed: false, reason: capacity.nextAttemptAt
-      ? `X writing limit reached; next attempt at ${capacity.nextAttemptAt}`
-      : "waiting for the current submission to finish" };
-  }
-  return { allowed: true, capacity };
-}
-
 export type SubmissionAdmission =
   | { status: "claimed"; claimId: string; capacity: SubmissionCapacity }
   | { status: "capacity_reserved"; reason: "signal_priority" | "capacity_exhausted" | "probe_in_flight"; capacity: SubmissionCapacity }

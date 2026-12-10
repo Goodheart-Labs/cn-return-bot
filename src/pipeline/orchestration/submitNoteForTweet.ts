@@ -2,9 +2,9 @@
  * Submit a single note to the X API and record the result in Supabase.
  */
 
+import type { Post } from "../../api/fetchEligiblePosts";
 import type { SupabaseLogger } from "../../api/supabaseClient";
-import type { Candidate } from "./submitCandidates";
-import { bumpWritingLimitFromSuccess, resetWritingLimitStep } from "./writingLimit";
+import type { ProcessTweetResult } from "./processTweet";
 import { isUncertainSubmissionError, type SubmissionAdmission, type SubmissionClaimOutcome, type SubmissionLane } from "../capacity/submissionReserve";
 
 export type SubmissionResult =
@@ -16,8 +16,12 @@ export type SubmissionResult =
   | { status: "deferred"; message: string }
   | { status: "error"; message: string };
 
+/** A finished note and the post it is on. `sourceUrl` is what notes.source_url
+ *  stores when the run has no pipeline result to read it from. */
+type NoteToSubmit = { post: Post; tweetResult: ProcessTweetResult; sourceUrl?: string };
+
 export async function submitNoteForTweet(
-  candidate: Candidate,
+  candidate: NoteToSubmit,
   logger: SupabaseLogger,
   options: { lane?: SubmissionLane; onSubmitting?: () => boolean | void } = {},
 ): Promise<SubmissionResult> {
@@ -56,7 +60,7 @@ export async function submitNoteForTweet(
     }
     const response = await submitNote(tweetId, {
       classification: "misinformed_or_potentially_misleading",
-      misleading_tags: candidate.misleadingTags ?? ["disputed_claim_as_fact"],
+      misleading_tags: ["disputed_claim_as_fact"],
       text: noteText,
       trustworthy_sources: true,
     });
@@ -96,12 +100,6 @@ export async function submitNoteForTweet(
       console.error("[submit] Failed to mark candidate submitted:", logErr);
     }
 
-    try {
-      await bumpWritingLimitFromSuccess(logger);
-    } catch (limitErr) {
-      console.warn("[submit] Failed to bump writing_limit after success:", limitErr);
-    }
-
     return { status: "submitted", noteId };
   } catch (err: any) {
     const errorData = err.response?.data;
@@ -117,14 +115,7 @@ export async function submitNoteForTweet(
 
     await finishClaim("rejected", null, errorText);
 
-    if (errorText.toLowerCase().includes("daily limit")) {
-      try {
-        await resetWritingLimitStep(logger);
-      } catch (limitErr) {
-        console.warn("[submit] Failed to reset the writing limit's probe step:", limitErr);
-      }
-      return { status: "daily_limit" };
-    }
+    if (errorText.toLowerCase().includes("daily limit")) return { status: "daily_limit" };
 
     const statusCode = err.response?.status;
     const isIneligible = errorText.includes("ineligible");

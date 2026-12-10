@@ -69,7 +69,6 @@ export function createSignalSubmitter(logger: SupabaseLogger) {
 
     const result = await submitNoteForTweet({
       post,
-      botId: "signal",
       sourceUrl: draft.sources.join(" "),
       tweetResult: {
         pipelineResult: null,
