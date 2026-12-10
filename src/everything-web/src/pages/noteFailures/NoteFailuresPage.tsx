@@ -26,14 +26,14 @@ import type { XTranslations } from "../notewriter/XPostCard";
  * answer. For each helpful training note the judge rejected, it shows why,
  * in categories Claude gave after an Opus subagent explained each rejection.
  * It marks the notes picked as few-shot examples for the judge's second
- * prompt, and shows that prompt. build_viewer_data.py writes the data file into the
+ * prompt, and shows every version of the judge's prompt in full. build_viewer_data.py writes the data file into the
  * investigation's data folder, which the development server serves. The notes
  * themselves come from the X notewriter page's database function. */
 
 const INVESTIGATION = "2026_12_07_note_quality_filter";
 const DATA_DIR = `/__scripts_jim/${INVESTIGATION}/data`;
 const DATA_URL = `${DATA_DIR}/failures.json`;
-const PROMPT_V2_URL = `${DATA_DIR}/judge_prompt_v2.md`;
+const promptUrl = (run: string) => `${DATA_DIR}/judge/${run}/prompt.md`;
 const writerInputUrl = (noteId: string) => `${DATA_DIR}/judge_inputs/${noteId}.md`;
 const SENDER = { jim: "Jim", claude: "Claude", error: "Error" } as const;
 
@@ -95,6 +95,7 @@ const judgeLabel = (decision: JudgeDecision) => JUDGE_DECISIONS.find((d) => d.va
 interface FailureData {
   /** The judge runs on the page, oldest first, such as v1 and v2. */
   judgeRuns: string[];
+  promptVersions: { run: string; summary: string }[];
   categories: Category[];
   judgeMissCategories: Category[];
   notes: RatedNote[];
@@ -212,6 +213,18 @@ function LazyText({ url }: { url: string }) {
   if (text.isError) return <p className="text-fg-secondary">{text.error.message}</p>;
   if (!text.data) return <p className="text-fg-muted">Loading…</p>;
   return <pre className="mt-2 max-h-[40rem] overflow-auto whitespace-pre-wrap rounded-control border border-line p-3 font-sans text-fg-secondary [overflow-wrap:anywhere]">{text.data}</pre>;
+}
+
+/** Every version of the judge's prompt, each opening in full with its examples. */
+function JudgePrompts({ versions }: { versions: FailureData["promptVersions"] }) {
+  return (
+    <div className="space-y-1">
+      <SectionTitle>Judge prompts</SectionTitle>
+      {versions.map(({ run, summary }) => (
+        <Disclosure key={run} title={`${run}: ${summary}`}>{() => <LazyText url={promptUrl(run)} />}</Disclosure>
+      ))}
+    </div>
+  );
 }
 
 /** A section that opens on a click and renders its content only once open. */
@@ -365,8 +378,8 @@ function FailureList({ data, notes }: { data: FailureData; notes: Map<string, XN
         <CategoryTable title="Why the judge rejected helpful training notes" categories={data.judgeMissCategories} failures={data.notes.flatMap((rated) => rated.judgeMiss ?? [])} onPick={showOnly("judgeMiss")} />
         <div className="space-y-1">
           <button type="button" className="font-semibold text-link" onClick={() => showOnly("fewShot")("picked")}>{`Show the ${pickedCount} few-shot examples`}</button>
-          <Disclosure title="The second judge's prompt, with its examples">{() => <LazyText url={PROMPT_V2_URL} />}</Disclosure>
         </div>
+        <JudgePrompts versions={data.promptVersions} />
       </div>
       <ListHeader title={<SectionTitle>{`${shown.length} of ${data.notes.length} notes`}</SectionTitle>} controls={<FilterButton {...filterProps} />}>
         <FilterPills {...filterProps} />

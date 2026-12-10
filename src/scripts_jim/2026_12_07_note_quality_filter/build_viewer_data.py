@@ -15,11 +15,14 @@ judge_miss_labels.csv and the explanation from
 ~/dev/data/goo-912/judge_misses/v1/, and each note of fewshot_<version>.csv
 (--fewshot, v2 by default) carries why it was picked as a few-shot example.
 A run with several samples shows its first sample.
+The page also lists every judge run that kept its prompt in
+data/judge/<run>/prompt.md, with a line on what that version changed
+(PROMPT_SUMMARIES), and shows each prompt in full on a click.
 It also translates every post, quoted post and note that is not in English with
 Gemini, and keeps the translations in data/translations.json, so a second run
 asks only about new notes.
 
-  uv run --script src/scripts_jim/2026_12_07_note_quality_filter/build_viewer_data.py --judge-run v1 --judge-run v2
+  uv run --script src/scripts_jim/2026_12_07_note_quality_filter/build_viewer_data.py --judge-run v1 --judge-run v2c --judge-run v4 --judge-run v8
 """
 
 import argparse
@@ -138,6 +141,26 @@ def translations(note_ids: list[str]) -> dict[str, dict]:
     return cached
 
 
+# What each judge version changed, in climb.md's words. A run without an entry
+# here stops the build, so every new version gets its line.
+PROMPT_SUMMARIES = {
+    "v1": "The first prompt: Jim's criteria, without examples. The judge read only the post and the note.",
+    "v2": "Adds the question whether the crowd will rate the note helpful, and 18 few-shot examples. It ran inside the repository and read its CLAUDE.md.",
+    "v2c": "v2's prompt, run again outside the repository. The baseline.",
+    "v3": "Adds three sentences on how raters judge, and says that submit means the crowd will likely rate the note helpful.",
+    "v4": "Adds that a note on a live dispute must convince raters who usually disagree.",
+    "v5": "Adds that raters reject a note that answers something the author did not say. Dropped.",
+    "v6": "v4, plus the judge's probability that the crowd rates the note helpful.",
+    "v7": "v6, plus the 100 rated notes by other writers that the Claude Code note writer reads. Dropped.",
+    "v8": "v6's prompt, with the judge run without any tools. The recommended checkpoint.",
+}
+
+
+def prompt_versions() -> list[dict[str, str]]:
+    runs = sorted(path.parent.name for path in (HERE / "data" / "judge").glob("*/prompt.md"))
+    return [{"run": run, "summary": PROMPT_SUMMARIES[run]} for run in runs]
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--judge-run", action="append", default=[], help="A run of run_judge.py whose answers the page shows")
@@ -172,7 +195,7 @@ def main() -> None:
             if note["noteId"] in judged[run]:
                 answer = json.loads((judge_dir / f"{note['noteId']}.json").read_text())
                 note["judges"][run] = {"decision": answer["decision"], "reason": answer["reason"], "note": answer.get("note") or None}
-    OUT.write_text(json.dumps({"judgeRuns": args.judge_run, "categories": as_categories(CATEGORIES), "judgeMissCategories": as_categories(JUDGE_MISS_CATEGORIES), "notes": notes}, indent=1))
+    OUT.write_text(json.dumps({"judgeRuns": args.judge_run, "categories": as_categories(CATEGORIES), "judgeMissCategories": as_categories(JUDGE_MISS_CATEGORIES), "promptVersions": prompt_versions(), "notes": notes}, indent=1))
     print(f"{len(notes)} notes -> {OUT}")
 
 
