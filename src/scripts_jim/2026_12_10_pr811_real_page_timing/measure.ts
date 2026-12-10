@@ -18,19 +18,20 @@ import { openPage } from "../../everything-extension/scripts/browser";
 import { HIDE_AUTOMATION_FLAG } from "../../pipeline/utils/browserManager";
 
 const BUILDS = "/tmp/claude-1000/s/090438279067/scratchpad/builds";
-const VARIANTS = ["main", "filter", "greg"];
-const PAGES = [
+const VARIANTS = process.env.VARIANTS?.split(",") ?? ["main", "filter", "greg"];
+const ALL_PAGES = [
   "https://thezvi.substack.com/p/childhood-and-education-22-voice",
   "https://deepleft.substack.com/p/for-israel-to-survive-zionism-must",
   "https://lironshapira.substack.com/p/anthropics-ai-went-on-a-hacking-rampage",
   "https://www.lesswrong.com/posts/DZPodskqJJNEkMLvH/ai-189-new-math",
 ];
+const PAGES = process.env.PAGES ? ALL_PAGES.filter((url) => process.env.PAGES!.split(",").some((part) => url.includes(part))) : ALL_PAGES;
 const BACKGROUND_SYNC_WAIT_MS = 10_000;
 const FIRST_RENDER_TIMEOUT_MS = 30_000;
 const SCROLL_STEPS = 40;
 const SCROLL_STEP_WAIT_MS = 500;
 const IDLE_AFTER_SCROLL_MS = 30_000;
-const RESULTS = path.join(import.meta.dir, "results.jsonl");
+const RESULTS = path.join(import.meta.dir, process.env.RESULTS ?? "results.jsonl");
 
 async function taskClock(page: Page) {
   const session = await page.context().newCDPSession(page);
@@ -53,6 +54,13 @@ async function measureOnce(variant: string, url: string) {
   });
   try {
     await new Promise((resolve) => setTimeout(resolve, BACKGROUND_SYNC_WAIT_MS));
+    // WARM=1 loads the page once first, so the measured load finds the
+    // background's lists already written, as a reader's browser would.
+    if (process.env.WARM) {
+      const warmup = await openPage(context, url, () => {});
+      await warmup.waitForTimeout(BACKGROUND_SYNC_WAIT_MS);
+      await warmup.close();
+    }
     const logs: string[] = [];
     let firstRender: () => void = () => {};
     const rendered = new Promise<void>((resolve) => { firstRender = resolve; });
