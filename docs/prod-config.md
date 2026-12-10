@@ -80,7 +80,7 @@ The localhost lines are every port the Mac tunnel forwards (devbox README, secti
 
 The first three lines are the website on its own domain and on GitHub Pages.
 The website asks X sign-in to return to the page the reader was on, in
-`signInWithTwitter` in
+`signInWithX` in
 [src/everything-core/auth.ts](../src/everything-core/auth.ts).
 
 The two localhost lines let X sign-in work on a developer's machine while it
@@ -115,8 +115,8 @@ Authentication → Emails.
 | Email OTP expiry | `300` seconds (checked on 2026-10-01) | Matches `otp_expiry` in `config.toml`. |
 | Anonymous sign-ins | on (checked on 2026-10-01) | Voting and writing a note create an invisible account through `signInAnonymously` in `ensureUser` in [src/everything-core/auth.ts](../src/everything-core/auth.ts). With this off, a signed-out reader sees the sign-in form instead. |
 | Manual linking | on | Manual linking lets an anonymous account attach an X identity later and keep its votes. The code calls `linkIdentity` for this and falls back to a plain X sign-in when linking is refused, which leaves the anonymous account's votes behind. |
-| Twitter provider | on (checked on 2026-10-01) | X sign-in. See "X developer apps" below for its credentials. |
-| X provider | off (checked on 2026-10-01) | Supabase's newer OAuth 2.0 provider for X. The code asks for `"twitter"`, not `"x"`. |
+| Twitter provider | on (checked on 2026-12-10) | The old X sign-in over OAuth 1.0a. Extension versions from before GOO-951 still use it. Switch it off once X ends OAuth 1.0a on 2027-03-31. |
+| X provider | off (checked on 2026-12-10), to be switched on for GOO-951 | X sign-in over OAuth 2.0. The code asks for `"x"` since GOO-951. See "X developer apps" below for its credentials. |
 
 ### Email templates
 
@@ -467,15 +467,20 @@ Three separate X apps exist, in X's developer portal.
    so X's ordinary endpoints such as `/2/users/me` refuse it with
    `client-not-enrolled`.
 2. **The sign-in app.** It powers "Sign in with X" on the website and in the
-   extension. Its key and secret are entered in Supabase under Authentication
-   → Sign In / Providers → Twitter. Supabase's "Twitter" provider uses OAuth
-   1.0a, the older version of X's sign-in protocol. The app's callback address
-   in X's portal must be Supabase's:
+   extension. Its OAuth 2.0 Client ID and Client Secret are entered in
+   Supabase under Authentication → Sign In / Providers → X / Twitter (OAuth
+   2.0) (GOO-951). Its OAuth 1.0a key and secret are still entered under
+   Twitter, the older provider, for extension versions from before GOO-951.
+   In X's portal the app's user authentication settings must have OAuth 2.0
+   on, the type "Web App", and "Request email from users" on. Without the
+   email, Supabase cannot match a returning reader whose X identity
+   migration 217 did not copy. The app's callback address in X's portal must
+   be Supabase's:
 
    ```
    https://ugytvkevhsmcpunfvncw.supabase.co/auth/v1/callback
    ```
 
-   For local development the same pair goes into `.env` as
-   `TWITTER_CLIENT_ID` and `SUPABASE_AUTH_EXTERNAL_TWITTER_SECRET`, which
-   `config.toml` reads.
+   For local development the OAuth 2.0 pair goes into `.env` as
+   `SUPABASE_AUTH_EXTERNAL_X_CLIENT_ID` and `SUPABASE_AUTH_EXTERNAL_X_SECRET`,
+   which `config.toml` reads.

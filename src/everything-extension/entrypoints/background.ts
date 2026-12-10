@@ -6,7 +6,7 @@ import { isWholePageChecked } from "@cn/core/wholePageChecked";
 import { fetchPrioritizedCreatorUrls } from "@cn/core/creators";
 import { submitNoteRequest } from "@cn/core/noteRequests";
 import { canonicalizePageUrl } from "@cn/core/pageUrls";
-import { signInWithTwitterInPopup } from "@cn/core/auth";
+import { signInWithXInPopup } from "@cn/core/auth";
 import { answerRelayMessage } from "@cn/core/sessionRelayHost";
 import { track } from "@cn/core/analytics";
 import { initBackgroundAnalytics, trackDailyActivity } from "../utils/analytics";
@@ -426,7 +426,7 @@ export default defineBackground(() => {
     if (!import.meta.env.SAFARI && (message as { type?: string })?.type === "cn-signin-x") {
       // The OAuth window outlives the popup that asked for it, so the flow
       // runs here in the background.
-      signInWithTwitterInPopup(browser.identity.getRedirectURL(), (url) =>
+      signInWithXInPopup(browser.identity.getRedirectURL(), (url) =>
         browser.identity.launchWebAuthFlow({ url, interactive: true }),
       ).then(sendResponse);
       return true; // Keep the message channel open for the async reply.

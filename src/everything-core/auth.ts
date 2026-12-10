@@ -178,16 +178,16 @@ export function verifyEmailCode(email: string, code: string, flow: EmailFlow = "
  *  anonymous and can try again. */
 async function startXSignIn(options: { redirectTo: string; skipBrowserRedirect?: boolean }) {
   if ((await signedInUser())?.is_anonymous) {
-    const linked = await supabase.auth.linkIdentity({ provider: "twitter", options });
+    const linked = await supabase.auth.linkIdentity({ provider: "x", options });
     if (!linked.error) return linked;
     console.warn(`[common-notes] X identity link failed, falling back to sign-in: ${linked.error.message}`);
   }
-  return supabase.auth.signInWithOAuth({ provider: "twitter", options });
+  return supabase.auth.signInWithOAuth({ provider: "x", options });
 }
 
 /** The website's X sign-in. The browser leaves for X and comes back to the
  *  page it left, which must be on the project's redirect allow-list. */
-export const signInWithTwitter = () => startXSignIn({ redirectTo: window.location.href });
+export const signInWithX = () => startXSignIn({ redirectTo: window.location.href });
 
 /** The extension's X sign-in, run from the background script. Supabase builds
  *  the provider URL but does not open it, because `skipBrowserRedirect` is set.
@@ -195,7 +195,7 @@ export const signInWithTwitter = () => startXSignIn({ redirectTo: window.locatio
  *  is launchWebAuthFlow. This is the implicit flow, so the tokens come back in
  *  the hash of the redirect URL, and we hand them to setSession. `redirectTo`
  *  must be on the Supabase redirect allow-list. */
-export async function signInWithTwitterInPopup(
+export async function signInWithXInPopup(
   redirectTo: string,
   openPopup: (url: string) => Promise<string | undefined>,
 ): Promise<{ ok: boolean; error?: string }> {
