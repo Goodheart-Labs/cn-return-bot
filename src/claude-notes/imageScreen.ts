@@ -51,6 +51,20 @@ export function imageLinksIn(text: string): string[] {
 /** Whether this host screens images: it has the Arachnid Shield login. */
 export const imageScreenOn = () => Boolean(process.env.ARACHNID_SHIELD_USERNAME);
 
+/** What a runner's Claudes may do with images (GOO-958), set by the runner's
+ *  environment variable CN_CLAUDE_IMAGES. "never" is the default and the
+ *  safest choice: the prompts forbid images and the image guard refuses every
+ *  one. "screened" lets a Claude open any image, and the image guard screens
+ *  each one first. The devbox's runner sets "screened"; Nathan's hq keeps
+ *  "never". */
+export type ImagePolicy = "never" | "screened";
+
+export function imagePolicy(): ImagePolicy {
+  const value = process.env.CN_CLAUDE_IMAGES ?? "never";
+  if (value === "never" || value === "screened") return value;
+  throw new Error(`CN_CLAUDE_IMAGES is "${value}", but it must be never or screened`);
+}
+
 /** `reason` says what Arachnid matched, never the image's address. "off" means the host has no Arachnid Shield login. */
 export type ImageScreen = { kind: "clear"; screened: number; passedOver: number } | { kind: "flagged"; reason: string } | { kind: "off" };
 

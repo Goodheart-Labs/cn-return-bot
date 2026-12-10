@@ -5,8 +5,25 @@ import { postPrompt } from "./prompts";
 const item = { id: "item-1", url: "https://example.com/post", title: "A post" } as any;
 
 describe("the post prompt's images", () => {
-  test("forbids no image and says how to read a PDF", () => {
-    const p = postPrompt({ item, dir: "/d", runDir: "/r", picks: {}, asked: { requests: [] } as any });
+  const promptUnder = (policy: string | undefined) => {
+    const before = process.env.CN_CLAUDE_IMAGES;
+    if (policy === undefined) delete process.env.CN_CLAUDE_IMAGES;
+    else process.env.CN_CLAUDE_IMAGES = policy;
+    try {
+      return postPrompt({ item, dir: "/d", runDir: "/r", picks: {}, asked: { requests: [] } as any });
+    } finally {
+      if (before === undefined) delete process.env.CN_CLAUDE_IMAGES;
+      else process.env.CN_CLAUDE_IMAGES = before;
+    }
+  };
+  test("by default it forbids every image, as it did before 2026-12-10", () => {
+    const p = promptUnder(undefined);
+    expect(p).toContain("Never download, save or open an image");
+    expect(p).toContain("treat that passage as too_hard");
+    expect(p).not.toContain("open it with Read");
+  });
+  test("under screened it forbids no image and says how to read a PDF", () => {
+    const p = promptUnder("screened");
     expect(p).not.toMatch(/Never (download|open)/);
     expect(p).toContain("open it with Read");
     expect(p).toContain("pdftotext");
