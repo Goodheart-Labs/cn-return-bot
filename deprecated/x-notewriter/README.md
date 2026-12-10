@@ -46,6 +46,20 @@ Each file keeps the path it had under the repository root, so
   Pangram client and note (`pangram-monitoring/`), the views threshold
   (`utils/viewsThreshold.ts`) and the sync of the A/B tests to `x_ab_tests`
   (`ab-testing/syncAbTests.ts`).
+- `src/pipeline/` also holds what the X run used to choose and submit its
+  notes, moved here on 2026-12-10 (GOO-941): the submission of the run's
+  candidates and its note queue (`orchestration/submitCandidates.ts`,
+  `orchestration/noteQueue.ts`), the guessed writing limit
+  (`orchestration/writingLimit.ts`), the capacity window
+  (`capacity/window.ts`), the retries of failed tweets
+  (`orchestration/retryableFailures.ts`), the tweet sorting
+  (`orchestration/utils/tweetSorting.ts`), the note rater with its bar and
+  calibration (`score/`, `prompts/noteRater.ts`), the ranking
+  (`ranking/`), and the velocity and views-to-come scores (`utils/`).
+  `src/scripts/` holds the scripts that refit the rater, backfilled and
+  replayed the ranking decisions, and minted the writing-limit probe's key.
+  `src/scripts_rob/2026_07_20_velocity_floor_sim/` is Rob's simulation of the
+  X run's velocity floor.
 - `src/api/` holds the call that deletes a note on X (`deleteNote.ts`) and the
   formatting of X's errors (`describeXError.ts`).
 - `ops/` holds the unit files of `cn-x-watch` and `cn-feed-views`.

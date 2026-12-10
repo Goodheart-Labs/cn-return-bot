@@ -1,0 +1,13 @@
+-- Readers can write the first note on a page we never checked again (GOO-946).
+--
+-- The extension creates such a page's item row itself, with the reader's
+-- rights (ensurePageItem in src/everything-core/items.ts). The trigger
+-- everything_items_list_fields runs on that insert. It calls
+-- everything_list_days() and everything_item_reservation_counts(), and
+-- migration 184 made both callable only by the service role. So since
+-- migration 184 every such insert failed with "permission denied for function
+-- everything_list_days", and the reader's note was never saved.
+--
+-- The trigger only fills in the item's list_* copies, so it may run with its
+-- owner's rights. The functions it calls stay closed to readers.
+alter function everything_items_list_fields() security definer;
