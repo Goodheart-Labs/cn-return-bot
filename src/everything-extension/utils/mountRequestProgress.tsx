@@ -11,13 +11,24 @@ import { createOverlayUi } from "./overlayUi";
  * status card is still fading out. The rule is written as
  * :host(common-notes-progress) rather than a bare :host, because the argument
  * raises its specificity above WXT's own :host reset. */
-const HOST_STYLE = `
+function hostStyle(corner: { bottomPx: number; rightPx: number }): string {
+  return `
 :host(common-notes-progress) {
   position: fixed !important;
-  bottom: 72px !important;
-  right: 16px !important;
+  bottom: ${corner.bottomPx}px !important;
+  right: ${corner.rightPx}px !important;
   z-index: 2147483001 !important;
 }`;
+}
+
+const DEFAULT_CORNER = { bottomPx: 72, rightPx: 16 };
+
+/* X keeps two round buttons in the bottom-right corner, Grok above Messages,
+ * and the Grok button ends about 136px above the bottom. This corner puts the
+ * badge just above the Grok button, centred over it. The numbers were measured
+ * on a screenshot of the logged-in desktop page on 2026-12-10. */
+const X_CORNER = { bottomPx: 148, rightPx: 30 };
+const X_HOST = /(^|\.)(x|twitter)\.com$/;
 
 /** The mounted card's handle: re-render it with the next state, or remove it.
  *  Re-rendering keeps the component's own state, so an opened readout and the
@@ -41,7 +52,7 @@ export async function mountRequestProgress(
     anchor: "body",
     onMount(container, shadow) {
       const style = document.createElement("style");
-      style.textContent = HOST_STYLE;
+      style.textContent = hostStyle(X_HOST.test(location.hostname) ? X_CORNER : DEFAULT_CORNER);
       shadow.appendChild(style);
       container.classList.add("cn-theme-root");
       container.classList.toggle("dark", isPageDark());
