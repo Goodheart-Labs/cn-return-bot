@@ -20,7 +20,7 @@ The goals, in order: views of AI-written notes, misleading views suppressed, get
 
 ## Key directories
 
-- `src/pipeline/` - the note pipeline, first built for the X bot and now run by the claim-check service on Common Notes claims: `simple-bot/` (search, writer, correction extraction), `prefilter/` (cheap gates before the bot), `verify/` (source verification), `score/` (calls X's `evaluate_note` endpoint, not an LLM), `llm/`, `ab-testing/` (every A/B arm, including which model each stage uses), `prompts/`, `media/`, `orchestration/`, `capacity/` and `ranking/` (how many notes to submit and in which order), `utils/`.
+- `src/pipeline/` - the note pipeline, first built for the X bot and now run by the claim-check service on Common Notes claims: `simple-bot/` (search, writer, correction extraction), `prefilter/` (cheap gates before the bot), `verify/` (source verification), `score/` (calls X's `evaluate_note` endpoint, not an LLM), `llm/`, `ab-testing/` (every A/B arm, including which model each stage uses), `prompts/`, `media/`, `orchestration/`, `capacity/` (the claims the Signal bot takes before it submits a note on X), `utils/`.
 - `src/production/` - `updateNoteFeedback`, which GitHub Actions runs.
 - `src/service/` - the services that do the expensive work for both products (see "Services machine" below).
 - `src/local/` - local tools (`tryoutNotes`, `runOnVideos`, `evaluateResults`).
