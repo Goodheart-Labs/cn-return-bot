@@ -6,7 +6,7 @@
  *  the same way the popup runs them, serialized into it. The extension's few
  *  plain API calls run here directly. */
 import type { BrowserContext, Locator, Page } from "playwright";
-import { openPage, waitForBadges } from "../everything-extension/scripts/browser";
+import { declineCookieConsent, openPage, waitForBadges } from "../everything-extension/scripts/browser";
 import { forumPostAuthorTarget, readForumPostAuthorFromPage, readWatchPageChannel, youtubeVideoChannelTarget } from "../everything-extension/utils/creatorTarget";
 import { readSubstackPreloads, resolveProfileCreatorTarget } from "../everything-extension/utils/substackCreator";
 import {
@@ -157,6 +157,9 @@ function checkBadges(context: BrowserContext, url: string): Promise<string> {
     const badges = await waitForBadges(page);
     const summary = lines.filter((line) => line.includes("listing badges")).at(-1) ?? "no summary logged";
     must(badges > 0, `no badge was placed. The extension said: ${summary}`);
+    // Substack's cookie banner lies over the cards at the bottom of the
+    // window, so the badges there would seem to cover its text.
+    await declineCookieConsent(page);
     await page.waitForTimeout(BADGE_SETTLE_MS);
     const problems = await page.evaluate(badgeLayoutProblems, { cardMaxHeight: CARD_MAX_HEIGHT_PX, tolerance: OVERLAP_TOLERANCE_PX });
     must(problems.length === 0, problems.join(". "));

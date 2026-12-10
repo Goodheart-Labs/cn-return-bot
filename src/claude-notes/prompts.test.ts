@@ -16,7 +16,8 @@ describe("background notes", () => {
   const prompt = (picks: Record<string, string>) => postPrompt({ item, dir: "/d", runDir: "/r", picks, asked: { requests: [] } as any });
   test("only the arm on is told of them and offered the kind", () => {
     const on = prompt({ claude_cn_background: "on" });
-    expect(on).toContain("We are also trying out background notes.");
+    expect(on).toContain("You may also write background notes.");
+    expect(on).toContain("Never write two notes on the same fact");
     expect(on).toContain("wrong_or_misleading | background");
     for (const p of [prompt({ claude_cn_background: "off" }), prompt({})]) expect(p).not.toContain("background");
   });
