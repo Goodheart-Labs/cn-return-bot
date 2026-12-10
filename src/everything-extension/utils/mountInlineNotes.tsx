@@ -259,6 +259,17 @@ async function mountForUrl(ctx: ContentScriptContext, href: string, onCoverageCh
   };
 }
 
+/** Mounts the listing badges and removes them when this copy of the script
+ *  is retired. */
+async function mountBadgesUntilRetired(ctx: ContentScriptContext): Promise<void> {
+  const stopBadges = await mountCoverageBadges(ctx);
+  // A newer copy of this script may have retired this one while the badges
+  // were mounting. The context's invalidation has then already happened, and a
+  // listener added now would never run.
+  if (ctx.isInvalid) return stopBadges?.();
+  ctx.onInvalidated(() => stopBadges?.());
+}
+
 /** The entry point for the static Substack content script and for the generic script
  *  that is registered at runtime. Substack and readers like it are single-page apps.
  *  The content script is injected once, but navigating inside the app swaps the
@@ -273,12 +284,9 @@ export async function mountInlineNotes(ctx: ContentScriptContext): Promise<void>
   // Listing badges live independently of the per-URL note mounts below. They
   // mark noted posts in whatever listing this site shows, such as a Substack
   // front page, and their own observer follows navigations and lazy loading.
-  const stopBadges = await mountCoverageBadges(ctx);
-  // A newer copy of this script may have retired this one while the badges
-  // were mounting. The context's invalidation has then already happened, and a
-  // listener added now would never run.
-  if (ctx.isInvalid) return stopBadges?.();
-  ctx.onInvalidated(() => stopBadges?.());
+  // Setting them up reads the long lists of covered pages and takes seconds on
+  // a Substack post. The notes need nothing from them, so they do not wait.
+  void mountBadgesUntilRetired(ctx);
   let cleanup: (() => void) | null = null;
   ctx.onInvalidated(() => cleanup?.());
   let seq = 0;
