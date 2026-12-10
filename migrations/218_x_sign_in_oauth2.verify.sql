@@ -1,4 +1,4 @@
--- Checks for migration 217. Run it after the migration. It changes nothing.
+-- Checks for migration 218. Run it after the migration. It changes nothing.
 -- Every value should be true.
 select
   not exists (

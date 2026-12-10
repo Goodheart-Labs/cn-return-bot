@@ -1,4 +1,4 @@
--- Checks for migration 216. Run it after the migration. It changes nothing.
+-- Checks for migration 217. Run it after the migration. It changes nothing.
 -- Every value should be true.
 select
   (select relrowsecurity from pg_class where relname = 'x_oauth2_tokens') as row_level_security_on,

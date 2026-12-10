@@ -10,7 +10,7 @@ import { currentXAccount, X_ACCOUNT_KEY_PREFIX, type XAccount } from "./xAccount
  * that came with it to X and get a new pair. X accepts each refresh token only
  * once. So an account has exactly one working pair at a time, and every
  * process that calls X for it reads and renews that pair in the database table
- * x_oauth2_tokens (migration 216 of cn-return-bot). This file is the same in
+ * x_oauth2_tokens (migration 217 of cn-return-bot). This file is the same in
  * cn-return-bot and wsdm-notewriter. Change both together.
  *
  * The first pair comes from X's token exchange, which turns the account's

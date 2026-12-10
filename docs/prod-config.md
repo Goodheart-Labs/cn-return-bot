@@ -263,9 +263,9 @@ which moved to `deprecated/x-notewriter/` with GOO-928:
 |---|---|---|
 | `EVERYTHING_DAILY_SPEND_CAP_USD` | 50 | [src/everything/spendCap.ts](../src/everything/spendCap.ts) |
 | `CAPACITY_BAR_ENABLED` | on | [deprecated/x-notewriter/src/production/runPipeline.ts](../deprecated/x-notewriter/src/production/runPipeline.ts), through `barEnabled`, which GOO-928 removed |
-| `NOTE_RATER_ENABLED` | on | [src/pipeline/score/noteRater.ts](../src/pipeline/score/noteRater.ts) |
+| `NOTE_RATER_ENABLED` | on | [deprecated/x-notewriter/src/pipeline/score/noteRater.ts](../deprecated/x-notewriter/src/pipeline/score/noteRater.ts) |
 | `NOTE_QUEUE_ENABLED` | on | [deprecated/x-notewriter/src/production/runPipeline.ts](../deprecated/x-notewriter/src/production/runPipeline.ts), through `noteQueueEnabled`, which GOO-928 removed |
-| `NOTE_BAR_MIN_NET` | 0.05 | [src/pipeline/score/raterBar.ts](../src/pipeline/score/raterBar.ts) |
+| `NOTE_BAR_MIN_NET` | 0.05 | [deprecated/x-notewriter/src/pipeline/score/raterBar.ts](../deprecated/x-notewriter/src/pipeline/score/raterBar.ts) |
 
 ### GitHub Pages
 
@@ -474,7 +474,7 @@ Three separate X apps exist, in X's developer portal.
    In X's portal the app's user authentication settings must have OAuth 2.0
    on, the type "Web App", and "Request email from users" on. Without the
    email, Supabase cannot match a returning reader whose X identity
-   migration 217 did not copy. The app's callback address in X's portal must
+   migration 218 did not copy. The app's callback address in X's portal must
    be Supabase's:
 
    ```
