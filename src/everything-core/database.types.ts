@@ -2565,42 +2565,6 @@ export type Database = {
           },
         ]
       }
-      note_submission_claims: {
-        Row: {
-          claimed_at: string
-          id: string
-          is_probe: boolean
-          lane: string
-          note_id: string | null
-          reason: string | null
-          resolved_at: string | null
-          status: string
-          tweet_id: string
-        }
-        Insert: {
-          claimed_at?: string
-          id?: string
-          is_probe?: boolean
-          lane: string
-          note_id?: string | null
-          reason?: string | null
-          resolved_at?: string | null
-          status?: string
-          tweet_id: string
-        }
-        Update: {
-          claimed_at?: string
-          id?: string
-          is_probe?: boolean
-          lane?: string
-          note_id?: string | null
-          reason?: string | null
-          resolved_at?: string | null
-          status?: string
-          tweet_id?: string
-        }
-        Relationships: []
-      }
       notes: {
         Row: {
           cn_status: string | null
@@ -3223,21 +3187,6 @@ export type Database = {
           },
         ]
       }
-      signal_submission_queue: {
-        Row: {
-          queued_at: string
-          tweet_id: string
-        }
-        Insert: {
-          queued_at?: string
-          tweet_id: string
-        }
-        Update: {
-          queued_at?: string
-          tweet_id?: string
-        }
-        Relationships: []
-      }
       site_check_runs: {
         Row: {
           cannot_run: number
@@ -3669,14 +3618,6 @@ export type Database = {
       }
     }
     Functions: {
-      cancel_signal_submission: {
-        Args: { p_tweet_id: string }
-        Returns: undefined
-      }
-      claim_note_submission: {
-        Args: { p_lane?: string; p_tweet_id: string }
-        Returns: Json
-      }
       everything_asked_passages: { Args: { p_item: string }; Returns: Json }
       everything_beta_continued_fraction: {
         Args: { a: number; b: number; x: number }
@@ -4612,16 +4553,6 @@ export type Database = {
         Args: { p_column: string; p_row: unknown }
         Returns: string
       }
-      finish_note_submission_claim: {
-        Args: {
-          p_claim_id: string
-          p_note_id?: string
-          p_reason?: string
-          p_status: string
-        }
-        Returns: undefined
-      }
-      get_note_submission_capacity: { Args: never; Returns: Json }
       notewriter_ab_compare: {
         Args: { p_since?: string; p_source: string; p_tests: string[] }
         Returns: {
@@ -4824,7 +4755,6 @@ export type Database = {
         }[]
       }
       notewriter_tidy_list: { Args: never; Returns: Record<string, unknown> }
-      queue_signal_submission: { Args: { p_tweet_id: string }; Returns: Json }
       review_dashboard_counts: { Args: { p_filters?: Json }; Returns: Json }
       review_dashboard_page: {
         Args: {
@@ -4835,7 +4765,6 @@ export type Database = {
         }
         Returns: Json
       }
-      review_dashboard_posting_notes: { Args: never; Returns: Json }
       review_dashboard_runs_page: {
         Args: {
           p_cursor_date?: string

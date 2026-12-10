@@ -1,11 +1,7 @@
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
 import { fetchAllRows as fetchAllRowsShared } from "../everything-core/paging";
-import type { Post } from "./fetchEligiblePosts";
-import type { FeedSize } from "../pipeline/orchestration/utils/feedSizeStrategy";
 import { stripNullChars } from "../utils/stripNullChars";
 import { currentXAccount } from "./xAccount";
-
-import { parseSubmissionAdmission, parseSubmissionCapacity, type SubmissionAdmission, type SubmissionCapacity, type SubmissionClaimOutcome, type SubmissionLane } from "../pipeline/capacity/submissionReserve";
 
 // How often an --incremental scrape may scroll past a note without capturing it
 // before we give up on that note. A note we have given up on no longer anchors
@@ -81,56 +77,6 @@ export function getSupabaseClient(): SupabaseClient {
   return supabaseInstance;
 }
 
-// Rows that carry a raw_tweet blob are large. Keep write batches small enough
-// that a single PostgREST request stays well under the body size limit and the
-// time limit.
-const FEED_TWEETS_WRITE_CHUNK = 500;
-// An existence check sends only ids, and they travel in the URL as
-// `tweet_id=in.(...)`. So this chunk size is bounded by the length of the URL
-// rather than by the size of a payload.
-const FEED_TWEETS_ID_CHUNK = 200;
-
-function chunked<T>(items: T[], size: number): T[][] {
-  const chunks: T[][] = [];
-  for (let i = 0; i < items.length; i += size) chunks.push(items.slice(i, i + size));
-  return chunks;
-}
-
-/**
- * Maps a Post from the eligibility endpoint onto the columns that the `tweets`
- * and `feed_tweets` tables have in common. It derives has_video, has_photo,
- * media_count and video_duration_ms from post.media. It stores the complete raw
- * X API object in raw_tweet. Each caller adds the timestamps that only its own
- * table has.
- */
-function postToTweetRow(post: Post) {
-  const videoMedia = post.media?.find((m) => m.type === "video");
-  return {
-    tweet_id: post.id,
-    author_id: post.author_id,
-    author_name: post.author_name,
-    author_description: post.author_description,
-    author_followers: post.author_followers,
-    author_tweet_count: post.author_tweet_count,
-    text: post.text,
-    posted_at: post.created_at,
-    impressions: post.public_metrics?.impression_count,
-    likes: post.public_metrics?.like_count,
-    retweets: post.public_metrics?.retweet_count,
-    replies: post.public_metrics?.reply_count,
-    quotes: post.public_metrics?.quote_count,
-    bookmarks: post.public_metrics?.bookmark_count,
-    media: post.media ?? null,
-    referenced_tweets: post.referenced_tweets ?? null,
-    referenced_tweet_data: post.referenced_tweet_data ?? null,
-    raw_tweet: post.raw ?? null,
-    has_video: !!videoMedia,
-    has_photo: post.media?.some((m) => m.type === "photo") ?? false,
-    media_count: post.media?.length ?? 0,
-    video_duration_ms: videoMedia?.duration_ms,
-  };
-}
-
 export class SupabaseLogger {
   private client: SupabaseClient;
 
@@ -150,60 +96,6 @@ export class SupabaseLogger {
     label?: string,
   ): Promise<T[]> {
     return fetchAllRowsShared<T>(() => buildQuery(this.client), keyCol, { label });
-  }
-
-  /**
-   * Writes the notes row after a successful submission. This is an upsert
-   * rather than an insert because the scraper may have created the row already,
-   * with a cn_status and a view_count, before our API response landed. In that
-   * case we want to add the submission metadata to the existing row instead of
-   * failing on the unique constraint.
-   */
-  async logNoteSubmission(note: NoteInsert): Promise<Note | null> {
-    const { data, error } = await this.client
-      .from("notes")
-      .upsert({ ...note, x_account: currentXAccount() }, { onConflict: "note_id" })
-      .select()
-      .single();
-
-    if (error) {
-      console.error("[SupabaseLogger] Error logging note:", error);
-      throw error;
-    }
-
-    console.log(`[SupabaseLogger] Successfully logged note: ${note.note_id}`);
-    return data;
-  }
-
-  /** Notes any pipeline submitted at or after a time, oldest first; feeds the Signal notes group. */
-  async listNotesSubmittedSince(since: string, limit = 20): Promise<Array<{
-    note_id: string; tweet_id: string; note_text: string; submitted_at: string;
-  }>> {
-    const { data, error } = await this.client
-      .from("notes")
-      .select("note_id, tweet_id, note_text, submitted_at")
-      .eq("x_account", currentXAccount())
-      .gte("submitted_at", since)
-      .order("submitted_at", { ascending: true })
-      .limit(limit);
-    // PostgrestError is a plain object; wrap it so callers see a message.
-    if (error) throw new Error(`notes query failed: ${error.message}`);
-    return (data ?? []) as Array<{ note_id: string; tweet_id: string; note_text: string; submitted_at: string }>;
-  }
-
-  /** Per-tweet pipeline rows after a time, oldest first; feeds the Signal run summaries. */
-  async listPipelineRunsSince(since: string, limit = 500): Promise<Array<{
-    tweet_id: string; created_at: string; outcome: string; outcome_reason: string | null; final_stage: string | null;
-  }>> {
-    const { data, error } = await this.client
-      .from("pipeline_runs")
-      .select("tweet_id, created_at, outcome, outcome_reason, final_stage")
-      .eq("x_account", currentXAccount())
-      .gt("created_at", since)
-      .order("created_at", { ascending: true })
-      .limit(limit);
-    if (error) throw new Error(`pipeline_runs query failed: ${error.message}`);
-    return (data ?? []) as Array<{ tweet_id: string; created_at: string; outcome: string; outcome_reason: string | null; final_stage: string | null }>;
   }
 
   // ============================================
@@ -448,77 +340,6 @@ export class SupabaseLogger {
   // Tweets
   // ============================================
 
-  /**
-   * Inserts the tweets we fetched from the eligibility endpoint. It only ever
-   * inserts. A row whose tweet_id already exists is skipped, so its engagement
-   * metrics stay frozen at the values we saw the first time.
-   */
-  async bulkInsertNewTweets(posts: Post[]): Promise<void> {
-    if (!posts.length) return;
-    const now = new Date().toISOString();
-    const rows = posts.map((post) => ({ ...postToTweetRow(post), last_updated_at: now }));
-    const { error } = await this.client.from("tweets").upsert(rows, { onConflict: "tweet_id", ignoreDuplicates: true });
-    if (error) {
-      console.error(`[SupabaseLogger] Error bulk-inserting ${rows.length} tweets:`, error);
-      throw error;
-    }
-  }
-
-  /**
-   * Inserts a feed_tweets row for every post we are seeing for the first time.
-   * Such a row freezes first_seen_impressions and first_seen_feed_size. Floor
-   * analyses need both values to reconstruct how fast a post was growing when
-   * the feed first surfaced it. The plain `impressions` column cannot serve that
-   * purpose, because it is refreshed every time we see the post again.
-   *
-   * Tweet ids we already know are filtered out with cheap id-only reads before
-   * anything is sent. The feed ladder re-surfaces the same below-floor posts on
-   * every 15-minute run. Re-sending their raw_tweet blobs only for the server to
-   * skip them would dwarf the payload of the genuinely new posts.
-   *
-   * Returns the ids that were actually inserted.
-   */
-  async insertNewFeedTweets(sightings: { post: Post; feedSize: FeedSize }[]): Promise<Set<string>> {
-    if (!sightings.length) return new Set();
-
-    const known = new Set<string>();
-    for (const chunk of chunked(sightings.map((s) => s.post.id), FEED_TWEETS_ID_CHUNK)) {
-      const { data, error } = await this.client.from("feed_tweets").select("tweet_id").in("tweet_id", chunk);
-      if (error) {
-        console.error(`[SupabaseLogger] Error checking ${chunk.length} feed tweet ids:`, error);
-        throw error;
-      }
-      for (const row of data ?? []) known.add(row.tweet_id);
-    }
-
-    const now = new Date().toISOString();
-    const fullRows = sightings
-      .filter((s) => !known.has(s.post.id))
-      .map(({ post, feedSize }) => ({
-        ...postToTweetRow(post),
-        first_seen_at: now,
-        last_seen_at: now,
-        first_seen_impressions: post.public_metrics?.impression_count,
-        first_seen_feed_size: feedSize,
-      }));
-
-    // Do nothing on conflict, because a concurrent writer may have won the race.
-    // The .select() then returns only the rows this call actually inserted.
-    const insertedIds = new Set<string>();
-    for (const chunk of chunked(fullRows, FEED_TWEETS_WRITE_CHUNK)) {
-      const { data, error } = await this.client
-        .from("feed_tweets")
-        .upsert(chunk, { onConflict: "tweet_id", ignoreDuplicates: true })
-        .select("tweet_id");
-      if (error) {
-        console.error(`[SupabaseLogger] Error inserting ${chunk.length} feed tweets:`, error);
-        throw error;
-      }
-      for (const row of data ?? []) insertedIds.add(row.tweet_id);
-    }
-    return insertedIds;
-  }
-
   // ============================================
   // Pipeline Tracking
   // ============================================
@@ -633,42 +454,6 @@ export class SupabaseLogger {
     }
   }
 
-  async markCandidateSubmitted(runId: string, noteId: string): Promise<void> {
-    const { error } = await this.client
-      .from("pipeline_runs")
-      .update({
-        outcome: "submitted",
-        final_stage: "submission",
-        note_id: noteId,
-      })
-      .eq("id", runId);
-
-    if (error) {
-      console.error("[SupabaseLogger] Error marking candidate submitted:", error);
-      throw error;
-    }
-  }
-
-  /**
-   * Marks a pipeline run as expired. That happens when the tweet was deleted or
-   * became ineligible while we were submitting the note.
-   */
-  async markCandidateExpired(runId: string, reason: string): Promise<void> {
-    const { error } = await this.client
-      .from("pipeline_runs")
-      .update({
-        outcome: "rejected",
-        outcome_reason: reason,
-        final_stage: "submission",
-      })
-      .eq("id", runId);
-
-    if (error) {
-      console.error("[SupabaseLogger] Error marking candidate expired:", error);
-      throw error;
-    }
-  }
-
   // ============================================
   // Feed view recorder readings (GOO-863)
   // ============================================
@@ -680,25 +465,6 @@ export class SupabaseLogger {
   // ---------------------------------------------------------------------------
   // Pipeline state (key-value store for persistent state across runs)
   // ---------------------------------------------------------------------------
-
-  async getPipelineState(key: string): Promise<string | null> {
-    const { data, error } = await this.client
-      .from("pipeline_state")
-      .select("value")
-      .eq("key", key)
-      .single();
-    if (error || !data) return null;
-    return data.value;
-  }
-
-  async setPipelineState(key: string, value: string): Promise<void> {
-    const { error } = await this.client
-      .from("pipeline_state")
-      .upsert({ key, value, updated_at: new Date().toISOString() }, { onConflict: "key" });
-    if (error) {
-      console.warn(`[SupabaseLogger] Failed to set pipeline state ${key}:`, error.message);
-    }
-  }
 
   async fetchRankingSubmitScores(scorer: string, windowDays: number): Promise<{ scores: number[]; spanDays: number; distinctDays: number }> {
     const since = new Date(Date.now() - windowDays * 86_400_000).toISOString();
@@ -725,39 +491,6 @@ export class SupabaseLogger {
     const { data, error } = await this.client.rpc("x_cost_since", { since: since.toISOString() });
     if (error) throw error;
     return Number(data ?? 0);
-  }
-
-  async getNoteSubmissionCapacity(): Promise<SubmissionCapacity> {
-    const { data, error } = await this.client.rpc("get_note_submission_capacity");
-    if (error) throw error;
-    return parseSubmissionCapacity(data);
-  }
-
-  async claimNoteSubmission(tweetId: string, lane: SubmissionLane = "automatic"): Promise<SubmissionAdmission> {
-    const { data, error } = await this.client.rpc("claim_note_submission", { p_tweet_id: tweetId, p_lane: lane });
-    if (error) throw error;
-    return parseSubmissionAdmission(data);
-  }
-
-  async queueSignalSubmission(tweetId: string): Promise<Extract<SubmissionAdmission, { status: "submission_busy" }> | null> {
-    const { data, error } = await this.client.rpc("queue_signal_submission", { p_tweet_id: tweetId });
-    if (error) throw error;
-    if (data?.status === "queued") return null;
-    const admission = parseSubmissionAdmission(data);
-    if (admission.status !== "submission_busy") throw new Error("Invalid Signal queue response");
-    return admission;
-  }
-
-  async cancelSignalSubmission(tweetId: string): Promise<void> {
-    const { error } = await this.client.rpc("cancel_signal_submission", { p_tweet_id: tweetId });
-    if (error) throw error;
-  }
-
-  async finishNoteSubmissionClaim(claimId: string, status: SubmissionClaimOutcome, noteId: string | null = null, reason: string | null = null): Promise<void> {
-    const { error } = await this.client.rpc("finish_note_submission_claim", {
-      p_claim_id: claimId, p_status: status, p_note_id: noteId, p_reason: reason,
-    });
-    if (error) throw error;
   }
 
 }

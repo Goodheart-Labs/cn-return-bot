@@ -6,7 +6,7 @@ Project context for Claude Code sessions.
 
 Two products share this repo.
 
-- **The X bot** wrote Community Notes for X/Twitter posts and submitted them through X's note-writing API. The X notewriter now lives in its own private repository, https://github.com/Goodheart-Labs/wsdm-notewriter, and runs from there (GOO-928): the WSDM Cup account's feed watcher, the first account's writer, the Claude jobs for tweets and the Pangram judge. `deprecated/x-notewriter/` keeps the old copy of that code for reference. Nothing in it runs, and it is not type-checked, linted or tested (its README.md lists what is in it). New X notewriter work goes into wsdm-notewriter, never here. What stays here is the note pipeline in `src/pipeline/`, which the claim-check service runs on Common Notes claims dressed as a post, the database schema of both products (`migrations/`), Update Note Feedback, the X notewriter page and the signal bot.
+- **The X bot** wrote Community Notes for X/Twitter posts and submitted them through X's note-writing API. The X notewriter now lives in its own private repository, https://github.com/Goodheart-Labs/wsdm-notewriter, and runs from there (GOO-928): the WSDM Cup account's feed watcher, the first account's writer, the Claude jobs for tweets and the Pangram judge. `deprecated/x-notewriter/` keeps the old copy of that code for reference. Nothing in it runs, and it is not type-checked, linted or tested (its README.md lists what is in it). New X notewriter work goes into wsdm-notewriter, never here. What stays here is the note pipeline in `src/pipeline/`, which the claim-check service runs on Common Notes claims dressed as a post, the database schema of both products (`migrations/`), Update Note Feedback and the X notewriter page. The Signal chat bot, which drafted a note for a pasted tweet and submitted it after a human said yes, was removed with GOO-941.
 - **Common Notes** (internally "everything", so the tables are `everything_*` and the folders `src/everything*`) writes notes on YouTube videos, Substack posts and other web pages. It shows them on a public website (commonnotes.net) and inline on the pages themselves through a browser extension.
 
 The goals, in order: views of AI-written notes, misleading views suppressed, getting notes onto a platform other than X, and views of our own notewriter account.
@@ -20,7 +20,7 @@ The goals, in order: views of AI-written notes, misleading views suppressed, get
 
 ## Key directories
 
-- `src/pipeline/` - the note pipeline, first built for the X bot and now run by the claim-check service on Common Notes claims: `simple-bot/` (search, writer, correction extraction), `prefilter/` (cheap gates before the bot), `verify/` (source verification), `score/` (calls X's `evaluate_note` endpoint, not an LLM), `llm/`, `ab-testing/` (every A/B arm, including which model each stage uses), `prompts/`, `media/`, `orchestration/`, `capacity/` (the claims the Signal bot takes before it submits a note on X), `utils/`.
+- `src/pipeline/` - the note pipeline, first built for the X bot and now run by the claim-check service on Common Notes claims: `simple-bot/` (search, writer, correction extraction), `prefilter/` (cheap gates before the bot), `verify/` (source verification), `score/` (calls X's `evaluate_note` endpoint, not an LLM), `llm/`, `ab-testing/` (every A/B arm, including which model each stage uses), `prompts/`, `media/`, `orchestration/`, `utils/`.
 - `src/production/` - `updateNoteFeedback`, which GitHub Actions runs.
 - `src/service/` - the services that do the expensive work for both products (see "Services machine" below).
 - `src/local/` - local tools (`tryoutNotes`, `runOnVideos`, `evaluateResults`).
@@ -28,7 +28,6 @@ The goals, in order: views of AI-written notes, misleading views suppressed, get
 - `src/everything/` - the Common Notes pipeline: ingestion, the feed run, the worker.
 - `src/everything-core/`, `src/everything-ui/`, `src/everything-features/` - the shared layers of the Common Notes frontend.
 - `src/everything-web/` (website), `src/everything-extension/` (browser extension), `src/review-dashboard/` (X note failures).
-- `src/signal-bot/` - a Signal chat bot that drafts a note for a pasted tweet and submits it after a human says yes.
 - `src/scripts_jim/`, `src/scripts_nathan/`, `src/scripts_rob/` - personal investigation journals, one dated folder each.
 - `migrations/` - Supabase SQL migrations. `ops/` - the services machine.
 - `deprecated/x-notewriter/` - the old X notewriter, kept for reference only. The live one is in wsdm-notewriter.
