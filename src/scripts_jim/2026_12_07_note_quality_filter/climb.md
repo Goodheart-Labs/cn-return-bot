@@ -107,3 +107,7 @@ Validation for v8, 2 samples each: it passed 67% of helpful and 43% of unhelpful
 - On training the best threshold, about 0.24, passes 57% of helpful and 19% of unhelpful notes (J 0.38). The same threshold on validation passes 62% and 56% (J 0.06).
 - On the same notes the v8 judge's probability reaches an AUC of 0.79 on the training diagnosis set and 0.78 on validation, against X's 0.77 and 0.58. The average of the two ranks reaches 0.85 and 0.71. The judge's training number is optimistic, because its prompt was written from those notes.
 - Our own gates' scores barely separate the notes: materiality 0.49 to 0.77 depending on the part and split, the source check 0.50 (it passed every note). The note rater reaches 0.74 on both, but only 168 notes have it.
+
+## Test set
+
+Jim ran only v8 on the test set, 3 samples per note, after the climb ended. It passed 71% of the 67 helpful and 23% of the 13 unhelpful notes, J 0.48, precision 94%, and its probability separates them with an AUC of 0.78. Validation gave J 0.25 and AUC 0.72. With 13 unhelpful notes each one moves the unhelpful share by about 8 points, so the gap between the two is within noise.
