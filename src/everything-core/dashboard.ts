@@ -104,7 +104,7 @@ export function fetchMetricSeries(granularity: Granularity): Promise<MetricSerie
   return rpcAllRows<MetricSeriesRow>("everything_metric_series", { granularity });
 }
 
-// --- The recently checked posts (migrations 095 to 141 and 209) ---
+// --- The recently checked posts (migrations 095 to 141 and 219) ---
 
 export interface RecentPostRow {
   id: string;

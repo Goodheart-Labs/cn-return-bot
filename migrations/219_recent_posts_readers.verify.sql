@@ -1,4 +1,4 @@
--- Checks for migration 209. It reads only and can run on production after the
+-- Checks for migration 219. It reads only and can run on production after the
 -- migration. It reads the whole visits table once, for comparison, so it takes
 -- a few seconds. Every value should be true.
 with listed as (
