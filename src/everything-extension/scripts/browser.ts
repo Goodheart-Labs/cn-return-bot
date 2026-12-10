@@ -48,11 +48,26 @@ export async function launchWithExtension(proxy?: { server: string; username: st
   });
 }
 
-/** Opens `url` in a new tab and declines YouTube's consent page if it shows
- *  up. A fresh European profile gets one, and the choice sticks in the kept
- *  profile. Every console line of the extension goes to `onLog`. A page
- *  behind a bot check is waited for until the check lets the browser
- *  through, and when it never does, this throws. */
+/** Declines the cookie consent that the page shows right now, if any. A
+ *  browser in Europe gets YouTube's consent page, which replaces the whole
+ *  page and is there as soon as it loads. Substack shows a cookie banner
+ *  instead, fixed to the bottom of the window over the page. Substack draws
+ *  it only some seconds after the page loads, so a caller that looks at the
+ *  page later calls this again then. This does not wait for a banner that is
+ *  not there yet. */
+export async function declineCookieConsent(page: Page): Promise<void> {
+  const youtubeConsent = page.getByRole("button", { name: /alle ablehnen|reject all/i });
+  const substackBanner = page.locator(".cookie-consent-banner").getByRole("button", { name: "Reject", exact: true });
+  const decline = youtubeConsent.or(substackBanner).first();
+  if (!(await decline.isVisible())) return;
+  await decline.click();
+  await decline.waitFor({ state: "hidden" });
+}
+
+/** Opens `url` in a new tab and declines a cookie consent that shows up at
+ *  once. The choice sticks in the kept profile. Every console line of the
+ *  extension goes to `onLog`. A page behind a bot check is waited for until
+ *  the check lets the browser through, and when it never does, this throws. */
 export async function openPage(context: BrowserContext, url: string, onLog: (line: string) => void): Promise<Page> {
   const page = await context.newPage();
   page.on("console", (message) => {
@@ -64,12 +79,8 @@ export async function openPage(context: BrowserContext, url: string, onLog: (lin
     throw new Error(`the site's bot check never let the browser through to ${url}`);
   }
   await page.waitForLoadState("domcontentloaded");
-
-  const consent = page.getByRole("button", { name: /alle ablehnen|reject all/i }).first();
-  if (await consent.isVisible({ timeout: 3000 }).catch(() => false)) {
-    await consent.click();
-    await page.waitForLoadState("domcontentloaded");
-  }
+  await declineCookieConsent(page);
+  await page.waitForLoadState("domcontentloaded");
   return page;
 }
 
