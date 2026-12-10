@@ -90,3 +90,11 @@ Result: v8 passed 78% of helpful and 31% of unhelpful training notes, J 0.47 aga
 ## Where the climb stands
 
 The training J climbed from 0.28 (v2c) to about 0.45 (v4, v6, v8) and stays there through three more ideas. On validation v4 reached 0.23 against v2c's 0.18, which is within noise. Validation has only 14 unhelpful notes, so one of them flips the unhelpful pass share by 7 points, and the 90% interval of a difference in J between two versions is about 0.3 wide. Validation cannot tell apart versions that differ by less than about 0.15.
+
+Validation for v8, 2 samples each: it passed 67% of helpful and 43% of unhelpful notes, J 0.25 (v4 0.23, v2c 0.18). Its probability separates the validation notes with an AUC of 0.72, while the decisions of v4 and v2c reach only 0.59 to 0.63 there. A cut-off on the probability could therefore trade helpful notes for unhelpful ones better than the decision, but choosing that cut-off on validation would fit it to validation, so it would have to be chosen on the training notes.
+
+## Checkpoints for the test set
+
+- v2c: the baseline, `data/judge_prompt_v2.md` with tools.
+- v4: `data/judge_prompt_v4.md` with tools, the best rule sentences.
+- v8: `data/judge_prompt_v6.md` without tools (`--no-tools`), which is v4 plus the probability. The recommended one.
