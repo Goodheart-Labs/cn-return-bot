@@ -1,75 +1,122 @@
-/** Stops the note writer's Claude from opening an image or a PDF with Read.
+/** Screens every image a runner's Claude opens with Read against Arachnid
+ *  Shield before the model sees it (GOO-953).
  *
  *  2026-11-09: three Claude accounts were banned after outside images reached
- *  the model. The prompts forbid images (NO_IMAGES in prompts.ts), but a prompt
- *  is only a request. This is a Claude Code PreToolUse hook that refuses the
- *  Read, and the runner adds it to every Claude it starts, on any box, whatever
- *  that box's own settings file holds.
+ *  the model. Until GOO-953 (2026-12-10) the prompts forbade every image and
+ *  this hook refused every Read of one. Now a Claude may look at any image, one
+ *  of the post or one of a source, and this Claude Code
+ *  PreToolUse hook sends each one to Arachnid Shield first (imageScreen.ts). It
+ *  lets the Read through only when Arachnid finds no known abuse image. A
+ *  match, an Arachnid error or a host without the Arachnid login refuses it.
  *
- *  Run as a script it is the hook: Claude Code's tool call arrives as JSON on
- *  stdin. A hook that cannot run exits 2, which also refuses the Read. */
+ *  A PDF is refused, because Read shows its pages as images and Arachnid
+ *  screens images, not PDFs. pdftotext reads its text.
+ *
+ *  The runner adds the hook to every Claude it starts, on any box, whatever
+ *  that box's own settings file holds. Run as a script it is the hook: Claude
+ *  Code's tool call arrives as JSON on stdin, and the runner's env file, which
+ *  holds the Arachnid login, is its argument. A hook that cannot run exits 2,
+ *  which also refuses the Read. */
 import { closeSync, existsSync, openSync, readFileSync, readSync, statSync, writeFileSync } from "fs";
 import * as path from "path";
+import { screenImage, type Image } from "./imageScreen";
 
-const EXTENSIONS = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".tif", ".tiff", ".heic", ".heif", ".avif", ".ico", ".pdf"]);
-const MAGIC = ["\x89PNG", "\xff\xd8\xff", "GIF8", "%PDF", "II*\x00", "MM\x00*"];
+/** One Arachnid call takes about a second. */
+const HOOK_TIMEOUT_SECONDS = 60;
+const ARACHNID_LOGIN_NAMES = ["ARACHNID_SHIELD_USERNAME", "ARACHNID_SHIELD_PASSWORD"];
+
+const IMAGE_EXTENSIONS = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".tif", ".tiff", ".heic", ".heif", ".avif", ".ico"]);
 const HEIF_BRANDS = new Set(["heic", "heix", "hevc", "hevs", "heim", "heis", "mif1", "msf1", "avif", "avis"]);
 
-export function looksLikeImage(filePath: string): boolean {
-  if (EXTENSIONS.has(path.extname(filePath).toLowerCase())) return true;
-  let head: string;
+/** What a file's first bytes say it is. */
+function fileKind(head: string): { kind: "pdf" } | { kind: "image"; type: string } | null {
+  if (head.startsWith("%PDF")) return { kind: "pdf" };
+  if (head.startsWith("\x89PNG")) return { kind: "image", type: "image/png" };
+  if (head.startsWith("\xff\xd8\xff")) return { kind: "image", type: "image/jpeg" };
+  if (head.startsWith("GIF8")) return { kind: "image", type: "image/gif" };
+  if (head.startsWith("RIFF") && head.slice(8, 12) === "WEBP") return { kind: "image", type: "image/webp" };
+  if (head.startsWith("II*\x00") || head.startsWith("MM\x00*")) return { kind: "image", type: "image/tiff" };
+  if (head.startsWith("BM") && head.slice(6, 10) === "\0\0\0\0") return { kind: "image", type: "image/bmp" }; // a BMP header's reserved bytes
+  if (head.slice(4, 8) === "ftyp" && HEIF_BRANDS.has(head.slice(8, 12))) return { kind: "image", type: head.slice(8, 12).startsWith("avi") ? "image/avif" : "image/heic" };
+  return null;
+}
+
+const HEAD_BYTES = 16;
+
+/** The file's first bytes, or null when it is no regular file the runner's user can open. */
+function readHead(filePath: string): string | null {
   try {
     // Only a regular file: opening a pipe would hang the hook past its timeout.
-    if (!statSync(filePath).isFile()) return false;
+    if (!statSync(filePath).isFile()) return null;
     const file = openSync(filePath, "r");
     try {
-      const bytes = Buffer.alloc(16);
-      head = bytes.subarray(0, readSync(file, bytes, 0, 16, 0)).toString("latin1");
+      const bytes = Buffer.alloc(HEAD_BYTES);
+      return bytes.subarray(0, readSync(file, bytes, 0, HEAD_BYTES, 0)).toString("latin1");
     } finally {
       closeSync(file);
     }
   } catch {
-    return false; // No file the runner's user can open, so Read shows no image either.
+    return null;
   }
-  return (
-    MAGIC.some((magic) => head.startsWith(magic)) ||
-    (head.startsWith("RIFF") && head.slice(8, 12) === "WEBP") ||
-    (head.startsWith("BM") && head.slice(6, 10) === "\0\0\0\0") || // a BMP header's reserved bytes
-    (head.slice(4, 8) === "ftyp" && HEIF_BRANDS.has(head.slice(8, 12)))
-  );
 }
 
+const deny = (reason: string) => JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: reason } });
+
+type Screen = (image: Image) => Promise<string | null>;
+
 /** What the hook prints for one tool call: a refusal, or nothing to let it through. */
-export function hookAnswer(input: string): string {
+export async function hookAnswer(input: string, screen: Screen = screenImage): Promise<string> {
   const call = JSON.parse(input) as { tool_name?: string; cwd?: string; tool_input?: { file_path?: string } };
   const filePath = call.tool_input?.file_path;
   if (call.tool_name !== "Read" || typeof filePath !== "string") return "";
-  if (!looksLikeImage(path.resolve(call.cwd ?? ".", filePath))) return "";
-  return JSON.stringify({
-    hookSpecificOutput: {
-      hookEventName: "PreToolUse",
-      permissionDecision: "deny",
-      permissionDecisionReason: `The note writer never opens an image or a PDF with Read (account bans, 2026-11-09). Do not copy or convert it to get around this. Work from text; for a PDF use pdftotext. Path: ${filePath}`,
-    },
-  });
+  const resolved = path.resolve(call.cwd ?? ".", filePath);
+  const extension = path.extname(resolved).toLowerCase();
+  const head = readHead(resolved);
+  const kind = head === null ? null : fileKind(head);
+  if (kind?.kind === "pdf" || extension === ".pdf") return deny(`Read shows a PDF's pages as images, which cannot be screened. Use pdftotext to read its text. Path: ${filePath}`);
+  if (kind === null) {
+    // A file with an image's name but a format the screen does not know is refused; anything else is text.
+    return head !== null && IMAGE_EXTENSIONS.has(extension) ? deny(`This file has an image's name but no image format the screen knows. Path: ${filePath}`) : "";
+  }
+  try {
+    const verdict = await screen({ type: kind.type, bytes: readFileSync(resolved) });
+    return verdict === null ? "" : deny(`This image was flagged by the screen for known abuse images and must not be opened or copied. Path: ${filePath}`);
+  } catch (err) {
+    return deny(`The image could not be screened (${(err as Error).message.slice(0, 200)}), so it cannot be opened now. Path: ${filePath}`);
+  }
 }
 
 /** The box's settings with the hook added. */
-export function withImageGuard(settings: Record<string, any>): Record<string, any> {
-  const command = `"${process.execPath}" "${import.meta.path}" || exit 2`;
-  const guard = { matcher: "Read", hooks: [{ type: "command", command, timeout: 10 }] };
+export function withImageGuard(settings: Record<string, any>, envFile: string): Record<string, any> {
+  const command = `"${process.execPath}" "${import.meta.path}" "${envFile}" || exit 2`;
+  const guard = { matcher: "Read", hooks: [{ type: "command", command, timeout: HOOK_TIMEOUT_SECONDS }] };
   return { ...settings, disableAllHooks: false, hooks: { ...settings.hooks, PreToolUse: [...(settings.hooks?.PreToolUse ?? []), guard] } };
 }
 
 /** Writes the box's settings file plus the hook into the run folder and returns
- *  the new file's path, for `claude --settings`. */
-export function guardedSettingsFile(runDir: string, settingsFile: string): string {
+ *  the new file's path, for `claude --settings`. `envFile` is the runner's env
+ *  file, from which the hook reads the Arachnid login. */
+export function guardedSettingsFile(runDir: string, settingsFile: string, envFile: string): string {
   // A box with no settings file still gets the hook. A file that cannot be
   // parsed throws: starting Claude without the box's own rules would be worse.
   const settings = existsSync(settingsFile) ? JSON.parse(readFileSync(settingsFile, "utf8")) : {};
   const file = path.join(runDir, "settings.json");
-  writeFileSync(file, JSON.stringify(withImageGuard(settings)));
+  writeFileSync(file, JSON.stringify(withImageGuard(settings, envFile)));
   return file;
 }
 
-if (import.meta.main) process.stdout.write(hookAnswer(await Bun.stdin.text()));
+/** Sets the Arachnid login from the env file, because a Claude's own
+ *  environment does not hold it. A missing file leaves it unset, and the
+ *  screen then refuses every image. */
+function loadArachnidLogin(envFile: string | undefined) {
+  if (!envFile || !existsSync(envFile)) return;
+  for (const line of readFileSync(envFile, "utf8").split("\n")) {
+    const [name, ...value] = line.split("=");
+    if (name && ARACHNID_LOGIN_NAMES.includes(name.trim())) process.env[name.trim()] = value.join("=").trim().replace(/^["']|["']$/g, "");
+  }
+}
+
+if (import.meta.main) {
+  loadArachnidLogin(process.argv[2]);
+  process.stdout.write(await hookAnswer(await Bun.stdin.text()));
+}

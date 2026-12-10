@@ -25,10 +25,10 @@ const X_THOUGHTS = `Basically if you can show that something said in the tweet i
 /** Jim's nudge to research more, the variant on of claude_x_research_nudge.
  *  Common Notes posts always get their own nudge. */
 const X_RESEARCH_NUDGE = ` Different tweets can require completely different orders of magnitude of research. Please make sure you understand the situation deeply and do the necessary research.`;
-// 2026-11-09: three Claude accounts were banned after outside images reached the model; until a CSAM screen
-// sits in front of them, the writer never fetches or opens an image.
-export const NO_IMAGES = "Never download, save or open an image or screenshot from the post or any other page. Never open a PDF with Read either, because Read shows its pages as images; to use a PDF source, take its text with pdftotext. Work from text only: the post, its captions and alt text, and the text of your sources. Give every subagent you start this same rule, word for word.";
-const NO_IMAGES_POST = `${NO_IMAGES} If a claim can only be checked by looking at an image, treat that passage as too_hard.`;
+// Since GOO-953 (2026-12-10) a Claude may look at any image: the image guard screens each one it
+// opens with Read (imageGuard.ts). Only a PDF cannot be opened with Read, because its pages would
+// reach the model as images that no screen checked.
+const IMAGES_AND_PDFS = "To look at an image, download it into your run folder and open it with Read. Read cannot open a PDF; take a PDF's text with pdftotext.";
 const WITH_THOUGHTS = "with_thoughts";
 /** The arm on of claude_cn_background (2026-12-01). The two kinds are the ones
  *  Nathan was shown samples of; arguing with a thesis and confirming a claim
@@ -102,7 +102,7 @@ export function postPrompt(params: { item: QueueItem; dir: string; runDir: strin
 
 ## How to work here
 
-The post is in ${dir}. post.md is its text, and meta.json holds its item id (${item.id}), address and creator. For a video, cues.json holds the caption timings. Your run folder is ${runDir}. Write every file there, and tell your subagents to do the same. ${NO_IMAGES_POST}
+The post is in ${dir}. post.md is its text, and meta.json holds its item id (${item.id}), address and creator. For a video, cues.json holds the caption timings. Your run folder is ${runDir}. Write every file there, and tell your subagents to do the same. ${IMAGES_AND_PDFS}
 
 To save a note, write a JSON file to your run folder and run \`bun run claude-notes draft <file>\` from ${REPO}. A draft with outcome "note" goes up on commonnotes.net at once as an AI note. So run the command exactly once per draft, with no other arguments.
 

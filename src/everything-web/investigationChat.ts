@@ -20,8 +20,9 @@ import type { ChatFile, ChatMessage } from "./src/lib/investigationChat";
  * Claude may read files and the web but may not change anything. It starts in
  * the investigation's folder and may also read ~/dev/data, where the
  * investigations keep their data outside the repository. The note writer's
- * hook that refuses every Read of an image or PDF (src/claude-notes/
- * imageGuard.ts) runs here too, because the posts come from X's feeds. */
+ * hook that screens every image Claude opens with Read and refuses a PDF
+ * (src/claude-notes/imageGuard.ts) runs here too, because the posts come from
+ * X's feeds. It reads the Arachnid login from the runner's env file. */
 
 const SCRIPTS_JIM = path.resolve(__dirname, "../scripts_jim");
 const REPO = path.resolve(__dirname, "../..");
@@ -46,8 +47,9 @@ function addMessage(file: string, message: Omit<ChatMessage, "at">, sessionId?: 
 /** The image guard's settings, for `claude --settings`. The guard module runs
  *  only under Bun, and the development server runs under Node, so Bun writes
  *  them. */
+const RUNNER_ENV_FILE = process.env.CN_ENV_FILE ?? path.join(os.homedir(), ".config/cn-notes/env");
 const imageGuardSettings = () =>
-  execFileSync("bun", ["-e", 'import { withImageGuard } from "./src/claude-notes/imageGuard"; console.log(JSON.stringify(withImageGuard({})))'], { cwd: REPO, encoding: "utf-8" }).trim();
+  execFileSync("bun", ["-e", `import { withImageGuard } from "./src/claude-notes/imageGuard"; console.log(JSON.stringify(withImageGuard({}, ${JSON.stringify(RUNNER_ENV_FILE)})))`], { cwd: REPO, encoding: "utf-8" }).trim();
 
 /** Runs Claude on the message and saves its answer, or what went wrong. */
 function answer(folder: string, id: string, text: string, sessionId: string | null, settings: string, onDone: () => void) {

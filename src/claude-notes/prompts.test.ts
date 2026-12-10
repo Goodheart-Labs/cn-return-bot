@@ -1,14 +1,15 @@
 import { describe, expect, test } from "bun:test";
-import { NO_IMAGES, postPrompt } from "./prompts";
+import { postPrompt } from "./prompts";
 
 // Fakes carry only what the prompt builders read; the rest is cast away.
 const item = { id: "item-1", url: "https://example.com/post", title: "A post" } as any;
 
-describe("writer prompts never ask for images", () => {
-  test("post prompt", () => {
+describe("the post prompt's images", () => {
+  test("forbids no image and says how to read a PDF", () => {
     const p = postPrompt({ item, dir: "/d", runDir: "/r", picks: {}, asked: { requests: [] } as any });
-    expect(p).toContain(NO_IMAGES);
-    expect(p).not.toMatch(/download (them|the images)|look at (them|the images)|If the post has images/);
+    expect(p).not.toMatch(/Never (download|open)/);
+    expect(p).toContain("open it with Read");
+    expect(p).toContain("pdftotext");
   });
 });
 

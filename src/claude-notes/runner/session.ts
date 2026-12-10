@@ -123,7 +123,7 @@ function isolatedScript(runDir: string, command: ClaudeCommand, isolated: NonNul
  *  file inside the session, so they never appear in a process's arguments. */
 export function startSession(session: string, runDir: string, prompt: string, command: ClaudeCommand) {
   writeFileSync(path.join(runDir, "prompt.md"), prompt);
-  guardedSettingsFile(runDir, RUN_SETTINGS);
+  guardedSettingsFile(runDir, RUN_SETTINGS, ENV_FILE);
   const lines = command.isolated ? isolatedScript(runDir, command, command.isolated) : writerScript(runDir, command);
   writeFileSync(path.join(runDir, "run.sh"), [...lines, `echo $? > ${path.join(runDir, "exit-code")}`].join("\n"));
   const started = spawnSync("tmux", ["new-session", "-d", "-s", session, "bash", path.join(runDir, "run.sh")]);

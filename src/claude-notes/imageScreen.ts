@@ -3,9 +3,9 @@
  * the wsdm-notewriter repository.
  *
  * Nathan's Claude account was banned once because tweets carried images of
- * child sexual abuse. The prompts forbid opening images, and imageGuard.ts
- * refuses every Read of one. This is one more layer in front: a job whose
- * input links to a flagged image gets no Claude at all.
+ * child sexual abuse. A job whose input links to a flagged image gets no
+ * Claude at all. Since GOO-953 (2026-12-10) a Claude may look at any image,
+ * and imageGuard.ts screens each one it opens with Read the same way.
  *
  * Each image is downloaded into memory, never onto the disk, and sent to
  * Arachnid Shield, the Canadian Centre for Child Protection's free API. It
@@ -54,7 +54,7 @@ export const imageScreenOn = () => Boolean(process.env.ARACHNID_SHIELD_USERNAME)
 /** `reason` says what Arachnid matched, never the image's address. "off" means the host has no Arachnid Shield login. */
 export type ImageScreen = { kind: "clear"; screened: number; passedOver: number } | { kind: "flagged"; reason: string } | { kind: "off" };
 
-type Image = { type: string; bytes: Buffer };
+export type Image = { type: string; bytes: Buffer };
 
 /** The image, or null when it cannot be had or is not an image. */
 async function downloadImage(url: string): Promise<Image | null> {
@@ -90,7 +90,7 @@ async function arachnidVerdict(image: Image): Promise<{ classification: string; 
 }
 
 /** Why the image stops the job, or null when it passes. */
-async function screenImage(image: Image): Promise<string | null> {
+export async function screenImage(image: Image): Promise<string | null> {
   const arachnid = await arachnidVerdict(image);
   return arachnid.classification === ARACHNID_NO_MATCH ? null : `Arachnid Shield: ${arachnid.classification} (${arachnid.matchType ?? "unknown"} match)`;
 }
