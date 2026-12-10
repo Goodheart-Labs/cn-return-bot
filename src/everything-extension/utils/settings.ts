@@ -1,6 +1,7 @@
 import { browser } from "#imports";
 import { DEFAULT_MARGIN_OPTIONS, type CardPlacement } from "@cn/core/marginCards";
 import type { NoteStatus } from "@cn/core/noteScore";
+import type { XStanding } from "@cn/core/tweetNotes";
 import { DEFAULT_PILL_PALETTE, type PillPalette } from "@cn/features/notes/pillPalette";
 
 // The pages the user has already asked us to cover with "Check this page".
@@ -58,24 +59,51 @@ const NOTE_DISPLAY_KEY = "cn:noteDisplay";
 export type NoteDisplay = "open" | "collapse" | "dot" | "hide";
 export type NoteDisplaySettings = Record<NoteStatus, NoteDisplay>;
 
-const NOTE_DISPLAYS: readonly NoteDisplay[] = ["open", "collapse", "dot", "hide"];
+export const NOTE_DISPLAYS: readonly NoteDisplay[] = ["open", "collapse", "dot", "hide"];
 
 // Jim's call on 2026-09-29: helpful notes are open, notes that need ratings
 // wait for a click, and unhelpful notes only leave their dot.
 export const DEFAULT_NOTE_DISPLAY: NoteDisplaySettings = { helpful: "open", needs_ratings: "collapse", not_helpful: "dot" };
 
+/** A display choice per note status, kept in sync storage under one key. */
+export interface DisplaySetting<S extends string> {
+  get(): Promise<Record<S, NoteDisplay>>;
+  update(patch: Partial<Record<S, NoteDisplay>>): Promise<void>;
+  onChanged(callback: () => void): () => void;
+}
+
 /** A stored value that is not one of today's choices falls back to the
  *  default. Early test builds stored "show" and "faint" choices that no
  *  longer exist. */
-export async function getNoteDisplay(): Promise<NoteDisplaySettings> {
-  const stored = await readSyncObject<NoteDisplaySettings>(NOTE_DISPLAY_KEY);
-  const valid = Object.entries(stored).filter(([, display]) => NOTE_DISPLAYS.includes(display));
-  return { ...DEFAULT_NOTE_DISPLAY, ...Object.fromEntries(valid) };
+function displaySetting<S extends string>(key: string, defaults: Record<S, NoteDisplay>, choices: readonly NoteDisplay[]): DisplaySetting<S> {
+  return {
+    async get() {
+      const stored = await readSyncObject<Record<S, NoteDisplay>>(key);
+      const valid = Object.entries(stored).filter(([status, display]) => status in defaults && choices.includes(display as NoteDisplay));
+      return { ...defaults, ...Object.fromEntries(valid) };
+    },
+    update: (patch) => patchSyncObject(key, patch),
+    onChanged: (callback) => onSyncKeyChanged(key, callback),
+  };
 }
 
-export async function updateNoteDisplay(patch: Partial<NoteDisplaySettings>): Promise<void> {
-  await patchSyncObject(NOTE_DISPLAY_KEY, patch);
-}
+export const NOTE_DISPLAY_SETTING = displaySetting<NoteStatus>(NOTE_DISPLAY_KEY, DEFAULT_NOTE_DISPLAY, NOTE_DISPLAYS);
+export const { get: getNoteDisplay, update: updateNoteDisplay, onChanged: onNoteDisplayChanged } = NOTE_DISPLAY_SETTING;
+
+// The cards under tweets on x.com have their own choices, keyed by what X
+// itself does with a note we sent there (XStanding). Jim's call on
+// 2026-12-10: a note X already shows is hidden, so the page stays as X drew
+// it. A note that still needs ratings on X opens, and one X's raters rejected
+// waits behind its one-line bar. A tweet has no passage to mark, so there is
+// no "dot" choice here. Common Notes' own notes on a tweet follow the general
+// choices above.
+export type XNoteDisplaySettings = Record<XStanding, NoteDisplay>;
+export const X_NOTE_DISPLAY_CHOICES: readonly NoteDisplay[] = ["open", "collapse", "hide"];
+export const X_NOTE_DISPLAY_SETTING = displaySetting<XStanding>(
+  "cn:xNoteDisplay",
+  { shown_on_x: "hide", needs_ratings_on_x: "open", not_helpful_on_x: "collapse" },
+  X_NOTE_DISPLAY_CHOICES,
+);
 
 /** Reads an object this module keeps in sync storage, or an empty one. */
 async function readSyncObject<T extends object>(key: string): Promise<Partial<T>> {
@@ -100,8 +128,6 @@ function onSyncKeyChanged(key: string, callback: () => void): () => void {
   browser.storage.onChanged.addListener(listener);
   return () => browser.storage.onChanged.removeListener(listener);
 }
-
-export const onNoteDisplayChanged = (callback: () => void) => onSyncKeyChanged(NOTE_DISPLAY_KEY, callback);
 
 /** Fires when the general settings object changes, on every context. The note
  *  mounts use it to flip between the margin and classic note styles without a
