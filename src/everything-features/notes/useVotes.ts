@@ -5,6 +5,7 @@ import { castVoteWithDonation, type MintedDonation } from "@cn/core/donations";
 import { currentPlatform } from "@cn/core/extensionStorage";
 import { castNnnVote, clearNnnVote, fetchMyNnnVotes, fetchNnnEntry } from "@cn/core/noteNotNeeded";
 import { fetchNote } from "@cn/core/notes";
+import type { TweetNoteOrigin } from "@cn/core/tweetNotes";
 import type { NnnRow, NoteRow } from "@cn/core/types";
 import { castVote, clearVote, fetchMyVotes, type Vote } from "@cn/core/votes";
 import { useActingUser } from "../auth/useActingUser";
@@ -132,4 +133,18 @@ export const useVoteOnXNote = (): ((twin: { id: string }, vote: Vote) => Promise
     cast: (twin: { id: string }, vote, _previousVote, user) => castVote(twin.id, user.id, vote, currentPlatform()),
     clear: clearVote,
     refresh: (client) => client.invalidateQueries({ queryKey: queryKeys.noteTallies }),
+  });
+
+/** Returns the function that casts, changes or retracts a vote on a note the
+ *  extension shows under a tweet. Either kind is an ordinary note vote: on an
+ *  X note it goes to the twin and mints no donation, on a Common Notes note it
+ *  mints one as it does anywhere else. */
+export const useVoteOnTweetNote = (): ((note: { id: string; origin: TweetNoteOrigin }, vote: Vote) => Promise<unknown>) =>
+  useVoting({
+    votesKey: queryKeys.myVotes,
+    cast: (note: { id: string; origin: TweetNoteOrigin }, vote, _previousVote, user): Promise<unknown> =>
+      note.origin === "x" ? castVote(note.id, user.id, vote, currentPlatform()) : castVoteWithDonation({ noteId: note.id, vote, user, platform: currentPlatform() }),
+    clear: clearVote,
+    refresh: (client) => client.invalidateQueries({ queryKey: queryKeys.noteTallies }),
+    onSignedOut: (note) => track("vote_gated_login", { note_id: note.id }),
   });
