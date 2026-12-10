@@ -40,7 +40,7 @@ export type NoteScoringStatus = {
 
 /** How X's evaluator scored a test-mode note. Each outcome names an
  *  evaluator, such as ClaimOpinion or UrlValidity, and its bucket, such as
- *  high or low. Admission is decided on these (src/x-watch/admission.ts). */
+ *  high or low. Admission is decided on these (deprecated/x-notewriter/src/x-watch/admission.ts). */
 export type NoteTestResult = {
   evaluation_outcome?: { evaluator_type: string; evaluator_score_bucket: string }[];
 };

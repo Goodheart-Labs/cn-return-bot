@@ -1,11 +1,11 @@
 /* The Claude note writer's runner (GOO-580, GOO-787). It runs all the time as
  * a systemd service, on the devbox since 2026-11-25 (GOO-876) and on Nathan's
- * ai-box before, and starts one
- * headless Claude per job: a Common Notes post, an X tweet the X run handed to
- * Claude, a note to judge, a creator whose X account nobody looked up, and a
- * reviewer's message. Since GOO-787 its Claudes run on Jim's notewriter
- * account, whose login is in its own config folder (CLAUDE_CONFIG_DIR in the
- * unit file). The same code runs on hq as claude-hq-nathan, for posts only.
+ * ai-box before, and starts one headless Claude per job: a Common Notes post,
+ * a note to judge, a creator whose X account nobody looked up, and a
+ * reviewer's message. It no longer writes notes for X tweets. That job lives
+ * in the wsdm-notewriter repository now. Since GOO-787 its Claudes run on
+ * Jim's notewriter account, whose login is in its own config folder
+ * (CLAUDE_CONFIG_DIR in the unit file). The same code runs on hq as claude-hq-nathan, for posts only.
  *
  * The scheduler (scheduler.ts) does what is the same for every job, and one
  * module per kind in ../jobs/ does the rest. This file wires them up and runs
@@ -21,8 +21,7 @@ import { judgeJob } from "../jobs/judge";
 import type { JobKind } from "../jobs/kind";
 import { postJob } from "../jobs/post";
 import { reviewAnswerJob } from "../jobs/reviewAnswer";
-import { pangramJob } from "../jobs/pangram";
-import { tweetJob } from "../jobs/tweet";
+import { quoteChangeJob } from "../jobs/quoteChange";
 import { xHandleJob } from "../jobs/xHandle";
 import { EXAMPLES_PATH, REPO } from "../prompts";
 import { imageScreenOn } from "../imageScreen";
@@ -31,7 +30,7 @@ import { recordClaudeRun } from "../store";
 import { DRAIN_FILE, mayStartClaudes, POSTS_ONLY, weeklyUsage } from "./planUsage";
 import { createScheduler } from "./scheduler";
 import { runUsage } from "./runUsage";
-import { claudeFailure, runFolder, RUNS_DIR, sessionAlive, sessionStartedAt, startSession, stopSession } from "./session";
+import { claudeFailure, RUNS_DIR, sessionAlive, startSession, stopSession } from "./session";
 
 const POLL_MS = 30_000;
 /** Run folders older than this are deleted. By then their job is closed and
@@ -44,12 +43,12 @@ const RUNNER_STATE_FILE = path.join(RUNS_DIR, "runner-state");
 
 /** The kinds in the order their waiting work starts: the small and urgent
  *  first, posts last, since they take a slot for the longest. */
-const KINDS: JobKind<any>[] = POSTS_ONLY ? [postJob] : [reviewAnswerJob, tweetJob, pangramJob, judgeJob, xHandleJob, postJob];
+const KINDS: JobKind<any>[] = POSTS_ONLY ? [postJob] : [reviewAnswerJob, judgeJob, xHandleJob, quoteChangeJob, postJob];
 
 const scheduler = createScheduler({
   kinds: KINDS,
-  sessions: { start: startSession, alive: sessionAlive, stop: stopSession, startedAt: sessionStartedAt, failure: claudeFailure, usage: runUsage },
-  runFolder,
+  sessions: { start: startSession, alive: sessionAlive, stop: stopSession, failure: claudeFailure, usage: runUsage },
+  runsDir: RUNS_DIR,
   mayStart: mayStartClaudes,
   weekly: weeklyUsage,
   recordRun: recordClaudeRun,
@@ -78,8 +77,7 @@ function refreshExamples() {
 
 let prunedAt = 0;
 
-/** Deletes the run folders not touched for 30 days, once a day. A tweet's
- *  folder is about 100 KB, so a month of them is about half a gigabyte. */
+/** Deletes the run folders not touched for 30 days, once a day. */
 function pruneRunFolders() {
   if (Date.now() - prunedAt < DAY_MS) return;
   prunedAt = Date.now();
@@ -92,14 +90,14 @@ function pruneRunFolders() {
 
 mkdirSync(RUNS_DIR, { recursive: true });
 console.log(`Claude note writer runner started in ${REPO}, running ${KINDS.map((kind) => kind.name).join(", ")}, ${imageScreenOn() ? "with" : "without"} the image screen`);
-for (let first = true; ; first = false) {
+for (;;) {
   refreshExamples();
   pruneRunFolders();
   // On API v2 any call is the sign of life that cn-walk's silence watch looks
   // for. On v1 the pace update every 5 minutes is.
   await claudeQueue().signOfLife();
   await weeklyUsage();
-  await scheduler.tick(first);
+  await scheduler.tick();
   writeRunnerState();
   await Bun.sleep(POLL_MS);
 }

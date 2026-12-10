@@ -12,7 +12,7 @@ import { PANGRAM_EXAMPLES_PATH, PANGRAM_VERDICT_SCHEMA, pangramPrompt } from "..
 import { resultEvent } from "../runner/session";
 import { CLAUDE_RUN_TAGS } from "../usageShare";
 import { X_SHARES } from "../xShare";
-import { failXTweet, markXTweetRunning, openXTweets, type PangramVerdict, savePangramVerdict, xTweetIsOpen, type XTweet } from "../xTweets";
+import { failXTweet, markXTweetRunning, type PangramVerdict, savePangramVerdict, waitingXTweets, xTweetIsOpen, type XTweet } from "../xTweets";
 import { type JobKind, mayRetry, STOP_BEFORE_DEADLINE_MS } from "./kind";
 import { sweptAt } from "./tweet";
 
@@ -27,11 +27,7 @@ export const pangramJob: JobKind<XTweet> = {
   key: (tweet) => tweet.runId,
 
   async waiting() {
-    return (await openXTweets(PANGRAM_BOT)).waiting.filter((tweet) => sweptAt(tweet) - STOP_BEFORE_DEADLINE_MS > Date.now());
-  },
-
-  async held() {
-    return (await openXTweets(PANGRAM_BOT)).running;
+    return (await waitingXTweets(PANGRAM_BOT)).filter((tweet) => sweptAt(tweet) - STOP_BEFORE_DEADLINE_MS > Date.now());
   },
 
   async prepare(tweet, _runDir, attempt) {

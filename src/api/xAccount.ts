@@ -2,9 +2,10 @@
  * The X accounts our Community Notes go out from (GOO-851).
  *
  * `stilt` is the first notewriter account. X shows it under the alias
- * wholesome-raspberry-stilt. The X run on GitHub Actions writes its notes.
- * `wsdm` is the WSDM Cup account. The cn-x-watch daemon on the services box
- * writes its notes (src/x-watch/).
+ * wholesome-raspberry-stilt. X paused it on 2026-11-25.
+ * `wsdm` is the WSDM Cup account. The wsdm-notewriter repository writes its
+ * notes since GOO-928. The old copy of that code is in
+ * deprecated/x-notewriter/src/x-watch/.
  *
  * A process works for exactly one account, named by the environment variable
  * X_ACCOUNT. Without it the process works for `stilt`, so the X run, the

@@ -9,10 +9,9 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from "fs";
 import * as path from "path";
 import type { Json } from "../../everything-core/database.types";
 import { cnPostPicks } from "../../pipeline/ab-testing/abTests";
-import { CLAUDE_CODE_BOT } from "../../pipeline/orchestration/claudeTweets";
 import { EXAMPLES_PATH, postPrompt } from "../prompts";
 import { claudeQueue } from "../queue";
-import { claudeDraftsSince, endPostRun, logEvent, type PostRunOutcome, type QueueItem, readItem, RUN_ID_ENV, startPostRun } from "../store";
+import { CLAUDE_CODE_BOT, claudeDraftsSince, endPostRun, logEvent, type PostRunOutcome, type QueueItem, readItem, RUN_ID_ENV, startPostRun } from "../store";
 import { take } from "../take";
 import { CLAUDE_RUN_TAGS } from "../usageShare";
 import { type EndedRun, type JobKind, mayRetry, STOP_BEFORE_DEADLINE_MS } from "./kind";
@@ -66,10 +65,6 @@ function readReport(runDir: string): Record<string, unknown> | null {
   }
 }
 
-async function heldPost(open: { reservation: string; itemId: string; deadline: string }): Promise<HeldPost> {
-  return { assignment: open.reservation, deadline: open.deadline, item: await readItem(open.itemId) };
-}
-
 /** Finishes or fails the post's reservation. The time limit stops a Claude
  *  before the reservation's deadline, so this only meets an expired
  *  reservation when the runner itself was down past it. Its notes are posted
@@ -121,13 +116,9 @@ export const postJob: JobKind<HeldPost> = {
     while (posts.length < limit) {
       const reserved = await claudeQueue().next();
       if (!reserved) break;
-      posts.push(await heldPost(reserved));
+      posts.push({ assignment: reserved.reservation, deadline: reserved.deadline, item: await readItem(reserved.itemId) });
     }
     return posts;
-  },
-
-  async held() {
-    return Promise.all((await claudeQueue().held()).map(heldPost));
   },
 
   /** Takes the post. A skipped or flagged post is finished without a Claude,

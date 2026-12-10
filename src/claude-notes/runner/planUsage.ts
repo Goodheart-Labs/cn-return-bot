@@ -1,7 +1,7 @@
 /* The Claude plan the runner spends, and whether it may start Claudes.
  *
  * Every 5 minutes the runner reads the plan's weekly usage, stores it for the
- * dashboard and the X share, and turns it into its pace: how often it wants a
+ * dashboard and the pacing, and turns it into its pace: how often it wants a
  * feed post, and whether it takes reader requests (GOO-587, GOO-724). It tells
  * Slack when its login is dead or the usage cannot be read (GOO-819). */
 
@@ -29,9 +29,16 @@ const PAUSE_FILE = process.env.CN_PAUSE_FILE ?? "/srv/ai-box/PAUSE";
 export const DRAIN_FILE = process.env.CN_DRAIN_FILE ?? "/var/lib/cn-notes-deploy/draining";
 /** A second runner on another Claude plan (CN_POSTS_ONLY=1, with its own
  *  CN_NOTEWRITER), such as hq's, writes Common Notes posts and nothing else.
- *  Its plan's readings stay out of the usage table, whose pacing and X share
- *  are claude-devbox's. */
+ *  It stores no readings of its plan. */
 export const POSTS_ONLY = process.env.CN_POSTS_ONLY === "1";
+
+/** CN_X_TWEETS once made a runner take the X account's tweets. That job now
+ *  lives in the wsdm-notewriter repository. A runner that still has the
+ *  variable was meant for tweets, so it stops here instead of quietly writing
+ *  Common Notes posts on a plan meant for X. */
+if (process.env.CN_X_TWEETS) {
+  throw new Error("CN_X_TWEETS is set, but the X tweet job moved to the wsdm-notewriter repository. Remove the variable from this runner's environment.");
+}
 
 let usage: UsageReading | null = null;
 let usageReadAt = 0;

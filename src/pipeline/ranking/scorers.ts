@@ -57,7 +57,3 @@ export function getScorer(name: string): Scorer {
   if (!s) throw new Error(`Unknown scorer "${name}". Known: ${Object.keys(SCORERS).join(", ")}`);
   return s;
 }
-
-export function shadowScores(f: RankFeatures): Record<string, number> {
-  return Object.fromEntries(Object.values(SCORERS).map((s) => [s.name, s.scoreAdmission(f)]));
-}

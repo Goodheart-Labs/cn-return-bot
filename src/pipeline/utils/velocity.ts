@@ -108,28 +108,6 @@ export function formatVelocity(v: number | null): string {
 // without a prediction.
 export const REGULAR_VELOCITY_FLOOR_PER_HOUR = 15_000;
 
-// ── Topic velocity floor ────────────────────────────────────────────────────
-// This floor comes from the same experiment in the week of 2026-07-20. The
-// analysis is in src/scripts_rob/2026_07_20_rating_velocity. The chance that a
-// post's note is ever rated collapses once the velocity at the moment we saw
-// the post is low. Topic notes are also expensive, because they run the full
-// pipeline and inject a reference document. So the slots we reserve for topic
-// posts should go to fast posts only.
-//
-// There is one floor and one policy, enforced at both routes that discover
-// topic posts. The first is the pre-pass work list in
-// generateMisinfoCandidates.buildWorkList. The second is the curation fill on
-// the regular pool in regularFeedTopicCuration.fillWithTopicPriority. Posts
-// below the floor are dropped and logged rather than queued. Their stored
-// sighting verdict makes a later retry free. A post that speeds up before a
-// later fetch clears the floor then.
-//
-// An unknown velocity fails open. Set this to 0 to disable the floor. If fewer
-// than about 5 qualifying posts a day survive the whole note-writing funnel on
-// two days in a row, lower this to 2_000. That is the velocity at which the
-// analysis found display collapsing.
-export const MISINFO_TOPIC_VELOCITY_FLOOR_PER_HOUR = 4_000;
-
 /**
  * Tests an already-computed velocity against a floor. An unknown velocity,
  * which arrives as null, counts as being above the floor. A change in the shape

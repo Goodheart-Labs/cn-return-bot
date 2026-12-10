@@ -19,7 +19,6 @@ import type { SubtitleCue } from "../pipeline/media/youtubeCaptions";
 import type { NoteTallyFields } from "../everything-core/noteBelief";
 import { noteStatus } from "../everything-core/noteScore";
 import { backgroundNoteRefusal } from "../pipeline/ab-testing/abTests";
-import { CLAUDE_CODE_BOT } from "../pipeline/orchestration/claudeTweets";
 import { CLAUDE_NOTEWRITER } from "../notewriters/ids";
 import { shuffled, type JudgedNote, type JudgeExample, type Judgement } from "./judge";
 import type { RunUsage } from "./runner/runUsage";
@@ -361,6 +360,11 @@ export async function flagItem(itemId: string, reason: string): Promise<number> 
 /** The environment variable through which a post's Claude, and every command
  *  it runs, knows its run row. The draft command stores it on each draft. */
 export const RUN_ID_ENV = "CN_RUN_ID";
+
+/** The bot name on the pipeline runs of the Claude note writer. It is the
+ *  name of its arm in the X bot A/B test, from when the same writer also
+ *  checked X tweets (GOO-527). */
+export const CLAUDE_CODE_BOT = "claude-code";
 
 /** Writes the everything_pipeline_runs row of one post's Claude run, with the
  *  post's A/B picks, the way the pipeline writes one per claim. So the same

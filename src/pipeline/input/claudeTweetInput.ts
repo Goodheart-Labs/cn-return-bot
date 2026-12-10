@@ -1,12 +1,12 @@
 /**
- * The input a Claude Code note writer reads for one tweet (GOO-527).
+ * The input an agent note writer reads for one tweet (GOO-527, GOO-734). The
+ * agent bots (src/bots/agentBots.ts) use it. It was built for the Claude Code
+ * note writer of X tweets, which now lives in the wsdm-notewriter repository.
  *
  * It is the pipeline's own user message with the replies left out. Videos keep
- * their descriptions and audio transcripts, because Claude cannot watch a
- * video. For the tweet Claude is checking, images are not described. Claude
- * gets their links instead and looks at them itself. The examples in Claude's
- * system prompt keep the image descriptions, because they are rendered once,
- * ahead of time, and nobody looks at their images then.
+ * their descriptions and audio transcripts, because the model cannot watch a
+ * video. With `describeImages` the images are described in words. Without it
+ * the input lists the image links instead.
  *
  * It runs outside any bot config, so the media are described by Gemini, the
  * model the media analysis falls back to.
