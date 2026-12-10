@@ -9,7 +9,7 @@
  *
  * A process works for exactly one account, named by the environment variable
  * X_ACCOUNT. Without it the process works for `stilt`, so the feedback job
- * needs no change. Every row of pipeline_runs and notes says which account it
+ * and the Signal bot need no change. Every row of pipeline_runs and notes says which account it
  * belongs to (migration 196), and each process reads and writes only its own
  * account's rows.
  *

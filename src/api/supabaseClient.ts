@@ -1,5 +1,6 @@
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
 import { fetchAllRows as fetchAllRowsShared } from "../everything-core/paging";
+import type { Post } from "./fetchEligiblePosts";
 import { stripNullChars } from "../utils/stripNullChars";
 import { currentXAccount } from "./xAccount";
 
@@ -75,6 +76,41 @@ export function getSupabaseClient(): SupabaseClient {
 
   supabaseInstance = createClient(supabaseUrl, supabaseKey);
   return supabaseInstance;
+}
+
+/**
+ * Maps a Post from the eligibility endpoint onto the columns that the `tweets`
+ * and `feed_tweets` tables have in common. It derives has_video, has_photo,
+ * media_count and video_duration_ms from post.media. It stores the complete raw
+ * X API object in raw_tweet. Each caller adds the timestamps that only its own
+ * table has.
+ */
+function postToTweetRow(post: Post) {
+  const videoMedia = post.media?.find((m) => m.type === "video");
+  return {
+    tweet_id: post.id,
+    author_id: post.author_id,
+    author_name: post.author_name,
+    author_description: post.author_description,
+    author_followers: post.author_followers,
+    author_tweet_count: post.author_tweet_count,
+    text: post.text,
+    posted_at: post.created_at,
+    impressions: post.public_metrics?.impression_count,
+    likes: post.public_metrics?.like_count,
+    retweets: post.public_metrics?.retweet_count,
+    replies: post.public_metrics?.reply_count,
+    quotes: post.public_metrics?.quote_count,
+    bookmarks: post.public_metrics?.bookmark_count,
+    media: post.media ?? null,
+    referenced_tweets: post.referenced_tweets ?? null,
+    referenced_tweet_data: post.referenced_tweet_data ?? null,
+    raw_tweet: post.raw ?? null,
+    has_video: !!videoMedia,
+    has_photo: post.media?.some((m) => m.type === "photo") ?? false,
+    media_count: post.media?.length ?? 0,
+    video_duration_ms: videoMedia?.duration_ms,
+  };
 }
 
 export class SupabaseLogger {
@@ -493,4 +529,94 @@ export class SupabaseLogger {
     return Number(data ?? 0);
   }
 
+  /**
+   * Writes the notes row after a successful submission. This is an upsert
+   * rather than an insert because the scraper may have created the row already,
+   * with a cn_status and a view_count, before our API response landed. In that
+   * case we want to add the submission metadata to the existing row instead of
+   * failing on the unique constraint.
+   */
+  async logNoteSubmission(note: NoteInsert): Promise<Note | null> {
+    const { data, error } = await this.client
+      .from("notes")
+      .upsert({ ...note, x_account: currentXAccount() }, { onConflict: "note_id" })
+      .select()
+      .single();
+
+    if (error) {
+      console.error("[SupabaseLogger] Error logging note:", error);
+      throw error;
+    }
+
+    console.log(`[SupabaseLogger] Successfully logged note: ${note.note_id}`);
+    return data;
+  }
+
+  async markCandidateSubmitted(runId: string, noteId: string): Promise<void> {
+    const { error } = await this.client
+      .from("pipeline_runs")
+      .update({
+        outcome: "submitted",
+        final_stage: "submission",
+        note_id: noteId,
+      })
+      .eq("id", runId);
+
+    if (error) {
+      console.error("[SupabaseLogger] Error marking candidate submitted:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Marks a pipeline run as expired. That happens when the tweet was deleted or
+   * became ineligible while we were submitting the note.
+   */
+  async markCandidateExpired(runId: string, reason: string): Promise<void> {
+    const { error } = await this.client
+      .from("pipeline_runs")
+      .update({
+        outcome: "rejected",
+        outcome_reason: reason,
+        final_stage: "submission",
+      })
+      .eq("id", runId);
+
+    if (error) {
+      console.error("[SupabaseLogger] Error marking candidate expired:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Inserts the tweets we fetched from the eligibility endpoint. It only ever
+   * inserts. A row whose tweet_id already exists is skipped, so its engagement
+   * metrics stay frozen at the values we saw the first time.
+   */
+  async bulkInsertNewTweets(posts: Post[]): Promise<void> {
+    if (!posts.length) return;
+    const now = new Date().toISOString();
+    const rows = posts.map((post) => ({ ...postToTweetRow(post), last_updated_at: now }));
+    const { error } = await this.client.from("tweets").upsert(rows, { onConflict: "tweet_id", ignoreDuplicates: true });
+    if (error) {
+      console.error(`[SupabaseLogger] Error bulk-inserting ${rows.length} tweets:`, error);
+      throw error;
+    }
+  }
+
+  /** Notes any pipeline submitted at or after a time, oldest first; feeds the Signal notes group. */
+  async listNotesSubmittedSince(since: string, limit = 20): Promise<Array<{
+    note_id: string; tweet_id: string; note_text: string; submitted_at: string;
+  }>> {
+    const { data, error } = await this.client
+      .from("notes")
+      .select("note_id, tweet_id, note_text, submitted_at")
+      .eq("x_account", currentXAccount())
+      .gte("submitted_at", since)
+      .order("submitted_at", { ascending: true })
+      .limit(limit);
+    // PostgrestError is a plain object; wrap it so callers see a message.
+    if (error) throw new Error(`notes query failed: ${error.message}`);
+    return (data ?? []) as Array<{ note_id: string; tweet_id: string; note_text: string; submitted_at: string }>;
+  }
 }
