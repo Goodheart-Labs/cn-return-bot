@@ -15,10 +15,10 @@ skipped, so an interrupted run continues where it stopped. A run keeps the
 prompt it started with and refuses another. A note whose post is one of the
 prompt's few-shot examples is never judged.
 
-Every judge runs on Jim's notewriter account (~/.claude-cn-notewriter) and in a
+Every judge runs on the account in JUDGE_ACCOUNT and in a
 working folder outside the repository, so it reads none of the repository's
-CLAUDE.md files. Until 2026-12-10 the judges ran on Jim's main account inside
-data/judge/<run>/work/, and so read the repository's CLAUDE.md.
+CLAUDE.md files. Until 2026-12-10 the judges ran inside data/judge/<run>/work/,
+and so read the repository's CLAUDE.md.
 
 --notes names a file with one note id per line, all of them training or
 validation notes.
@@ -48,7 +48,9 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
 JUDGE_DIR = HERE / "data" / "judge"
 WORK_DIR = Path.home() / "dev/data/goo-912/judge_work"
-NOTEWRITER_ACCOUNT = Path.home() / ".claude-cn-notewriter"
+# The Claude Code account the judges run on: "main" is Jim's own account,
+# "cn-notewriter" the notewriter account (devbox bin/claude-account).
+JUDGE_ACCOUNT = "main"
 ALLOWED_NOTE_LIST_SPLITS = {"train", "val"}
 DEFAULT_PROMPT = HERE / "judge_prompt.md"
 FULL_INPUTS = HERE / "data" / "judge_inputs"
@@ -68,8 +70,13 @@ SCHEMA = {
 
 
 def claude_env() -> dict[str, str]:
-    """The environment of every Claude this investigation starts: Jim's notewriter account."""
-    return {**os.environ, "CLAUDE_CONFIG_DIR": str(NOTEWRITER_ACCOUNT)}
+    """The environment of every Claude this investigation starts, on JUDGE_ACCOUNT.
+    The devbox's `claude` launcher picks the config folder from CLAUDE_ACCOUNT and
+    overrides CLAUDE_CONFIG_DIR, so the account has to be named there (devbox
+    bin/claude-account). A Claude started from a Claude session inherits that
+    session's CLAUDE_ACCOUNT, which is why CLAUDE_CONFIG_DIR alone ran the judges
+    of 2026-12-10 morning on Jim's main account."""
+    return {**os.environ, "CLAUDE_ACCOUNT": JUDGE_ACCOUNT}
 
 
 def answer_path(run_dir: Path, note_id: str, sample: int) -> Path:
