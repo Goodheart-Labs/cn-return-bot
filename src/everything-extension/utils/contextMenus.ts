@@ -15,11 +15,7 @@ type MenuProperties = Parameters<typeof browser.contextMenus.create>[0];
  *  note works anywhere. On a covered page the content script is already
  *  mounted and opens the overlay directly. On an uncovered page the menu click
  *  grants activeTab, which lets us inject the script on demand, and posting
- *  creates the page's item at that point.
- *
- *  Chrome keeps menu items across restarts and updates, and nothing here
- *  removes an item. So when an entry is dropped from this list, its id must
- *  also be passed to `browser.contextMenus.remove`, or Chrome keeps showing it. */
+ *  creates the page's item at that point. */
 const MENUS = [
   { id: WRITE_MENU_ID, title: "Write a Common Note on this", contexts: ["selection"] },
   { id: REQUEST_MENU_ID, title: "Check these words", contexts: ["selection"] },
@@ -40,22 +36,30 @@ const MENUS = [
   },
 ] satisfies MenuProperties[];
 
-/** Makes sure every menu item exists. The background calls this each time it
- *  starts. Chrome keeps menu items between runs, so there the update succeeds
- *  and nothing is created. Firefox runs our Manifest V2 build with a persistent
- *  background page, and it forgets the menu items whenever that page stops,
- *  for example on a browser restart or when the add-on is switched off and on.
- *  There the update fails because the item is missing, and we create it.
- *  Updating first, instead of removing everything and creating it again, means
- *  an existing item never disappears, not even for a moment. */
-export async function ensureContextMenus(): Promise<void> {
-  await Promise.all(MENUS.map(async ({ id, ...properties }) => {
-    try {
-      await browser.contextMenus.update(id, properties);
-    } catch {
-      await createMenuItem({ id, ...properties });
-    }
-  }));
+/** Firefox runs our Manifest V2 build with a persistent background page, and
+ *  it never keeps the menu items of such a page. They are gone after every
+ *  browser restart and every time the add-on is switched off and on. So in
+ *  Firefox the menus are made each time the background starts.
+ *  Chrome keeps the menu items, even across restarts of the background, so
+ *  there they are made only when the extension is installed or updated.
+ *  Mozilla documents both rules on the page for `menus.create`. Safari takes
+ *  the same path as Chrome, as it always has, and nobody has seen its menus
+ *  go missing. */
+export function registerContextMenus(): void {
+  if (import.meta.env.FIREFOX) createMenusOrLog();
+  else browser.runtime.onInstalled.addListener(createMenusOrLog);
+}
+
+function createMenusOrLog(): void {
+  createContextMenus().catch((error) => console.error("[common-notes] Could not create the right-click menus:", error));
+}
+
+/** Removing every item first clears an item that an older version made and
+ *  this version no longer has, and it avoids a duplicate id when the items
+ *  already exist. */
+export async function createContextMenus(): Promise<void> {
+  await browser.contextMenus.removeAll();
+  await Promise.all(MENUS.map(createMenuItem));
 }
 
 /** `contextMenus.create` returns the item's id, not a promise. It reports a

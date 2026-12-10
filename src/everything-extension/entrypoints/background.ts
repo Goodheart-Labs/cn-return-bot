@@ -1,6 +1,6 @@
 import { defineBackground } from "#imports";
 import { browser } from "#imports";
-import { ensureContextMenus, REQUEST_MENU_ID, REQUEST_PAGE_MENU_ID, WRITE_MENU_ID, WRITE_VIDEO_MENU_ID } from "../utils/contextMenus";
+import { registerContextMenus, REQUEST_MENU_ID, REQUEST_PAGE_MENU_ID, WRITE_MENU_ID, WRITE_VIDEO_MENU_ID } from "../utils/contextMenus";
 import { fetchCoveredPageUrls, fetchCoveredPageUrlsSince, fetchItemForUrl, fetchNotedPageCounts } from "@cn/core/items";
 import { isWholePageChecked } from "@cn/core/wholePageChecked";
 import { fetchPrioritizedCreatorUrls } from "@cn/core/creators";
@@ -329,9 +329,7 @@ export default defineBackground(() => {
   // of the day to send the heartbeat.
   void trackDailyActivity();
   registerDevSelfReload();
-  // The menus are made at every start, not only on install, because Firefox
-  // forgets them whenever its background page stops.
-  void ensureContextMenus().catch((error) => console.error("[common-notes] Could not restore context menus:", error));
+  registerContextMenus();
   // The 5-minute alarm keeps long-lived sessions current (the MV3 worker
   // can't hold a timer), and the popup pings cn-sync-noted-sites on open.
   // The alarm is checked at every worker boot instead of on install/startup
