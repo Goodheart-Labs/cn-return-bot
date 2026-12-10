@@ -6,24 +6,20 @@
  * prompt asks the model to give each one everything it found. `modelName` is
  * how the prompt greets the model. */
 
-import { postTask, tweetInputSection, tweetTask } from "../claude-notes/prompts";
+import { postTask } from "../claude-notes/prompts";
 import { postMarkdown, type AskedPassages } from "../claude-notes/take";
 import type { readItem } from "../claude-notes/store";
-import { X_NOTE_MAX_CHARS } from "../pipeline/utils/noteLength";
 
 /** The harness puts the examples into the system prompt. */
 const EXAMPLES_AT = "In your system prompt";
 
 export type PostItem = Awaited<ReturnType<typeof readItem>>;
 
-/** What the harness checks: one Common Notes post, or one X tweet with the
- *  input the X run built for it. The picks are the A/B picks that decide
- *  parts of the prompt. */
-export type Job =
-  | { kind: "post"; item: PostItem; asked: AskedPassages; picks: Record<string, string> }
-  | { kind: "tweet"; input: string; picks: Record<string, string> };
+/** What the harness checks: one Common Notes post. The picks are the A/B
+ *  picks that decide parts of the prompt. */
+export type Job = { item: PostItem; asked: AskedPassages; picks: Record<string, string> };
 
-export function postMessage(job: Extract<Job, { kind: "post" }>, modelName: string): string {
+export function postMessage(job: Job, modelName: string): string {
   return `${postTask({ modelName, examplesAt: EXAMPLES_AT, picks: job.picks, asked: job.asked })}
 
 ## How to work here
@@ -41,14 +37,6 @@ If the post has nothing worth checking, call skip_post with the reason.
 ## The post
 
 ${postMarkdown(job.item)}`;
-}
-
-export function tweetMessage(job: Extract<Job, { kind: "tweet" }>, modelName: string): string {
-  return `${tweetTask({ modelName, examplesAt: EXAMPLES_AT, picks: job.picks })}
-
-If the post needs a note, call submit_x_note with the note, with the links to its sources, and a few sentences on why the post needs it. A note has at most ${X_NOTE_MAX_CHARS} characters, where each link counts as one, and needs at least one link. If the post needs no note, call x_no_note with the reason.
-
-${tweetInputSection(job.input)}`;
 }
 
 /** A subagent's message: the task its parent wrote, with a short frame. */

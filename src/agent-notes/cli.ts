@@ -1,17 +1,11 @@
-/* Runs the agent note writer on one post or one X tweet as a dry run (GOO-682).
+/* Runs the agent note writer on one post as a dry run (GOO-682).
  * It reads its input from prod and writes nothing there. Everything the run
- * produced goes into a run folder: the drafts or the X answer, one line per
+ * produced goes into a run folder: the drafts, one line per
  * model request with its cost, every agent's conversation in trajectory.jsonl,
  * and a summary with the cost.
  *
  * Usage:
  *   bun run agent-notes post <item id or post URL> [options]
- *   bun run agent-notes tweet <pipeline_runs id> [options]
- *
- * A tweet is one the X run gave to the Claude note writer: the model gets the
- * input and the A/B picks stored on that row, exactly what Claude got. That
- * input lists the tweet's images only as links, and the harness never sends
- * images, so the model does not see them. The X bots describe them instead.
  *
  * Options:
  *   --model gpt-6.1-terra|sonnet-5.5     the model, GPT-6.1 Terra by default
@@ -89,19 +83,11 @@ async function postJob(itemIdOrUrl: string): Promise<Job> {
   const requests = await openPassageRequests(item.id);
   const fixedPicks = Object.fromEntries(values.pick.map((pick) => pick.split("=")));
   const picks = { ...cnPostPicks(item.id), ...fixedPicks };
-  return { kind: "post", item, asked: { requests, onlyThese: requests.length > 0 && isWholePageChecked(item) }, picks };
+  return { item, asked: { requests, onlyThese: requests.length > 0 && isWholePageChecked(item) }, picks };
 }
 
-async function tweetJob(runId: string): Promise<Job> {
-  const { data, error } = await db().from("pipeline_runs").select("input:logs->claude->>input, ab_test_picks").eq("id", runId).single();
-  if (error) throw new Error(JSON.stringify(error));
-  if (!data.input) throw new Error(`Run ${runId} has no input for the Claude note writer`);
-  return { kind: "tweet", input: data.input as string, picks: data.ab_test_picks as Record<string, string> };
-}
-
-/** A tweet's folder is named after its pipeline_runs id, the target. */
-function runFolderName(job: Job, target: string): string {
-  const subject = job.kind === "post" ? job.item.url.replace(/^https?:\/\//, "").replace(/[^a-z0-9]+/gi, "-").slice(0, 60) : `x-${target}`;
+function runFolderName(job: Job): string {
+  const subject = job.item.url.replace(/^https?:\/\//, "").replace(/[^a-z0-9]+/gi, "-").slice(0, 60);
   return `${new Date().toISOString().replace(/[:.]/g, "-")}-${subject}`;
 }
 
@@ -131,24 +117,22 @@ function summarize(record: RunRecord, minutes: number) {
 
 async function main() {
   const [command, target] = positionals;
-  if ((command !== "post" && command !== "tweet") || !target) throw new Error("Usage: bun run agent-notes post <item id or URL> | tweet <pipeline_runs id>. See src/agent-notes/cli.ts");
+  if (command !== "post" || !target) throw new Error("Usage: bun run agent-notes post <item id or URL>. See src/agent-notes/cli.ts");
   const settings = settingsFromArgs();
-  const job = command === "post" ? await postJob(target) : await tweetJob(target);
-  const runDir = values.out ?? path.join(RUNS_DIR, runFolderName(job, target));
+  const job = await postJob(target);
+  const runDir = values.out ?? path.join(RUNS_DIR, runFolderName(job));
   mkdirSync(runDir, { recursive: true });
-  writeFileSync(path.join(runDir, "job.json"), JSON.stringify({ settings, picks: job.picks, ...(job.kind === "post" ? { itemId: job.item.id, url: job.item.url, asked: job.asked } : { runId: target }) }, null, 2));
-  console.log(`Running ${settings.model} on ${job.kind === "post" ? job.item.url : `tweet run ${target}`} at ${settings.effort} effort on the ${settings.tier} tier through ${settings.provider}. Run folder: ${runDir}`);
+  writeFileSync(path.join(runDir, "job.json"), JSON.stringify({ settings, picks: job.picks, itemId: job.item.id, url: job.item.url, asked: job.asked }, null, 2));
+  console.log(`Running ${settings.model} on ${job.item.url} at ${settings.effort} effort on the ${settings.tier} tier through ${settings.provider}. Run folder: ${runDir}`);
   const startedAt = Date.now();
   const record = await runJob(job, settings);
   const summary = summarize(record, Math.round((Date.now() - startedAt) / 60_000));
   writeFileSync(path.join(runDir, "drafts.json"), JSON.stringify(record.drafts, null, 2));
-  if (job.kind === "tweet") writeFileSync(path.join(runDir, "x-answer.json"), JSON.stringify(record.xAnswer, null, 2));
   writeFileSync(path.join(runDir, "requests.jsonl"), record.requests.map((r) => JSON.stringify(r)).join("\n") + "\n");
   writeFileSync(path.join(runDir, "trajectory.jsonl"), record.trajectory.map((step) => JSON.stringify(step)).join("\n") + "\n");
   writeFileSync(path.join(runDir, "web-tools.jsonl"), record.web.calls.map((call) => JSON.stringify(call)).join("\n") + "\n");
   writeFileSync(path.join(runDir, "summary.json"), JSON.stringify(summary, null, 2));
   console.log(JSON.stringify(summary, null, 2));
-  if (job.kind === "tweet" && !record.xAnswer) throw new Error(`The agent stopped without answering the tweet. See ${runDir}`);
 }
 
 // The fetch ladder may have started a headless browser, which would keep the

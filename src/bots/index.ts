@@ -7,7 +7,6 @@
  */
 
 import { Bot } from "./types";
-import { gptAgentBot, sonnetAgentBot } from "./agentBots";
 import { simpleBot } from "./simple-bot";
 
 // Retired bots. Each file can be recovered with
@@ -26,6 +25,8 @@ import { simpleBot } from "./simple-bot";
 //   multi-search   multi-search.ts      80841a5      multi-source search variant
 //   deepseek       deepseek.ts          80841a5      DeepSeek model variant
 //   cheap-bot      cheap-bot.ts         see below    DeepSeek 5-stage eval bot, retired at weight 0
+//   gpt61terra-agent, sonnet55-agent    agentBots.ts  the agent note writer on X tweets (GOO-734),
+//                                       moved to deprecated/x-notewriter/ with the X run
 //
 // cheap-bot was removed together with its orchestrator, judge and search cache
 // under src/pipeline/cheap-bot/. Its query writer, search analyzer and satire
@@ -42,7 +43,7 @@ import { simpleBot } from "./simple-bot";
 // verify/sourceVerification, everything under multi-agent/, input/prompt, and
 // the tool-calling tool schemas together with buildToolList.
 
-const ALL_BOTS: Bot[] = [simpleBot, gptAgentBot, sonnetAgentBot];
+const ALL_BOTS: Bot[] = [simpleBot];
 
 export function getEnabledBots(): Bot[] {
   return ALL_BOTS;

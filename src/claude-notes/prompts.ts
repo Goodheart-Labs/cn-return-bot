@@ -21,10 +21,6 @@ export const EXAMPLES_PATH = process.env.CN_EXAMPLES_PATH ?? path.join(REPO, "do
 /** Jim's sentences on what makes a good note, the variant with_thoughts of the
  *  taste tests. Without them the model learns only from the examples. */
 const CN_THOUGHTS = ` (Notes that point out something clearly wrong/misleading are great, notes that point out a minor error can also be good (but there you need some taste to see if it's an actual minor error that the author would be happy to correct) or if the author was just a bit loose in their language as a deliberate choice, notes that add additional context to support the author's point or to explain something with the goal of making readers less confused can be good but this also requires taste: notes in this category can easily be unnecessary for most readers which is bad or the additional detail can add more confusion than clarity)`;
-const X_THOUGHTS = `Basically if you can show that something said in the tweet is clearly not true, this is most likely a good note and otherwise it risks getting rated unhelpful. It's important to recognize when someone is joking. `;
-/** Jim's nudge to research more, the variant on of claude_x_research_nudge.
- *  Common Notes posts always get their own nudge. */
-const X_RESEARCH_NUDGE = ` Different tweets can require completely different orders of magnitude of research. Please make sure you understand the situation deeply and do the necessary research.`;
 // 2026-11-09: three Claude accounts were banned after outside images reached the model; until a CSAM screen
 // sits in front of them, the writer never fetches or opens an image.
 export const NO_IMAGES = "Never download, save or open an image or screenshot from the post or any other page. Never open a PDF with Read either, because Read shows its pages as images; to use a PDF source, take its text with pdftotext. Work from text only: the post, its captions and alt text, and the text of your sources. Give every subagent you start this same rule, word for word.";
@@ -123,18 +119,6 @@ This session ends as soon as you stop, and every agent still running is cut off 
 
 When you are done, write ${runDir}/report.json as { "passages": [{ "passage": "...", "outcome": "note | no_note_needed | too_hard" }] } and stop. Do not run finish; the runner does that. If the post has nothing worth checking, write { "skipped": true, "reason": "..." } instead.`;
 }
-
-/** What an X tweet asks of the model, shared like postTask. The picks are the X run's A/B picks. */
-export function tweetTask(params: { modelName: string; examplesAt: string | null; picks: Record<string, string> }): string {
-  const { modelName, examplesAt, picks } = params;
-  const examples = examplesAt ? `${examplesAt} there are lots of examples of Community Notes that were rated helpful and Community Notes that were rated unhelpful. ` : "";
-  return `Hi ${modelName}, please check if we should write a Community Note on this tweet. Do research on this and think about whether the tweet is misleading or broadly correct. ${examples}${picks.claude_x_taste === WITH_THOUGHTS ? X_THOUGHTS : ""}You always need to provide at least one source, so you always need to do at least one web search (if you think a note is potentially needed).${picks.claude_x_research_nudge === "on" ? X_RESEARCH_NUDGE : ""}`;
-}
-
-/** The last part of every tweet prompt: the tweet itself. */
-export const tweetInputSection = (input: string) => `The post, as our pipeline shows it:
-
-${input}`;
 
 /** The quote change judge (GOO-911): what an edit to a post means for the
  *  notes on a passage that is no longer in it. The judge has no tools and

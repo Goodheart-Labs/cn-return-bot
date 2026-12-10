@@ -27,14 +27,15 @@ three projects in a few seconds. ESLint and knip keep caches, so a repeat run
 only looks at files that changed. The pre-commit hook runs `check` and also
 scans staged changes for secrets. CI runs the same checks on every PR.
 
-To try the note pipeline without submitting to X:
+To try the note pipeline on a test set:
 
 ```sh
-bun run src/local/tryoutNotes.ts <tweet-url-or-id>
+bun run src/local/runOnVideos.ts <input.csv | url...>
+bun run src/local/runOnClaims.ts <claims.json>
 ```
 
-This makes paid API calls and writes run results. See the script's flags for
-replaying saved inputs and forcing experiment variants.
+These make paid API calls and write run results. See each script's flags for
+forcing experiment variants.
 
 Dashboard commands and builds are in [package.json](package.json).
 
