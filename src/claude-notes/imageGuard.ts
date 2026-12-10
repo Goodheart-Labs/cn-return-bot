@@ -1,27 +1,31 @@
-/** Screens every image a runner's Claude opens with Read against Arachnid
- *  Shield before the model sees it (GOO-953).
+/** Guards every image a runner's Claude opens with Read, before the model
+ *  sees it.
  *
  *  2026-11-09: three Claude accounts were banned after outside images reached
- *  the model. Until GOO-953 (2026-12-10) the prompts forbade every image and
- *  this hook refused every Read of one. Now a Claude may look at any image, one
- *  of the post or one of a source, and this Claude Code
- *  PreToolUse hook screens each one first (screenImageForClaude in
- *  imageScreen.ts): Arachnid Shield must find no known abuse image, and
- *  OpenAI's moderation must give it a sexual score under 0.2. A match, a high
- *  score, an error of either service, or a host without their logins refuses
- *  it.
+ *  the model. What the guard does depends on the runner's image policy
+ *  (imagePolicy in imageScreen.ts, GOO-958):
  *
- *  A PDF is refused, because Read shows its pages as images and Arachnid
- *  screens images, not PDFs. pdftotext reads its text.
+ *  - "never", the default: it refuses every image and every PDF, as the hook
+ *    did from 2026-11-17 to 2026-12-10. The prompts forbid images too, but a
+ *    prompt is only a request.
+ *  - "screened" (GOO-953): a Claude may look at any image, the post's own or
+ *    one it downloaded from a source, and the hook screens each one first
+ *    (screenImageForClaude in imageScreen.ts). Arachnid Shield must find no
+ *    known abuse image, and OpenAI's moderation must give it a sexual score
+ *    under 0.2. A match, a high score, an error of either service, or a host
+ *    without their logins refuses it. A PDF is still refused, because Read
+ *    shows its pages as images and the screens check images, not PDFs.
+ *    pdftotext reads its text.
  *
  *  The runner adds the hook to every Claude it starts, on any box, whatever
  *  that box's own settings file holds. Run as a script it is the hook: Claude
- *  Code's tool call arrives as JSON on stdin, and the runner's env file, which
- *  holds the Arachnid login and the OpenAI key, is its argument. A hook that cannot run exits 2,
- *  which also refuses the Read. */
+ *  Code's tool call arrives as JSON on stdin. Its arguments are the policy and,
+ *  for "screened", the runner's env file, which holds the Arachnid login and
+ *  the OpenAI key. A hook that cannot run exits 2, which also refuses the
+ *  Read. */
 import { closeSync, existsSync, openSync, readFileSync, readSync, statSync, writeFileSync } from "fs";
 import * as path from "path";
-import { screenImageForClaude, type Image } from "./imageScreen";
+import { imagePolicy, screenImageForClaude, type Image, type ImagePolicy } from "./imageScreen";
 
 /** Arachnid and OpenAI take about a second each. */
 const HOOK_TIMEOUT_SECONDS = 60;
@@ -67,7 +71,7 @@ const deny = (reason: string) => JSON.stringify({ hookSpecificOutput: { hookEven
 type Screen = (image: Image) => Promise<string | null>;
 
 /** What the hook prints for one tool call: a refusal, or nothing to let it through. */
-export async function hookAnswer(input: string, screen: Screen = screenImageForClaude): Promise<string> {
+export async function hookAnswer(input: string, policy: ImagePolicy, screen: Screen = screenImageForClaude): Promise<string> {
   const call = JSON.parse(input) as { tool_name?: string; cwd?: string; tool_input?: { file_path?: string } };
   const filePath = call.tool_input?.file_path;
   if (call.tool_name !== "Read" || typeof filePath !== "string") return "";
@@ -75,6 +79,10 @@ export async function hookAnswer(input: string, screen: Screen = screenImageForC
   const extension = path.extname(resolved).toLowerCase();
   const head = readHead(resolved);
   const kind = head === null ? null : fileKind(head);
+  if (policy === "never") {
+    const imageOrPdf = kind !== null || IMAGE_EXTENSIONS.has(extension) || extension === ".pdf";
+    return imageOrPdf ? deny(`The note writer never opens an image or a PDF with Read (account bans, 2026-11-09). Do not copy or convert it to get around this. Work from text; for a PDF use pdftotext. Path: ${filePath}`) : "";
+  }
   if (kind?.kind === "pdf" || extension === ".pdf") return deny(`Read shows a PDF's pages as images, which cannot be screened. Use pdftotext to read its text. Path: ${filePath}`);
   if (kind === null) {
     // A file with an image's name but a format the screen does not know is refused; anything else is text.
@@ -88,22 +96,24 @@ export async function hookAnswer(input: string, screen: Screen = screenImageForC
   }
 }
 
-/** The box's settings with the hook added. */
-export function withImageGuard(settings: Record<string, any>, envFile: string): Record<string, any> {
-  const command = `"${process.execPath}" "${import.meta.path}" "${envFile}" || exit 2`;
+/** The box's settings with the hook added. `envFile` is the runner's env
+ *  file, from which the hook reads the screens' logins under "screened". */
+export function withImageGuard(settings: Record<string, any>, policy: ImagePolicy, envFile: string): Record<string, any> {
+  const args = policy === "never" ? `"never"` : `"screened" "${envFile}"`;
+  const command = `"${process.execPath}" "${import.meta.path}" ${args} || exit 2`;
   const guard = { matcher: "Read", hooks: [{ type: "command", command, timeout: HOOK_TIMEOUT_SECONDS }] };
   return { ...settings, disableAllHooks: false, hooks: { ...settings.hooks, PreToolUse: [...(settings.hooks?.PreToolUse ?? []), guard] } };
 }
 
-/** Writes the box's settings file plus the hook into the run folder and returns
- *  the new file's path, for `claude --settings`. `envFile` is the runner's env
- *  file, from which the hook reads the screens' logins. */
+/** Writes the box's settings file plus the hook for the runner's image policy
+ *  into the run folder and returns the new file's path, for
+ *  `claude --settings`. */
 export function guardedSettingsFile(runDir: string, settingsFile: string, envFile: string): string {
   // A box with no settings file still gets the hook. A file that cannot be
   // parsed throws: starting Claude without the box's own rules would be worse.
   const settings = existsSync(settingsFile) ? JSON.parse(readFileSync(settingsFile, "utf8")) : {};
   const file = path.join(runDir, "settings.json");
-  writeFileSync(file, JSON.stringify(withImageGuard(settings, envFile)));
+  writeFileSync(file, JSON.stringify(withImageGuard(settings, imagePolicy(), envFile)));
   return file;
 }
 
@@ -119,6 +129,8 @@ function loadScreenLogins(envFile: string | undefined) {
 }
 
 if (import.meta.main) {
-  loadScreenLogins(process.argv[2]);
-  process.stdout.write(await hookAnswer(await Bun.stdin.text()));
+  // Anything but "screened" refuses every image, so a hook called wrongly fails safe.
+  const policy: ImagePolicy = process.argv[2] === "screened" ? "screened" : "never";
+  if (policy === "screened") loadScreenLogins(process.argv[3]);
+  process.stdout.write(await hookAnswer(await Bun.stdin.text(), policy));
 }

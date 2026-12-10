@@ -9,6 +9,7 @@
  * them, and the Claude splits its work across fork subagents. */
 
 import * as path from "path";
+import { imagePolicy } from "./imageScreen";
 import type { QueueItem } from "./store";
 import type { QuoteChange } from "./quoteChanges";
 import type { AskedPassages } from "./take";
@@ -21,10 +22,17 @@ export const EXAMPLES_PATH = process.env.CN_EXAMPLES_PATH ?? path.join(REPO, "do
 /** Jim's sentences on what makes a good note, the variant with_thoughts of the
  *  taste tests. Without them the model learns only from the examples. */
 const CN_THOUGHTS = ` (Notes that point out something clearly wrong/misleading are great, notes that point out a minor error can also be good (but there you need some taste to see if it's an actual minor error that the author would be happy to correct) or if the author was just a bit loose in their language as a deliberate choice, notes that add additional context to support the author's point or to explain something with the goal of making readers less confused can be good but this also requires taste: notes in this category can easily be unnecessary for most readers which is bad or the additional detail can add more confusion than clarity)`;
-// Since GOO-953 (2026-12-10) a Claude may look at any image: the image guard screens each one it
-// opens with Read (imageGuard.ts). Only a PDF cannot be opened with Read, because its pages would
-// reach the model as images that no screen checked.
+// 2026-11-09: three Claude accounts were banned after outside images reached the model. A runner whose
+// image policy is "never" (imagePolicy in imageScreen.ts, the default) keeps the rule from then: its
+// Claude never fetches or opens an image, and the image guard refuses every one.
+const NO_IMAGES = "Never download, save or open an image or screenshot from the post or any other page. Never open a PDF with Read either, because Read shows its pages as images; to use a PDF source, take its text with pdftotext. Work from text only: the post, its captions and alt text, and the text of your sources. Give every subagent you start this same rule, word for word.";
+const NO_IMAGES_POST = `${NO_IMAGES} If a claim can only be checked by looking at an image, treat that passage as too_hard.`;
+// Under the policy "screened" (GOO-953, 2026-12-10) a Claude may look at any image: the image guard
+// screens each one it opens with Read (imageGuard.ts). Only a PDF cannot be opened with Read, because
+// its pages would reach the model as images that no screen checked.
 const IMAGES_AND_PDFS = "To look at an image, download it into your run folder and open it with Read. Read cannot open a PDF; take a PDF's text with pdftotext.";
+/** What the post's Claude may do with images, under the runner's image policy. */
+const imageRule = () => (imagePolicy() === "never" ? NO_IMAGES_POST : IMAGES_AND_PDFS);
 const WITH_THOUGHTS = "with_thoughts";
 /** The arm on of claude_cn_background (2026-12-01). The two kinds are the ones
  *  Nathan was shown samples of; arguing with a thesis and confirming a claim
@@ -98,7 +106,7 @@ export function postPrompt(params: { item: QueueItem; dir: string; runDir: strin
 
 ## How to work here
 
-The post is in ${dir}. post.md is its text, and meta.json holds its item id (${item.id}), address and creator. For a video, cues.json holds the caption timings. Your run folder is ${runDir}. Write every file there, and tell your subagents to do the same. ${IMAGES_AND_PDFS}
+The post is in ${dir}. post.md is its text, and meta.json holds its item id (${item.id}), address and creator. For a video, cues.json holds the caption timings. Your run folder is ${runDir}. Write every file there, and tell your subagents to do the same. ${imageRule()}
 
 To save a note, write a JSON file to your run folder and run \`bun run claude-notes draft <file>\` from ${REPO}. A draft with outcome "note" goes up on commonnotes.net at once as an AI note. So run the command exactly once per draft, with no other arguments.
 

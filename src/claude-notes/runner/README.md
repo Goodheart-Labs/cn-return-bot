@@ -26,7 +26,11 @@ waiting, how to prepare one job and how to close it:
 A post whose Claude exits twice without a report fails its reservation, and
 the post stays listed for the other notewriters. Nothing goes to the
 pipeline. Before a post's Claude starts, every image it links to goes through
-the image screen (`src/claude-notes/imageScreen.ts`, GOO-815). The runner
+the image screen (`src/claude-notes/imageScreen.ts`, GOO-815). Whether a
+Claude may then look at images itself is the runner's choice, set by
+`CN_CLAUDE_IMAGES` (GOO-958): unset, or `never`, forbids every image, and
+`screened`, which the devbox's unit sets, screens each image the Claude opens
+(`src/claude-notes/imageGuard.ts`). The runner
 wrote notes for X tweets too until GOO-928. That job now runs from the
 wsdm-notewriter repository.
 

@@ -24,7 +24,7 @@ import { reviewAnswerJob } from "../jobs/reviewAnswer";
 import { quoteChangeJob } from "../jobs/quoteChange";
 import { xHandleJob } from "../jobs/xHandle";
 import { EXAMPLES_PATH, REPO } from "../prompts";
-import { imageScreenOn } from "../imageScreen";
+import { imagePolicy, imageScreenOn } from "../imageScreen";
 import { claudeQueue } from "../queue";
 import { recordClaudeRun } from "../store";
 import { DRAIN_FILE, mayStartClaudes, POSTS_ONLY, weeklyUsage } from "./planUsage";
@@ -89,7 +89,16 @@ function pruneRunFolders() {
 }
 
 mkdirSync(RUNS_DIR, { recursive: true });
-console.log(`Claude note writer runner started in ${REPO}, running ${KINDS.map((kind) => kind.name).join(", ")}, ${imageScreenOn() ? "with" : "without"} the image screen`);
+/** What the first log line says about images. Under "screened" a host without
+ *  the screens' logins would refuse every image its Claudes were told they may
+ *  open, so the runner does not start. */
+function imageLogText(): string {
+  if (imagePolicy() === "never") return "and its Claudes never see images";
+  if (!imageScreenOn() || !process.env.OPENAI_API_KEY) throw new Error("CN_CLAUDE_IMAGES is screened, but the Arachnid Shield login or OPENAI_API_KEY is missing");
+  return "and its Claudes may open images, each screened first";
+}
+
+console.log(`Claude note writer runner started in ${REPO}, running ${KINDS.map((kind) => kind.name).join(", ")}, ${imageScreenOn() ? "with" : "without"} the image screen, ${imageLogText()}`);
 for (;;) {
   refreshExamples();
   pruneRunFolders();

@@ -46,10 +46,11 @@ function addMessage(file: string, message: Omit<ChatMessage, "at">, sessionId?: 
 
 /** The image guard's settings, for `claude --settings`. The guard module runs
  *  only under Bun, and the development server runs under Node, so Bun writes
- *  them. */
+ *  them. The chat follows CN_CLAUDE_IMAGES like a runner, so it refuses every
+ *  image unless the server was started with CN_CLAUDE_IMAGES=screened. */
 const RUNNER_ENV_FILE = process.env.CN_ENV_FILE ?? path.join(os.homedir(), ".config/cn-notes/env");
 const imageGuardSettings = () =>
-  execFileSync("bun", ["-e", `import { withImageGuard } from "./src/claude-notes/imageGuard"; console.log(JSON.stringify(withImageGuard({}, ${JSON.stringify(RUNNER_ENV_FILE)})))`], { cwd: REPO, encoding: "utf-8" }).trim();
+  execFileSync("bun", ["-e", `import { withImageGuard } from "./src/claude-notes/imageGuard"; import { imagePolicy } from "./src/claude-notes/imageScreen"; console.log(JSON.stringify(withImageGuard({}, imagePolicy(), ${JSON.stringify(RUNNER_ENV_FILE)})))`], { cwd: REPO, encoding: "utf-8" }).trim();
 
 /** Runs Claude on the message and saves its answer, or what went wrong. */
 function answer(folder: string, id: string, text: string, sessionId: string | null, settings: string, onDone: () => void) {
