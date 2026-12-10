@@ -3,7 +3,7 @@ import { substackReaderPostId } from "@cn/core/substack";
 import { resolveProfileCreatorTarget, substackProfileHandle } from "./substackCreator";
 import { substackPostCreator } from "./substackPostCreator";
 import type { MenuSite, MenuSubject } from "./menuRows";
-import { SUBSTACK_MENU_TRIGGER } from "./menuTriggers";
+import { menuNamedBy, SUBSTACK_MENU_TRIGGER } from "./menuTriggers";
 import { isSubstackPostPage } from "./pageShape";
 
 // Substack's three-dot menus: the one on a post in the substack.com feed, the
@@ -114,19 +114,7 @@ export const substackMenuSite: MenuSite = {
     if (!item) return openPostSubject() ?? profileSubject();
     return isPostItem(item) ? postItemSubject(item) : null;
   },
-  menuFor(trigger) {
-    const id = trigger.getAttribute("aria-controls");
-    const controlled = id ? document.getElementById(id) : null;
-    if (controlled?.getAttribute("role") === "menu") return controlled;
-    // When the button does not name its menu, the menu may still name the
-    // button. Tidy Web reads both for that reason. The attribute holds a list
-    // of ids separated by spaces.
-    return (
-      [...document.querySelectorAll<HTMLElement>('[role="menu"][aria-labelledby]')].find(
-        (menu) => !!trigger.id && menu.getAttribute("aria-labelledby")!.split(/\s+/).includes(trigger.id),
-      ) ?? null
-    );
-  },
+  menuFor: menuNamedBy,
   // Inside the column that holds Substack's own rows, so our rows take the
   // menu's padding and width.
   mount(group, menu) {

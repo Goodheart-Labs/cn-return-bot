@@ -4503,6 +4503,7 @@ export type Database = {
         Args: { p_notewriter: string }
         Returns: Json
       }
+      everything_tweet_id: { Args: { p_url: string }; Returns: string }
       everything_update_x_post: {
         Args: {
           p_draft_id: string
@@ -4816,6 +4817,18 @@ export type Database = {
       }
       x_sync_ab_tests: { Args: { p_tests: Json }; Returns: undefined }
       x_tweet_expire_reservations: { Args: never; Returns: undefined }
+      x_tweet_note_ids: { Args: { p_since?: string }; Returns: string[] }
+      x_tweet_notes: {
+        Args: { p_tweet_ids: string[] }
+        Returns: {
+          note: string
+          note_id: string
+          origin: string
+          tweet_id: string
+          written: string
+          x_status: string
+        }[]
+      }
       x_tweet_return_to_list: {
         Args: { p_reason: string; p_run: string }
         Returns: undefined

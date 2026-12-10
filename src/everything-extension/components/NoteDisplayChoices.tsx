@@ -1,63 +1,60 @@
 import { useEffect, useState } from "react";
-import type { NoteStatus } from "@cn/core/noteScore";
-import { getNoteDisplay, onNoteDisplayChanged, updateNoteDisplay, type NoteDisplay, type NoteDisplaySettings } from "../utils/settings";
+import type { DisplaySetting, NoteDisplay } from "../utils/settings";
 
-/** The note display choices as editable state. A change is written to synced
+/** A set of display choices as editable state. A change is written to synced
  *  storage, and every page and overlay that reads them follows it straight
  *  away, including a change made in another part of the extension. */
-export function useNoteDisplay(): [NoteDisplaySettings | null, (patch: Partial<NoteDisplaySettings>) => void] {
-  const [display, setDisplay] = useState<NoteDisplaySettings | null>(null);
+export function useDisplaySetting<S extends string>(
+  setting: DisplaySetting<S>,
+): [Record<S, NoteDisplay> | null, (patch: Partial<Record<S, NoteDisplay>>) => void] {
+  const [display, setDisplay] = useState<Record<S, NoteDisplay> | null>(null);
   useEffect(() => {
-    const load = () => void getNoteDisplay().then(setDisplay);
+    const load = () => void setting.get().then(setDisplay);
     load();
-    return onNoteDisplayChanged(load);
-  }, []);
-  const change = (patch: Partial<NoteDisplaySettings>) => {
+    return setting.onChanged(load);
+  }, [setting]);
+  const change = (patch: Partial<Record<S, NoteDisplay>>) => {
     setDisplay((prev) => (prev ? { ...prev, ...patch } : prev));
-    void updateNoteDisplay(patch);
+    void setting.update(patch);
   };
   return [display, change];
 }
 
-const STATUS_ROWS: { status: NoteStatus; label: string }[] = [
-  { status: "helpful", label: "Notes rated helpful" },
-  { status: "needs_ratings", label: "Notes that need more ratings" },
-  { status: "not_helpful", label: "Notes rated not helpful" },
-];
+const DISPLAY_LABELS: Record<NoteDisplay, string> = {
+  open: "Open",
+  collapse: "Collapsed",
+  dot: "Dot only",
+  hide: "Hidden",
+};
 
-const DISPLAY_OPTIONS: { value: NoteDisplay; label: string }[] = [
-  { value: "open", label: "Open" },
-  { value: "collapse", label: "Collapsed" },
-  { value: "dot", label: "Dot only" },
-  { value: "hide", label: "Hidden" },
-];
-
-/** One group per note status, each with the four display choices as radio
+/** One group per note status, each with its display choices as radio
  *  buttons, like the other radio choices on the settings page. */
-export function NoteDisplayChoices({ display, onChange }: {
-  display: NoteDisplaySettings;
-  onChange: (patch: Partial<NoteDisplaySettings>) => void;
+export function NoteDisplayChoices<S extends string>({ name, intro, rows, choices, display, onChange }: {
+  /** Tells this group's radio buttons apart from another group's. */
+  name: string;
+  intro: string;
+  rows: { status: S; label: string }[];
+  choices: readonly NoteDisplay[];
+  display: Record<S, NoteDisplay>;
+  onChange: (patch: Partial<Record<S, NoteDisplay>>) => void;
 }) {
   return (
     <div className="space-y-3">
-      <p className="text-sm text-fg-secondary">
-        How notes appear on the page. Open notes show beside the text, or over a video when it reaches them. Collapsed notes show a
-        dot and a highlighted passage, and open when you click either. Dot only shows just the dot. Hidden notes don't show at all.
-      </p>
-      {STATUS_ROWS.map(({ status, label }) => (
+      <p className="text-sm text-fg-secondary">{intro}</p>
+      {rows.map(({ status, label }) => (
         <fieldset key={status} className="space-y-1">
           <legend className="text-sm text-fg">{label}</legend>
           <div className="flex gap-4">
-            {DISPLAY_OPTIONS.map(({ value, label: optionLabel }) => (
+            {choices.map((value) => (
               <label key={value} className="flex items-center gap-1.5 text-sm text-fg-secondary">
                 <input
                   type="radio"
                   className="accent-primary"
-                  name={`note-display-${status}`}
+                  name={`${name}-${status}`}
                   checked={display[status] === value}
-                  onChange={() => onChange({ [status]: value })}
+                  onChange={() => onChange({ [status]: value } as Partial<Record<S, NoteDisplay>>)}
                 />
-                {optionLabel}
+                {DISPLAY_LABELS[value]}
               </label>
             ))}
           </div>

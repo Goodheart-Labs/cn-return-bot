@@ -17,14 +17,14 @@ import { priorityActiveLabel, type CreatorTarget } from "../../utils/creatorTarg
 import { buildPriorityAction, headline } from "../../utils/pageStatus";
 import { isSubstackPostPage, requestMakesSenseForUrl } from "../../utils/pageShape";
 import { capturePageFromTab } from "../../utils/pageCapture";
-import { addRequestedPage, getRequestedPages } from "../../utils/settings";
+import { addRequestedPage, getRequestedPages, NOTE_DISPLAY_SETTING } from "../../utils/settings";
 import { ActionButton, type StatusAction } from "../../components/ActionButton";
 import { Brand } from "@cn/ui/Brand";
 import { Button, buttonVariants } from "@cn/ui/Button";
 import { cn } from "@cn/ui/cn";
 import { STATIC_SITE_HOSTNAME } from "../../utils/staticSites";
 import { BOOK_CALL_URLS, FEEDBACK_FORM_URL } from "../../utils/feedbackLinks";
-import { useNoteDisplay } from "../../components/NoteDisplayChoices";
+import { useDisplaySetting } from "../../components/NoteDisplayChoices";
 
 // Requesting notes makes no sense on these pages. They are searches and
 // portals rather than content. Pages that are not http or https are already
@@ -392,7 +392,7 @@ export function PopupApp() {
   const access = usePageAccess(state);
   // The display choices are edited on the settings page; the popup only reads
   // them to count the notes a jump can reach.
-  const [display] = useNoteDisplay();
+  const [display] = useDisplaySetting(NOTE_DISPLAY_SETTING);
   // A fresh site should reach this session now, not on the next scheduled tick.
   useEffect(() => {
     void browser.runtime.sendMessage({ type: "cn-sync-noted-sites" }).catch(() => {});
