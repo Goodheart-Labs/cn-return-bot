@@ -92,9 +92,9 @@ SERPER_API_KEY=
 JINA_API_KEY=
 
 # The scoring step inside a claim check calls X's evaluate-note API
-# (read by src/api/getOAuthToken.ts)
-X_API_KEY=
-X_API_KEY_SECRET=
+# (read by src/api/xAuth.ts)
+X_OAUTH2_CLIENT_ID=
+X_OAUTH2_CLIENT_SECRET=
 X_ACCESS_TOKEN=
 X_ACCESS_TOKEN_SECRET=
 

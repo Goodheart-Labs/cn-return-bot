@@ -1,5 +1,5 @@
 import axios from "axios";
-import { getOAuth1Headers } from "./getOAuthToken";
+import { xAuthHeaders } from "./xAuth";
 
 export type SubmitNoteResponse = {
   data?: any;
@@ -14,7 +14,7 @@ export type NoteInfo = {
 };
 
 /**
- * Submit a Community Note on a tweet. The request is signed with OAuth 1.0a.
+ * Submit a Community Note on a tweet.
  * Outside test mode the note is public. A test-mode note is only scored by
  * X's evaluator, which decides whether a new writer earns admission.
  * @param postId The ID of the tweet to annotate
@@ -33,9 +33,8 @@ export async function submitNote(
     test_mode: testMode,
   };
 
-  const body = JSON.stringify(data);
   const headers = {
-    ...getOAuth1Headers(url, "POST", body),
+    ...(await xAuthHeaders()),
     "Content-Type": "application/json",
   };
 

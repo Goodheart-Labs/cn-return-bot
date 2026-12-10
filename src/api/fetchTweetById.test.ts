@@ -1,21 +1,29 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import axios, { AxiosError } from "axios";
-import * as oauth from "./getOAuthToken";
+import * as xAuth from "./xAuth";
 import { fetchTweetById, TweetLookupError } from "./fetchTweetById";
 
 const tweetId = "2099621874279817638";
 const tweet = { id: tweetId, text: "The original post.", author_id: "42", created_at: "2026-09-15T12:00:00Z" };
 let get: ReturnType<typeof spyOn<typeof axios, "get">>;
-let headers: ReturnType<typeof spyOn<typeof oauth, "getOAuth1Headers">>;
+let headers: ReturnType<typeof spyOn<typeof xAuth, "xAuthHeaders">>;
+const bearerNames = ["X_READ_BEARER_TOKEN", "X_BEARER_TOKEN"];
+let savedBearers: Map<string, string | undefined>;
 
 beforeEach(() => {
+  savedBearers = new Map(bearerNames.map((name) => [name, process.env[name]]));
+  for (const name of bearerNames) delete process.env[name];
   get = spyOn(axios, "get").mockRejectedValue(new Error("Unexpected HTTP request"));
-  headers = spyOn(oauth, "getOAuth1Headers").mockReturnValue({ Authorization: "OAuth test" });
+  headers = spyOn(xAuth, "xAuthHeaders").mockResolvedValue({ Authorization: "Bearer account" });
 });
 
 afterEach(() => {
   get.mockRestore();
   headers.mockRestore();
+  for (const [name, value] of savedBearers) {
+    if (value === undefined) delete process.env[name];
+    else process.env[name] = value;
+  }
 });
 
 async function lookupError(): Promise<TweetLookupError> {
@@ -43,8 +51,15 @@ describe("single tweet lookup", () => {
     expect(fields).toContain("note_tweet");
     expect(fields).not.toContain("matched_media_notes");
     expect(fields).not.toContain("note_request_suggestions");
-    expect(config).toMatchObject({ timeout: 30_000, headers: { Authorization: "OAuth test" } });
-    expect(headers).toHaveBeenCalledWith(url, "GET", undefined, "reader");
+    expect(config).toMatchObject({ timeout: 30_000, headers: { Authorization: "Bearer account" } });
+  });
+
+  test("prefers the app's bearer token over the account's own token", async () => {
+    get.mockResolvedValue({ data: { data: tweet } });
+    process.env.X_READ_BEARER_TOKEN = "app";
+    await fetchTweetById(tweetId);
+    expect(get.mock.calls[0]![1]?.headers?.Authorization).toBe("Bearer app");
+    expect(headers).not.toHaveBeenCalled();
   });
 
   test("provides HTTP metadata while preserving X's response in the diagnostic message", async () => {

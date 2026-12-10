@@ -1,5 +1,5 @@
 import axios from "axios";
-import { getOAuth1Headers } from "./getOAuthToken";
+import { xAuthHeaders } from "./xAuth";
 
 export type NoteRatingStatus =
   | "currently_rated_helpful"
@@ -72,11 +72,9 @@ export async function fetchNotesWritten(options: { testMode?: boolean; maxNotes?
     });
     if (nextToken) params.append("pagination_token", nextToken);
 
-    // OAuth1 requires spaces to be encoded as %20, but URLSearchParams encodes
-    // them as +, so we swap them back.
-    const fullUrl = `${API_URL}?${params.toString().replace(/\+/g, "%20")}`;
+    const fullUrl = `${API_URL}?${params}`;
     const response = await axios.get(fullUrl, {
-      headers: { ...getOAuth1Headers(fullUrl, "GET"), "Content-Type": "application/json" },
+      headers: { ...(await xAuthHeaders()), "Content-Type": "application/json" },
       timeout: 30_000,
     });
 

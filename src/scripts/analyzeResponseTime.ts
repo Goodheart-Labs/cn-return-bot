@@ -7,8 +7,6 @@
 import dotenv from "dotenv";
 dotenv.config();
 
-import crypto from "crypto";
-import OAuth from "oauth-1.0a";
 import { createClient } from "@supabase/supabase-js";
 
 const supabase = createClient(
@@ -16,21 +14,9 @@ const supabase = createClient(
   process.env.SUPABASE_SERVICE_KEY!
 );
 
-// These are Nathan's personal X API keys. We need them because the bot account
-// is not allowed to read tweets.
-const apiKey = process.env.X_NATHANPMYOUNG_API_KEY!;
-const apiSecret = process.env.X_NATHANPMYOUNG_API_KEY_SECRET!;
-const accessToken = process.env.X_NATHANPMYOUNG_ACCESS_TOKEN!;
-const accessSecret = process.env.X_NATHANPMYOUNG_ACCESS_TOKEN_SECRET!;
-
-const oauth = new OAuth({
-  consumer: { key: apiKey, secret: apiSecret },
-  signature_method: "HMAC-SHA1",
-  hash_function(base_string: string, key: string) {
-    return crypto.createHmac("sha1", key).update(base_string).digest("base64");
-  },
-});
-const token = { key: accessToken, secret: accessSecret };
+// The bot account is not allowed to read tweets, so this reads them with an
+// app's bearer token, which needs no user.
+const bearerToken = process.env.X_READ_BEARER_TOKEN!;
 
 // Slaughter et al. (PNAS 2025) effectiveness quartiles
 const QUARTILES = [
@@ -62,11 +48,10 @@ async function lookupTweets(tweetIds: string[]): Promise<{ found: Map<string, Da
   for (let i = 0; i < tweetIds.length; i += 100) {
     const batch = tweetIds.slice(i, i + 100);
     const url = `https://api.x.com/2/tweets?ids=${batch.join(",")}&tweet.fields=created_at`;
-    const authHeader = oauth.toHeader(oauth.authorize({ url, method: "GET" }, token));
 
     const response = await fetch(url, {
       method: "GET",
-      headers: { ...authHeader, "Content-Type": "application/json" },
+      headers: { Authorization: `Bearer ${bearerToken}`, "Content-Type": "application/json" },
     });
 
     if (!response.ok) {

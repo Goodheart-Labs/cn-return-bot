@@ -30,9 +30,10 @@ Every reply starts with “Bot”, since the bot may post from the owner's own a
             pick a conversation; ‘yes post’ submits when one is open.
 --help      Show this help without connecting to any service.
 
-Required: X_API_KEY, X_API_KEY_SECRET, X_ACCESS_TOKEN, X_ACCESS_TOKEN_SECRET,
-OPENROUTER_API_KEY, and (without --console) SIGNAL_API_URL, SIGNAL_NUMBER, SIGNAL_GROUP_ID.
-Optional X_READ_* credentials read tweets when the writer app cannot.
+Required: X_OAUTH2_CLIENT_ID, X_OAUTH2_CLIENT_SECRET, X_ACCESS_TOKEN,
+X_ACCESS_TOKEN_SECRET, OPENROUTER_API_KEY, and (without --console) SIGNAL_API_URL,
+SIGNAL_NUMBER, SIGNAL_GROUP_ID. An optional X_READ_BEARER_TOKEN reads tweets
+when the writer app cannot.
 Search uses Anthropic native web search through OpenRouter.
 Live submission also needs SUPABASE_URL and SUPABASE_SERVICE_KEY,
 and migration 100 applied before both this worker and the scheduled pipeline.
@@ -64,7 +65,7 @@ async function main(): Promise<void> {
   const dryRun = args.includes("--dry-run");
   const consoleMode = args.includes("--console");
   const config = consoleMode ? undefined : loadSignalTransportConfig();
-  const required = ["X_API_KEY", "X_API_KEY_SECRET", "X_ACCESS_TOKEN", "X_ACCESS_TOKEN_SECRET", "OPENROUTER_API_KEY"];
+  const required = ["X_OAUTH2_CLIENT_ID", "X_OAUTH2_CLIENT_SECRET", "X_ACCESS_TOKEN", "X_ACCESS_TOKEN_SECRET", "OPENROUTER_API_KEY"];
   if (!dryRun) required.push("SUPABASE_URL", "SUPABASE_SERVICE_KEY");
   const missing = required.filter((key) => !process.env[key]);
   if (missing.length) throw new Error(`Missing required configuration: ${missing.join(", ")}`);

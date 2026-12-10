@@ -1,5 +1,5 @@
 import axios from "axios";
-import { getOAuth1Headers } from "./getOAuthToken";
+import { xAuthHeaders } from "./xAuth";
 import { parsePostsResponse, singleTweetFieldParams, type Post } from "./fetchEligiblePosts";
 
 export class TweetLookupError extends Error {
@@ -22,18 +22,13 @@ export class TweetLookupError extends Error {
 export async function fetchTweetById(tweetId: string): Promise<Post> {
   const params = new URLSearchParams(singleTweetFieldParams());
 
-  // OAuth1 requires spaces to be encoded as %20, but URLSearchParams encodes
-  // them as +, so we swap them back.
-  const fullUrl = `https://api.x.com/2/tweets/${tweetId}?${params.toString().replace(/\+/g, "%20")}`;
+  const fullUrl = `https://api.x.com/2/tweets/${tweetId}?${params}`;
 
-  // A public tweet lookup only needs app-only auth. Prefer a bearer token when
-  // one is configured: X's pay-per-use apps have been answering OAuth 1.0a user
-  // context with 401 "invalid or expired token" (seen 2026-09-17) while the same
-  // app's bearer token keeps working.
+  // A public tweet lookup only needs app-only auth, so an app's bearer token
+  // is enough when one is configured. Without one, the lookup uses the
+  // account's own OAuth 2.0 token.
   const bearer = process.env.X_READ_BEARER_TOKEN?.trim() || process.env.X_BEARER_TOKEN?.trim();
-  const authHeaders = bearer
-    ? { Authorization: `Bearer ${bearer}` }
-    : getOAuth1Headers(fullUrl, "GET", undefined, "reader");
+  const authHeaders = bearer ? { Authorization: `Bearer ${bearer}` } : await xAuthHeaders();
   let response;
   try {
     response = await axios.get(fullUrl, {

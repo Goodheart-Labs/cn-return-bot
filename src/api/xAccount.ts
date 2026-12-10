@@ -13,8 +13,8 @@
  * notes and note_submission_claims says which account it belongs to (migration
  * 196), and each process reads and writes only its own account's rows.
  *
- * The value is the prefix of the account's four X keys in the environment,
- * for example X_WSDM_API_KEY.
+ * The value is the prefix of the account's X keys in the environment, for
+ * example X_WSDM_OAUTH2_CLIENT_ID (src/api/xAuth.ts).
  */
 export const X_ACCOUNT_KEY_PREFIX = { stilt: "X", wsdm: "X_WSDM" } as const;
 

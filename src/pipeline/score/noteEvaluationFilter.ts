@@ -1,5 +1,5 @@
 import axios from "axios";
-import { getOAuth1Headers } from "../../api/getOAuthToken";
+import { xAuthHeaders } from "../../api/xAuth";
 import { getTweetLog } from "../utils/tweetLog";
 
 export type NoteEvaluationResponse = {
@@ -25,10 +25,9 @@ export async function evaluateNote(
     note_text: noteText,
   };
 
-  const body = JSON.stringify(data);
   try {
     const response = await axios.post(url, data, {
-      headers: { ...getOAuth1Headers(url, "POST", body), "Content-Type": "application/json" },
+      headers: { ...(await xAuthHeaders()), "Content-Type": "application/json" },
       timeout: 30000, // 30 second timeout
     });
     return response.data;

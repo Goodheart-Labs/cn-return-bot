@@ -211,29 +211,14 @@ async function buildSample(): Promise<SampledNote[]> {
 // ─── Step 3: Fetch tweet text via X API ──────────────────────────────────────
 
 async function fetchTweetTexts(sample: SampledNote[]): Promise<void> {
-  const apiKey = process.env.X_NATHANPMYOUNG_API_KEY;
-  const apiSecret = process.env.X_NATHANPMYOUNG_API_KEY_SECRET;
-  const accessToken = process.env.X_NATHANPMYOUNG_ACCESS_TOKEN;
-  const accessSecret = process.env.X_NATHANPMYOUNG_ACCESS_TOKEN_SECRET;
-
-  if (!apiKey || !apiSecret || !accessToken || !accessSecret) {
-    console.warn("[sample] No X_NATHANPMYOUNG keys in .env — skipping tweet text fetch");
+  const bearerToken = process.env.X_READ_BEARER_TOKEN;
+  if (!bearerToken) {
+    console.warn("[sample] No X_READ_BEARER_TOKEN in .env — skipping tweet text fetch");
     return;
   }
 
-  const crypto = await import("crypto");
-  const OAuth = (await import("oauth-1.0a")).default;
-  const oauth = new OAuth({
-    consumer: { key: apiKey, secret: apiSecret },
-    signature_method: "HMAC-SHA1",
-    hash_function(base_string: string, key: string) {
-      return crypto.createHmac("sha1", key).update(base_string).digest("base64");
-    },
-  });
-  const token = { key: accessToken, secret: accessSecret };
-
   const tweetIds = [...new Set(sample.map((n) => n.tweetId))];
-  console.log(`[sample] Fetching ${tweetIds.length} tweets via X API (nathanpmyoung OAuth1)...`);
+  console.log(`[sample] Fetching ${tweetIds.length} tweets via X API (app bearer token)...`);
 
   const tweetTextMap = new Map<string, string>();
   const deletedIds = new Set<string>();
@@ -242,12 +227,11 @@ async function fetchTweetTexts(sample: SampledNote[]): Promise<void> {
   for (let i = 0; i < tweetIds.length; i += 100) {
     const batch = tweetIds.slice(i, i + 100);
     const url = `https://api.x.com/2/tweets?ids=${batch.join(",")}&tweet.fields=text`;
-    const authHeader = oauth.toHeader(oauth.authorize({ url, method: "GET" }, token));
 
     try {
       const response = await fetch(url, {
         method: "GET",
-        headers: { ...authHeader, "Content-Type": "application/json" },
+        headers: { Authorization: `Bearer ${bearerToken}`, "Content-Type": "application/json" },
       });
 
       if (!response.ok) {

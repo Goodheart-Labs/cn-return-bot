@@ -241,7 +241,7 @@ hides it in logs. The names below were checked against the live repository on
 | Purpose | Secrets | Used by |
 |---|---|---|
 | Database | `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SUPABASE_ANON_KEY` | Most workflows. The anon key is the public key built into the website and the extension. |
-| X API for the first notewriter account, `stilt` | `X_API_KEY`, `X_API_KEY_SECRET`, `X_ACCESS_TOKEN`, `X_ACCESS_TOKEN_SECRET` | Update Note Feedback. X paused this account on 2026-11-25, so its calls answer 403. Until GOO-887 Create Notes Routine and Writing Limit Probe read them too. |
+| X API for the first notewriter account, `stilt` | `X_OAUTH2_CLIENT_ID`, `X_OAUTH2_CLIENT_SECRET`, `X_ACCESS_TOKEN`, `X_ACCESS_TOKEN_SECRET` | Update Note Feedback. X paused this account on 2026-11-25, so its calls answer 403. Until GOO-887 Create Notes Routine and Writing Limit Probe read them too. |
 | Language models and search | `OPENROUTER_API_KEY`, `GEMINI_API_KEY`, `GROQ_API_KEY`, `XAI_API_KEY`, `SERPER_API_KEY`, `PANGRAM_API_KEY` | Everything Priority Feeds. No workflow reads `PANGRAM_API_KEY` since GOO-887 removed Create Notes Routine. The first account's dormant Pangram pass in cn-feed-views reads its own copy from `service.env` on the services machine, which is there since GOO-880. |
 | The services machine | `CLAIM_CHECK_URL`, `EXTRACTION_URL`, `SERVICE_AUTH_SECRET` | Everything Priority Feeds and Spot Changed Quotes call the services described in [ops/README.md](../ops/README.md). |
 | YouTube | `YOUTUBE_DATA_V3_API_KEY`, `YOUTUBE_WEBSUB_SECRET`, `YTDLP_PROXY_URL` | Everything Priority Feeds reads the API key and the proxy. Since 2026-11-19 no workflow reads `YOUTUBE_WEBSUB_SECRET`: cn-walk on the services machine subscribes the channels, with its own copy in `service.env` (GOO-791). |
@@ -449,18 +449,21 @@ backup of it.
 Three separate X apps exist, in X's developer portal.
 
 1. **The notewriter app.** It acts as the bot's notewriter account to read
-   posts, submit notes and read their ratings. Its four credentials are the
-   secrets `X_API_KEY`, `X_API_KEY_SECRET`, `X_ACCESS_TOKEN` and
-   `X_ACCESS_TOKEN_SECRET`, in GitHub and on the services machine. The code
-   that signs requests with them is
-   [src/api/getOAuthToken.ts](../src/api/getOAuthToken.ts).
+   posts, submit notes and read their ratings. Its credentials are the
+   secrets `X_OAUTH2_CLIENT_ID` and `X_OAUTH2_CLIENT_SECRET`, the app's OAuth
+   2.0 client, and `X_ACCESS_TOKEN` and `X_ACCESS_TOKEN_SECRET`, the account's
+   OAuth 1.0a token, in GitHub and on the services machine. X's token exchange
+   turns that token into an OAuth 2.0 token pair, which every process shares
+   through the table `x_oauth2_tokens` (GOO-926). The code is
+   [src/api/xAuth.ts](../src/api/xAuth.ts). The exchange works only until
+   OAuth 1.0a ends on 2027-03-31.
 1. **The WSDM Cup notewriter app** (GOO-851, 2026-11-23). It acts as the
    second notewriter account, which the feed watcher of
-   https://github.com/Goodheart-Labs/wsdm-notewriter writes for. Its four
-   credentials are
-   `X_WSDM_API_KEY`, `X_WSDM_API_KEY_SECRET`, `X_WSDM_ACCESS_TOKEN` and
-   `X_WSDM_ACCESS_TOKEN_SECRET`, only in the services machine's
-   `service.env`. Its app is connected only to X's Community Notes package,
+   https://github.com/Goodheart-Labs/wsdm-notewriter writes for. Its
+   credentials are `X_WSDM_OAUTH2_CLIENT_ID`, `X_WSDM_OAUTH2_CLIENT_SECRET`,
+   `X_WSDM_ACCESS_TOKEN` and `X_WSDM_ACCESS_TOKEN_SECRET`, only in the
+   services machine's `service.env`. It shares its OAuth 2.0 token pair
+   through `x_oauth2_tokens` like the first app. Its app is connected only to X's Community Notes package,
    so X's ordinary endpoints such as `/2/users/me` refuse it with
    `client-not-enrolled`.
 2. **The sign-in app.** It powers "Sign in with X" on the website and in the
