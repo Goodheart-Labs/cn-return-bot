@@ -18,7 +18,7 @@ import { passagesOverlap } from "../everything/passageRequests";
 import type { SubtitleCue } from "../pipeline/media/youtubeCaptions";
 import type { NoteTallyFields } from "../everything-core/noteBelief";
 import { noteStatus } from "../everything-core/noteScore";
-import { CLAUDE_CODE_BOT } from "../pipeline/orchestration/claudeTweets";
+import { backgroundNoteRefusal } from "../pipeline/ab-testing/abTests";
 import { CLAUDE_NOTEWRITER } from "../notewriters/ids";
 import { shuffled, type JudgedNote, type JudgeExample, type Judgement } from "./judge";
 import type { RunUsage } from "./runner/runUsage";
@@ -37,7 +37,7 @@ export interface NewDraft {
   itemId: string;
   passage: string;
   claim: string;
-  kind: "small_mistake" | "missing_context" | "wrong_or_misleading";
+  kind: "small_mistake" | "missing_context" | "wrong_or_misleading" | "background";
   outcome: "note" | "no_note_needed" | "too_hard";
   note: string;
   reasoning: string;
@@ -172,6 +172,18 @@ async function sameDraft(draft: NewDraft): Promise<DraftRow | null> {
   return data;
 }
 
+/** How many background notes of Claude's the post has. */
+async function backgroundNotesOnPost(itemId: string): Promise<number> {
+  const { count, error } = await db()
+    .from("everything_claude_drafts")
+    .select("id", { count: "exact", head: true })
+    .eq("item_id", itemId)
+    .eq("kind", "background")
+    .eq("outcome", "note");
+  if (error) throw new Error(JSON.stringify(error));
+  return count ?? 0;
+}
+
 /** Saves what a note-finding agent found on one passage. A note is posted as
  *  an AI note at once. A draft saved before is not saved again. */
 export async function addDraft(draft: NewDraft): Promise<DraftRow> {
@@ -187,6 +199,11 @@ export async function addDraft(draft: NewDraft): Promise<DraftRow> {
       outcome: "no_note_needed",
       reasoning: `Not posted, because ${covering.author_name ?? "a person"} already wrote a note on this passage: "${covering.note}" ${draft.reasoning}`,
     };
+  }
+  const refusal = draft.outcome === "note" && draft.kind === "background" ? backgroundNoteRefusal(draft.itemId, await backgroundNotesOnPost(draft.itemId)) : null;
+  if (refusal) {
+    console.warn(`This background note was saved but not posted, because ${refusal}.`);
+    draft = { ...draft, outcome: "no_note_needed", reasoning: `Not posted, because ${refusal}. ${draft.reasoning}` };
   }
   const row = unwrap(
     await db()
@@ -343,6 +360,11 @@ export async function flagItem(itemId: string, reason: string): Promise<number> 
 /** The environment variable through which a post's Claude, and every command
  *  it runs, knows its run row. The draft command stores it on each draft. */
 export const RUN_ID_ENV = "CN_RUN_ID";
+
+/** The bot name on the pipeline runs of the Claude note writer. It is the
+ *  name of its arm in the X bot A/B test, from when the same writer also
+ *  checked X tweets (GOO-527). */
+export const CLAUDE_CODE_BOT = "claude-code";
 
 /** Writes the everything_pipeline_runs row of one post's Claude run, with the
  *  post's A/B picks, the way the pipeline writes one per claim. So the same

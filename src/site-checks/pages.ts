@@ -7,6 +7,9 @@
 export const CUSTOM_DOMAIN_SUBSTACK_POST = "https://www.astralcodexten.com/p/obscure-pregnancy-interventions-much";
 /** The same post as Substack's reader app links it, by its post id. */
 export const SUBSTACK_READER_LINK = "https://substack.com/home/post/p-52041324";
+/** The front page shows the newest post as one large card, with its picture
+ *  and its title side by side. */
+export const CUSTOM_DOMAIN_SUBSTACK_HOME = "https://www.astralcodexten.com/";
 export const CUSTOM_DOMAIN_SUBSTACK_ARCHIVE = "https://www.astralcodexten.com/archive";
 export const CUSTOM_DOMAIN_SUBSTACK = { subdomain: "astralcodexten", feedUrl: "https://astralcodexten.substack.com" };
 /** A post on a newsletter's own domain that Common Notes has never read, by
@@ -48,6 +51,11 @@ export const EA_FORUM_POST = {
   author: "https://forum.effectivealtruism.org/users/jordanstone",
 };
 export const EA_FORUM_AUTHOR = "https://forum.effectivealtruism.org/users/toby-tremlett";
+/** An author whose post list shows a post with notes, "Timelines Alone Don't
+ *  Make the Case for Focusing on AI" (checked on 2026-12-03). He posts about
+ *  once a month, so the post drops off the list's first page some time in
+ *  2027, and the check then needs another author here. */
+export const EA_FORUM_AUTHOR_WITH_NOTED_POST = "https://forum.effectivealtruism.org/users/jim-buhler";
 /** The EA Forum's two newest posts, asked of its GraphQL API. The forum
  *  stands behind Vercel's bot check. */
 export const EA_FORUM_NEWEST_POSTS_QUERY = `https://forum.effectivealtruism.org/graphql?query=${encodeURIComponent('{ posts(input: {terms: {view: "new", limit: 2}}) { results { _id title } } }')}`;

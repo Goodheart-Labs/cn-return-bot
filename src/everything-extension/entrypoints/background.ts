@@ -1,19 +1,23 @@
 import { defineBackground } from "#imports";
 import { browser } from "#imports";
+import { registerContextMenus, REQUEST_MENU_ID, REQUEST_PAGE_MENU_ID, WRITE_MENU_ID, WRITE_VIDEO_MENU_ID } from "../utils/contextMenus";
 import { fetchCoveredPageUrls, fetchCoveredPageUrlsSince, fetchItemForUrl, fetchNotedPageCounts } from "@cn/core/items";
 import { isWholePageChecked } from "@cn/core/wholePageChecked";
 import { fetchPrioritizedCreatorUrls } from "@cn/core/creators";
 import { submitNoteRequest } from "@cn/core/noteRequests";
 import { canonicalizePageUrl } from "@cn/core/pageUrls";
 import { signInWithTwitterInPopup } from "@cn/core/auth";
+import { answerRelayMessage } from "@cn/core/sessionRelayHost";
 import { track } from "@cn/core/analytics";
 import { initBackgroundAnalytics, trackDailyActivity } from "../utils/analytics";
 import { authorFeedForTab, TAB_CREATOR_MESSAGE_TYPE } from "../utils/authorFeed";
 import { CHECKED_PAGE_URLS_KEY, COVERED_PAGE_URLS_KEY, getCoveredPageUrls, NOTED_PAGE_STATUS_COUNTS_KEY } from "../utils/coveredPages";
 import { mergeCoveredUrls, parseSyncState, planSync } from "../utils/notedSitesSync";
+import { syncNotedTweets, X_OPENED_MESSAGE_TYPE } from "../utils/notedTweets";
+import { fetchNotedTweetIds } from "@cn/core/tweetNotes";
 import { PRIORITIZED_CREATOR_URLS_KEY } from "../utils/prioritizedCreators";
 import { GENERIC_SCRIPT_PREFIX, SUBSTACK_DOMAIN_MESSAGE_TYPE, hostnamePattern, registerGenericScripts, genericScriptId } from "../utils/genericScript";
-import { saveLiveRequest } from "../utils/liveRequests";
+import { CHECK_PAGE_MESSAGE_TYPE, saveLiveRequest, type CheckPageMessage } from "../utils/liveRequests";
 import { capturePageFromTab } from "../utils/pageCapture";
 import { VISIT_MESSAGE_TYPE, writeVisit, type VisitMessage } from "../utils/linkVisits";
 import { READER_CANONICAL_MESSAGE_TYPE, readerCanonical } from "../utils/readerCanonical";
@@ -21,13 +25,6 @@ import { fetchSubstackPostCreator, SUBSTACK_CREATOR_MESSAGE_TYPE } from "../util
 import { addRequestedPage, getSettingsOnboardingDone, getWelcomeSeen, markWelcomeSeen } from "../utils/settings";
 import { STATIC_SITE_HOSTNAME } from "../utils/staticSites";
 
-const WRITE_MENU_ID = "cn-write-note";
-const REQUEST_MENU_ID = "cn-request-note";
-const REQUEST_PAGE_MENU_ID = "cn-request-page";
-const WRITE_VIDEO_MENU_ID = "cn-write-video-note";
-// The document URL of a YouTube watch page. YouTube switches pages without
-// reloading, and the browser matches the address the page has now.
-const YOUTUBE_WATCH_PATTERNS = ["https://www.youtube.com/watch*"];
 const BADGE_FEEDBACK_MS = 3000;
 const INJECT_RETRY_DELAY_MS = 150;
 // An injected script answers a write only once its notes view or its
@@ -152,42 +149,18 @@ async function syncNotedSites() {
   }
 }
 
-/** There is one selection menu and it sits on every page, because writing a
- *  note works anywhere. On a covered page the content script is already
- *  mounted and opens the overlay directly. On an uncovered page the menu click
- *  grants activeTab, which lets us inject the script on demand, and posting
- *  creates the page's item at that point. */
-async function createMenus() {
-  await browser.contextMenus.removeAll();
-  browser.contextMenus.create({
-    id: WRITE_MENU_ID,
-    title: "Write a Common Note on this",
-    contexts: ["selection"],
-  });
-  browser.contextMenus.create({
-    id: REQUEST_MENU_ID,
-    title: "Check these words",
-    contexts: ["selection"],
-  });
-  // The page-context item is the always-available request path, now that the
-  // in-page request overlay is off by default. Browsers show page items on a
-  // plain right-click and selection items only over a selection, so the two
-  // request entries never appear together.
-  browser.contextMenus.create({
-    id: REQUEST_PAGE_MENU_ID,
-    title: "Check this page",
-    contexts: ["page"],
-  });
-  // A note on a video is about a stretch of time, not about selected words,
-  // so on a watch page a plain right-click offers it too. The "video" context
-  // covers the browser's own menu over the player, which YouTube shows on a
-  // second right-click.
-  browser.contextMenus.create({
-    id: WRITE_VIDEO_MENU_ID,
-    title: "Write a note on this video",
-    contexts: ["page", "video"],
-    documentUrlPatterns: YOUTUBE_WATCH_PATTERNS,
-  });
+let tweetListSync: Promise<void> | null = null;
+
+/** Keeps the list of noted tweets current for a device that uses x.com
+ *  (utils/notedTweets.ts). One sync runs at a time: a second one started
+ *  meanwhile would merge into the list as it was before the first finished,
+ *  and write over it. The five-minute tick catches up on what it skipped. */
+function syncTweetList(xOpenedNow: boolean, now = false) {
+  tweetListSync ??= syncNotedTweets(fetchNotedTweetIds, { xOpenedNow, force: now })
+    .catch((err) => console.warn("[common-notes] noted-tweets sync failed:", err))
+    .finally(() => {
+      tweetListSync = null;
+    });
 }
 
 /** A context-menu click has no page of its own to answer on, so the action
@@ -274,17 +247,23 @@ async function requestNoteOnSelection(tab: { id?: number; url?: string; title?: 
     }
   }
   const creator = await authorFeedForTab(tab);
+  await requestAndFollow(tab, {
+    pageUrl,
+    pageTitle: captured?.title ?? tab.title ?? "",
+    selection: passage,
+    pageText: captured?.text,
+    creatorFeedUrl: creator?.feedUrl ?? null,
+    steer,
+  });
+}
+
+/** Submits a note request and follows it in the tab it came from. Returns
+ *  whether the request was saved. */
+async function requestAndFollow(tab: { id?: number }, request: Parameters<typeof submitNoteRequest>[0]): Promise<boolean> {
   try {
-    const token = await submitNoteRequest({
-      pageUrl,
-      pageTitle: captured?.title ?? tab.title ?? "",
-      selection: passage,
-      pageText: captured?.text,
-      creatorFeedUrl: creator?.feedUrl ?? null,
-      steer,
-    });
+    const token = await submitNoteRequest(request);
     // This is only a local reminder. The request itself is already saved.
-    await addRequestedPage(pageUrl).catch(() => {});
+    await addRequestedPage(request.pageUrl).catch(() => {});
     // The confirmation is the live-progress card in the page, which follows
     // the request until its notes are written. The entry is stored here, not
     // only in the tab, so the card also comes back on a later visit even when
@@ -292,15 +271,17 @@ async function requestNoteOnSelection(tab: { id?: number; url?: string; title?: 
     // toolbar tick, and a backend too old to hand out a token falls back to
     // the static confirmation card.
     if (token) {
-      await saveLiveRequest({ pageUrl, token, requestedAt: Date.now() }).catch(() => {});
-      const delivered = tab.id != null && (await sendToTabWithInjection(tab.id, { type: "cn-request-live", pageUrl, token }));
+      await saveLiveRequest({ pageUrl: request.pageUrl, token, requestedAt: Date.now() }).catch(() => {});
+      const delivered = tab.id != null && (await sendToTabWithInjection(tab.id, { type: "cn-request-live", pageUrl: request.pageUrl, token }));
       if (!delivered) flashBadge(tab.id, "✓");
     } else {
       await showRequestInfo(tab, "Checking this page now.");
     }
+    return true;
   } catch (err) {
     console.warn("[common-notes] note request failed:", err);
     flashBadge(tab.id, "!");
+    return false;
   }
 }
 
@@ -372,6 +353,7 @@ export default defineBackground(() => {
   // of the day to send the heartbeat.
   void trackDailyActivity();
   registerDevSelfReload();
+  registerContextMenus();
   // The 5-minute alarm keeps long-lived sessions current (the MV3 worker
   // can't hold a timer), and the popup pings cn-sync-noted-sites on open.
   // The alarm is checked at every worker boot instead of on install/startup
@@ -387,7 +369,6 @@ export default defineBackground(() => {
   });
   browser.runtime.onInstalled.addListener((details) => {
     if (details.reason === "install") track("extension_installed");
-    void createMenus();
     // The welcome: open the welcome tab once after a fresh install, so the
     // user has been asked the visit-recording question before anything is
     // recorded (the recording code is inert until the question was answered).
@@ -404,6 +385,7 @@ export default defineBackground(() => {
   browser.alarms.onAlarm.addListener((alarm) => {
     if (alarm.name !== SYNC_ALARM) return;
     void syncNotedSites();
+    syncTweetList(false);
     // A browser left open across midnight has no boot to send the next
     // day's heartbeat, so the sync tick carries it.
     void trackDailyActivity();
@@ -427,6 +409,14 @@ export default defineBackground(() => {
   });
 
   browser.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
+    // A content script holds no session, so its database requests and its
+    // sign-in calls are made here (everything-core/sessionRelay.ts).
+    // A failure answers in both shapes the two kinds of caller read.
+    const relayed = sender.id === browser.runtime.id ? answerRelayMessage(message) : null;
+    if (relayed) {
+      relayed.then(sendResponse, (error: Error) => sendResponse({ networkError: error.message, data: { session: null, user: null }, error: { name: "AuthRelayError", message: error.message } }));
+      return true; // Keep the message channel open for the async reply.
+    }
     // This reloads the unpacked extension from disk when a content script asks
     // for it. See utils/devReload.ts. Store builds compile it out.
     if (import.meta.env.VITE_CN_DEV_RELOAD && (message as { type?: string })?.type === "cn-dev-reload") {
@@ -492,11 +482,22 @@ export default defineBackground(() => {
       requestNoteOnSelection(sender.tab, "").then(() => sendResponse({ ok: true }));
       return true; // Keep the message channel open for the async reply.
     }
+    if ((message as { type?: string })?.type === CHECK_PAGE_MESSAGE_TYPE && sender.tab) {
+      // A three-dot menu row asks for a page other than the one its tab has
+      // open, such as a tweet in a timeline, with the words it read off it.
+      const { page, creatorFeedUrl } = message as CheckPageMessage;
+      requestAndFollow(sender.tab, { pageUrl: page.url, pageTitle: page.title, selection: null, pageText: page.text, creatorFeedUrl }).then((ok) => sendResponse({ ok }));
+      return true; // Keep the message channel open for the async reply.
+    }
     if ((message as { type?: string })?.type === VISIT_MESSAGE_TYPE) {
       // A content script has decided this page counts and has read the creator
       // off it. The row is written here, where the reader secret lives.
       void writeVisit(message as VisitMessage);
       return undefined; // Nothing to answer. The content script does not wait.
+    }
+    if ((message as { type?: string })?.type === X_OPENED_MESSAGE_TYPE) {
+      syncTweetList(true, (message as { now?: boolean }).now);
+      return undefined; // Nothing to answer. The content script watches the stored list.
     }
     if ((message as { type?: string })?.type === "cn-sync-noted-sites") {
       // The popup sends this when it opens, so that a newly covered site

@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { hostname } from "node:os";
 import type { TweetInspection, SignalDraft } from "./drafting";
 import type { IncomingMessage } from "./transport";
-import type { SubmissionResult } from "../pipeline/orchestration/submitNoteForTweet";
+import type { SubmissionResult } from "./submission";
 
 export interface DraftVersion extends SignalDraft {
   version: number;
@@ -29,7 +29,6 @@ export interface Conversation {
   lastSubmissionResult?: SubmissionResult;
   submissionRunId?: string;
   withdrawDraft?: boolean;
-  sharedQueueCleared?: boolean;
   /** Worker clock at the last human message routed here; picks the default target. */
   lastActivityAt?: number;
 }
@@ -212,7 +211,6 @@ export class SignalStore {
       conversation.queuedAt = Math.max(Date.now(), Number(previous?.value ?? 0) + 1);
       conversation.status = "queued";
       conversation.queueNotified = false;
-      conversation.sharedQueueCleared = false;
       this.db.query("INSERT OR REPLACE INTO metadata (key, value) VALUES ('last_approval_order', ?)").run(String(conversation.queuedAt));
       this.save(conversation);
     }).immediate();

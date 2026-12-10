@@ -1,5 +1,4 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
-import { PostingLimitDrawer } from "./components/PostingLimitDrawer";
 import type {
   ReviewItem,
   DatasetOption,
@@ -1012,8 +1011,8 @@ export function App() {
         />
       </div>
 
-      {/* The collapsible drawers sit in one stack: A/B test filters, failure-mode
-          tags and the posting limit. Nathan asked for them to be grouped on
+      {/* The collapsible drawers sit in one stack: A/B test filters and
+          failure-mode tags. Nathan asked for them to be grouped on
           2026-07-28, because it was "weird to have them separated". */}
       <div className="mb-4 space-y-1">
       {/* A/B test filters. In production the toggle bar always shows, rather than
@@ -1143,10 +1142,6 @@ export function App() {
           )}
         </div>
       )}
-
-      {/* The posting limit drawer. It starts collapsed and loads its data when it
-          is opened. */}
-      <PostingLimitDrawer />
       </div>
 
       {/* Error */}

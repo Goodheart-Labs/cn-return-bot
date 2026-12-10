@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
 import { extensionStorage } from "./extensionStorage";
 import { fetchWithRetries } from "./retry";
+import { isContentScript, relayFetch } from "./sessionRelay";
 
 // The anon key is public by design, because it is baked into the static site and
 // into the extension. Migration 050 locks down what the anon role can actually
@@ -12,6 +13,8 @@ const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 if (!url || !anonKey) {
   throw new Error("Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (root .env for local dev)");
 }
+export const SUPABASE_URL: string = url;
+export const SUPABASE_ANON_KEY: string = anonKey;
 
 // In the browser extension the popup, the background script and the content
 // scripts all share one session, held in chrome.storage.local. A content
@@ -80,9 +83,18 @@ const passthroughLock = <R>(_name: string, _acquireTimeout: number, fn: () => Pr
 // function call is never retried here, even one that only reads. The cast is
 // needed because Bun's type of fetch has a preconnect method that no browser's
 // fetch has.
-export const supabase = createClient<Database>(url, anonKey, {
-  global: { fetch: fetchWithRetries as typeof fetch },
-  ...(sessionStorageAdapter && {
-    auth: { storage: sessionStorageAdapter, storageKey: EXTENSION_AUTH_KEY, persistSession: true, autoRefreshToken: false, detectSessionInUrl: false, lock: passthroughLock },
-  }),
-});
+//
+// A content script gets a client without any session, whose requests the
+// background makes for it (sessionRelay.ts). With persistSession off,
+// supabase-js opens no BroadcastChannel and reads no storage, so nothing of
+// the session exists in the page for the page to find.
+const contentScriptOptions = {
+  global: { fetch: relayFetch as typeof fetch },
+  auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, lock: passthroughLock },
+};
+const extensionPageOptions = sessionStorageAdapter && {
+  auth: { storage: sessionStorageAdapter, storageKey: EXTENSION_AUTH_KEY, persistSession: true, autoRefreshToken: false, detectSessionInUrl: false, lock: passthroughLock },
+};
+export const supabase = createClient<Database>(url, anonKey, isContentScript()
+  ? contentScriptOptions
+  : { global: { fetch: fetchWithRetries as typeof fetch }, ...extensionPageOptions });

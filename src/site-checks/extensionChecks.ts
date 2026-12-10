@@ -6,7 +6,7 @@
  *  the same way the popup runs them, serialized into it. The extension's few
  *  plain API calls run here directly. */
 import type { BrowserContext, Locator, Page } from "playwright";
-import { openPage, waitForBadges } from "../everything-extension/scripts/browser";
+import { declineCookieConsent, openPage, waitForBadges } from "../everything-extension/scripts/browser";
 import { forumPostAuthorTarget, readForumPostAuthorFromPage, readWatchPageChannel, youtubeVideoChannelTarget } from "../everything-extension/utils/creatorTarget";
 import { readSubstackPreloads, resolveProfileCreatorTarget } from "../everything-extension/utils/substackCreator";
 import {
@@ -27,6 +27,17 @@ const LOG_WAIT_MS = 45_000;
 /** YouTube and the forums render their pages after loading them. */
 const PAGE_SETTLE_MS = 6000;
 const MENU_ROWS_WAIT_MS = 5000;
+/** Badges move onto a card's picture once it has loaded, and the extension
+ *  rescans 600 milliseconds after each change. A badge is measured only once
+ *  that has had time to happen. */
+const BADGE_SETTLE_MS = 3000;
+/** coverageBadges.ts treats nothing taller than this as a card. Two badges
+ *  for one page are in the same card when the nearest element that holds both
+ *  is no taller. */
+const CARD_MAX_HEIGHT_PX = 900;
+/** A badge may touch text by this many pixels each way. That much is its
+ *  shadow or a rounding, not a covered letter. */
+const OVERLAP_TOLERANCE_PX = 2;
 /** A post in a Substack feed or profile. Substack keys each feed item by its
  *  kind, and a post's key starts with "p-". */
 const SUBSTACK_FEED_POST = '[data-entity-key^="p-"]';
@@ -102,9 +113,9 @@ function anchoringCheck(context: BrowserContext, site: SiteCheck["site"], name: 
 function badgeCheck(context: BrowserContext, site: SiteCheck["site"], name: string, url: string): SiteCheck {
   return {
     site,
-    name: `Listing badges appear on ${name}`,
+    name: `Listing badges appear on ${name}, one per card and covering no text or button`,
     code: "mountCoverageBadges and its card rules (src/everything-extension/utils/coverageBadges.ts)",
-    run: () => countBadges(context, url),
+    run: () => checkBadges(context, url),
   };
 }
 
@@ -141,13 +152,85 @@ function anchorEveryClaim(context: BrowserContext, url: string): Promise<string>
   });
 }
 
-function countBadges(context: BrowserContext, url: string): Promise<string> {
+function checkBadges(context: BrowserContext, url: string): Promise<string> {
   return withPage(context, url, async (page, lines) => {
     const badges = await waitForBadges(page);
     const summary = lines.filter((line) => line.includes("listing badges")).at(-1) ?? "no summary logged";
     must(badges > 0, `no badge was placed. The extension said: ${summary}`);
+    // Substack's cookie banner lies over the cards at the bottom of the
+    // window, so the badges there would seem to cover its text.
+    await declineCookieConsent(page);
+    await page.waitForTimeout(BADGE_SETTLE_MS);
+    const problems = await page.evaluate(badgeLayoutProblems, { cardMaxHeight: CARD_MAX_HEIGHT_PX, tolerance: OVERLAP_TOLERANCE_PX });
+    must(problems.length === 0, problems.join(". "));
     return `${badges} badges`;
   });
+}
+
+/** Runs in the page. Lists every badge that covers text or a button, and
+ *  every page that got two badges in one card. Hidden text does not count,
+ *  and neither does the part of a text that its box cuts off, such as the end
+ *  of a title shortened with an ellipsis. A button that holds the whole badge
+ *  is a clickable card, not a control the badge hides. */
+function badgeLayoutProblems({ cardMaxHeight, tolerance }: { cardMaxHeight: number; tolerance: number }): string[] {
+  const badges = [...document.querySelectorAll<HTMLElement>(".cn-coverage-badge")];
+  const overlaps = (a: DOMRect, b: DOMRect) =>
+    Math.min(a.right, b.right) - Math.max(a.left, b.left) > tolerance && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > tolerance;
+  const isShown = (element: Element) => element.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+  // The part of a line of text that its clipping boxes leave visible, or null
+  // when they hide all of it.
+  const visiblePart = (node: Node, rect: DOMRect): DOMRect | null => {
+    let { left, top, right, bottom } = rect;
+    for (let box = node.parentElement; box; box = box.parentElement) {
+      if (getComputedStyle(box).overflow === "visible") continue;
+      const clip = box.getBoundingClientRect();
+      left = Math.max(left, clip.left);
+      top = Math.max(top, clip.top);
+      right = Math.min(right, clip.right);
+      bottom = Math.min(bottom, clip.bottom);
+    }
+    return right > left && bottom > top ? new DOMRect(left, top, right - left, bottom - top) : null;
+  };
+
+  const obstacles: { what: string; rect: DOMRect }[] = [];
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const text = node.textContent?.trim();
+    const parent = node.parentElement;
+    if (!text || !parent || parent.closest(".cn-coverage-badge") || !isShown(parent)) continue;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    for (const line of range.getClientRects()) {
+      const rect = visiblePart(node, line);
+      if (rect) obstacles.push({ what: `the text "${text.slice(0, 40)}"`, rect });
+    }
+  }
+  for (const control of document.querySelectorAll<HTMLElement>('button, [role="button"]')) {
+    if (control.classList.contains("cn-coverage-badge") || !isShown(control)) continue;
+    const label = control.getAttribute("aria-label") ?? control.textContent?.trim() ?? "";
+    obstacles.push({ what: `the button "${label.slice(0, 40)}"`, rect: control.getBoundingClientRect() });
+  }
+
+  const problems: string[] = [];
+  for (const badge of badges) {
+    const box = badge.getBoundingClientRect();
+    const contains = (rect: DOMRect) => rect.left <= box.left && rect.right >= box.right && rect.top <= box.top && rect.bottom >= box.bottom;
+    const hidden = obstacles.find(({ what, rect }) => overlaps(box, rect) && !(what.startsWith("the button") && contains(rect)));
+    if (hidden) problems.push(`the badge for ${badge.dataset.cnPage} covers ${hidden.what}`);
+  }
+  const seen = new Set<string>();
+  for (const [i, badge] of badges.entries()) {
+    for (const other of badges.slice(i + 1)) {
+      if (badge.dataset.cnPage !== other.dataset.cnPage || seen.has(badge.dataset.cnPage!)) continue;
+      let shared = badge.parentElement;
+      while (shared && !shared.contains(other)) shared = shared.parentElement;
+      if (shared && shared.offsetHeight <= cardMaxHeight) {
+        seen.add(badge.dataset.cnPage!);
+        problems.push(`${badge.dataset.cnPage} has two badges in one card`);
+      }
+    }
+  }
+  return problems;
 }
 
 /** The checks that open pages run in `context`, one headless Chromium with
@@ -182,6 +265,7 @@ export const extensionChecks = (context: BrowserContext): SiteCheck[] => [
   },
   anchoringCheck(context, "Substack", "newsletter on its own domain", pages.CUSTOM_DOMAIN_SUBSTACK_POST),
   anchoringCheck(context, "Substack", "*.substack.com post", pages.SUBSTACK_POST),
+  badgeCheck(context, "Substack", "a newsletter's front page on its own domain", pages.CUSTOM_DOMAIN_SUBSTACK_HOME),
   badgeCheck(context, "Substack", "a newsletter's archive on its own domain", pages.CUSTOM_DOMAIN_SUBSTACK_ARCHIVE),
   badgeCheck(context, "Substack", "a *.substack.com archive", pages.SUBSTACK_ARCHIVE),
   {
@@ -273,6 +357,7 @@ export const extensionChecks = (context: BrowserContext): SiteCheck[] => [
   },
   anchoringCheck(context, "Forums", "LessWrong post", pages.LESSWRONG_POST.url),
   badgeCheck(context, "Forums", "a LessWrong author's page", pages.LESSWRONG_AUTHOR),
+  badgeCheck(context, "Forums", "an EA Forum author's post list", pages.EA_FORUM_AUTHOR_WITH_NOTED_POST),
 ];
 
 /** The checks on a YouTube watch page. YouTube will not play a video to a

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { XNote } from "@cn/core/notewriter";
 import type { NoteTally } from "@cn/core/notes";
 import { noteStatus, noteTallyVisible } from "@cn/core/noteScore";
@@ -12,7 +12,7 @@ import { communityNoteUrl } from "../../../../dashboard-shared/communityNoteUrl"
 import { LinkifiedText } from "../../../../dashboard-shared/LinkifiedText";
 import { humanizeTagName } from "@cn/core/ratingReasons";
 import { ReviewerVotes } from "../noteReview/ReviewerVotes";
-import { XPostCard } from "./XPostCard";
+import { Translation, XPostCard, type XTranslations } from "./XPostCard";
 
 type Ratings = NonNullable<XNote["ratings"]>;
 type Side = "helpful" | "notHelpful";
@@ -90,14 +90,21 @@ function OurRatings({ twinNoteId, tally }: { twinNoteId: string; tally: NoteTall
  *  the website's cards show the quoted passage, then the note with the status
  *  our votes give it, and our rating pills. Under them are the ratings from
  *  X's public data with X's status. The review page adds Jim's and Nathan's
- *  votes. */
-export function XNoteCard({ note, tally, showReviewers = false }: { note: XNote; tally: NoteTally | undefined; showReviewers?: boolean }) {
+ *  votes. A page may add English translations of the texts and its own facts
+ *  about the note at the bottom. */
+export function XNoteCard({ note, tally, showReviewers = false, translations, children }: {
+  note: XNote;
+  tally: NoteTally | undefined;
+  showReviewers?: boolean;
+  translations?: XTranslations;
+  children?: ReactNode;
+}) {
   const written = new Date(note.written).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   return (
-    <Card className="mx-auto w-full max-w-[40rem] p-4">
+    <Card className="w-full p-4">
       {note.post && (
         <div className="mb-4">
-          <XPostCard post={note.post} />
+          <XPostCard post={note.post} translations={translations} />
         </div>
       )}
       <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
@@ -108,6 +115,11 @@ export function XNoteCard({ note, tally, showReviewers = false }: { note: XNote;
         </span>
       </div>
       <LinkifiedText className="text-sm text-fg whitespace-pre-wrap [overflow-wrap:anywhere]" linkClassName="text-link hover:underline break-all" text={note.noteText} />
+      {translations?.note && (
+        <div className="mt-2">
+          <Translation text={translations.note} />
+        </div>
+      )}
       <OurRatings twinNoteId={note.twinNoteId} tally={tally} />
       {showReviewers && (
         <div className="mt-2 text-sm">
@@ -126,6 +138,7 @@ export function XNoteCard({ note, tally, showReviewers = false }: { note: XNote;
       >
         {note.ratings ? <XRatings ratings={note.ratings} /> : <span className="text-xs text-fg-muted">No ratings in X's public data yet</span>}
       </RatingPanel>
+      {children}
     </Card>
   );
 }

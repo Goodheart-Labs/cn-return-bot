@@ -1,5 +1,6 @@
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchReviewDrafts, type ReviewDraft } from "@cn/core/claudeReview";
+import { cardVariants } from "@cn/ui/Card";
 import { cn } from "@cn/ui/cn";
 import { RouteLink } from "../../components/RouteLink";
 import { SidebarLayout, sidebarEntry } from "../../components/SidebarLayout";
@@ -138,8 +139,8 @@ function SectionFeed({ notes, results }: { notes: LabelledNote[]; results: RunRe
   const drafts = useSectionDrafts(notes);
   const liveNotes = useLiveNotes(drafts.data ?? []);
   const noteById = new Map(notes.map((n) => [n.draftId, n]));
-  if (drafts.isError) return <p className="mx-auto max-w-[40rem] text-sm text-negative">{drafts.error.message}</p>;
-  if (!drafts.data) return <p className="mx-auto max-w-[40rem] text-sm text-fg-muted">Loading…</p>;
+  if (drafts.isError) return <p className="mx-auto max-w-feed text-sm text-negative">{drafts.error.message}</p>;
+  if (!drafts.data) return <p className="mx-auto max-w-feed text-sm text-fg-muted">Loading…</p>;
   return (
     <div className="space-y-6">
       {drafts.data.map((draft: ReviewDraft) => (
@@ -188,8 +189,8 @@ async function fetchReport(prefix: string): Promise<Report | null> {
 function SetScoreCard({ score }: { score: SetScore }) {
   const [low, high] = score.aucInterval;
   return (
-    <section className="space-y-3 rounded-card border border-line bg-surface p-4 text-sm text-fg-secondary">
-      <h3 className="font-medium text-fg">{score.title}</h3>
+    <section className={cn(cardVariants(), "space-y-3 p-4 text-sm text-fg-secondary")}>
+      <h3 className="font-semibold text-fg">{score.title}</h3>
       <p>
         {score.judged} of {score.notes} notes judged: {score.helpful} helpful, {score.notHelpful} not helpful.
       </p>
@@ -253,7 +254,7 @@ function PromptResults({ prompt }: { prompt: Prompt }) {
 /** The scored prompts side by side on wide screens, newest first. */
 function Results() {
   return (
-    <div className="mx-auto grid max-w-[40rem] gap-8 xl:max-w-[82rem] xl:grid-cols-2 2xl:max-w-[124rem] 2xl:grid-cols-3">
+    <div className="mx-auto grid max-w-feed gap-8 xl:max-w-[82rem] xl:grid-cols-2 2xl:max-w-[124rem] 2xl:grid-cols-3">
       {PROMPTS.filter((prompt) => prompt.scored).map((prompt) => (
         <section key={prompt.prefix} className="space-y-4">
           <h3 className="font-title text-lg font-bold text-fg">{prompt.title}</h3>
@@ -311,11 +312,11 @@ export function JudgeExperimentPage({ section, navigate }: { section: JudgeSecti
         </div>
       }
     >
-      <div className="mx-auto mb-6 max-w-[40rem] space-y-2">
+      <div className="mx-auto mb-6 max-w-feed space-y-2">
         <h2 className="font-title text-2xl font-bold text-fg">{SECTION_TITLES[section]}</h2>
         <p className="text-sm text-fg-secondary">{SECTION_DESCRIPTIONS[section]}{section !== "results" && " Oldest first."}</p>
       </div>
-      {dataset.isError && <p className="mx-auto max-w-[40rem] text-sm text-negative">{dataset.error.message}</p>}
+      {dataset.isError && <p className="mx-auto max-w-feed text-sm text-negative">{dataset.error.message}</p>}
       {section === "results" ? (
         <Results />
       ) : (

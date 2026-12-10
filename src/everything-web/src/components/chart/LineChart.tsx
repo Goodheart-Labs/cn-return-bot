@@ -151,7 +151,7 @@ function Lines({ series, granularity, formatValue = formatNumber, width }: LineC
           {series.length > 1 &&
             series.map((s) => (
               <div key={s.label} className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-sm" style={{ background: s.color }} />
+                <span className="h-2 w-2 rounded-small" style={{ background: s.color }} />
                 <span className="flex-1">{s.label}</span>
                 <span className="tabular-nums">{s.points[hovered]?.value == null ? "–" : formatValue(s.points[hovered]!.value!)}</span>
               </div>

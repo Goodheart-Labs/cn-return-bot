@@ -1,5 +1,4 @@
 /* The Minisites list, the creation flow, and the admin pieces of a minisite. */
-.minisites-page { max-width: 60rem; margin: 0 auto; padding: 2.5rem 1rem 5rem; }
 .minisites-page h1 { font-family: var(--cn-font-title); font-size: var(--cn-text-3xl); line-height: var(--cn-leading-3xl); font-weight: 700; color: var(--cn-fg); }
 .minisites-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 1rem 2rem; margin-bottom: 2rem; }
 .minisites-head p { max-width: 36rem; margin-top: 0.5rem; color: var(--cn-fg-secondary); }
@@ -11,7 +10,7 @@
 .minisite-row:hover { border-color: var(--cn-line-strong); }
 .minisite-row-plain { grid-template-columns: minmax(0, 1fr); padding: 1.25rem 1.5rem; }
 .minisite-row img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--cn-radius-control); background: var(--cn-surface-muted); }
-.minisite-row h2 { font-family: var(--cn-font-serif); font-size: 1.375rem; line-height: 1.3; font-weight: 600; color: var(--cn-fg); text-wrap: balance; }
+.minisite-row h2 { font-family: var(--cn-font-title); font-size: var(--cn-text-xl); line-height: var(--cn-leading-xl); font-weight: 700; color: var(--cn-fg); text-wrap: balance; }
 .minisite-row-link::after { content: ""; position: absolute; inset: 0; border-radius: var(--cn-radius-card); }
 .minisite-row-link:focus-visible { outline: none; }
 .minisite-row-link:focus-visible::after { box-shadow: 0 0 0 2px var(--cn-focus); }
@@ -58,14 +57,14 @@
 .create-byline { font-size: var(--cn-text-sm); color: var(--cn-fg-secondary); }
 .create-preview { max-height: 32rem; overflow-y: auto; padding: 1.25rem 1.5rem; border: 1px solid var(--cn-line); border-radius: var(--cn-radius-card); background: var(--cn-surface); }
 .create-preview .reader-passage { margin-bottom: 1rem; }
-.create-preview .reader-passage > p, .create-preview .reader-passage > ul, .create-preview .reader-passage > ol, .create-preview .reader-passage > blockquote { font-size: 1rem; line-height: 1.65; }
+.create-preview .reader-passage > p, .create-preview .reader-passage > ul, .create-preview .reader-passage > ol, .create-preview .reader-passage > blockquote { font-size: var(--cn-text-sm); line-height: 1.65; }
 .create-preview-image { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; margin-bottom: 1rem; border-radius: var(--cn-radius-control); }
 .create-features { max-width: 42rem; }
 
 /* Admin pieces on a minisite */
 .minisite-admin-bar { max-width: 96rem; margin: 0 auto; padding: 1rem 1rem 0; display: flex; justify-content: flex-end; }
 @media (min-width: 900px) { .minisite-admin-bar { padding: 1rem 2rem 0; } }
-.factcheck-sheet { width: calc(100% - 2.5rem); max-width: 34rem; margin: auto auto 1.25rem; padding: 1.5rem; border: 0; border-radius: 0.875rem; background: var(--cn-surface); color: var(--cn-fg); box-shadow: var(--cn-shadow-floating); }
+.factcheck-sheet { width: calc(100% - 2.5rem); max-width: 34rem; margin: auto auto 1.25rem; padding: 1.5rem; border: 0; border-radius: var(--cn-radius-card); background: var(--cn-surface); color: var(--cn-fg); box-shadow: var(--cn-shadow-floating); }
 .factcheck-sheet[open] { display: grid; gap: 0.75rem; }
 .factcheck-sheet::backdrop { background: rgb(var(--cn-gray-900) / 0.45); }
 .factcheck-sheet h2 { font-family: var(--cn-font-title); font-size: var(--cn-text-xl); font-weight: 700; color: var(--cn-fg); }

@@ -18,8 +18,10 @@ runs:
     - name: Install yt-dlp
       shell: bash
       # Ubuntu's packaged yt-dlp is years old and silently returns nothing on
-      # today's YouTube, so the current release comes from PyPI.
-      run: pipx install yt-dlp && yt-dlp --version
+      # today's YouTube, so the current release comes from PyPI. Pinned to a
+      # master commit while release 2026.12.06 is broken; see YT_DLP_SPEC in
+      # ops/autodeploy.sh, and unpin both together.
+      run: pipx install "git+https://github.com/yt-dlp/yt-dlp.git@8a9aca7067428e6f51179854f51da86d2c8dfab9" && yt-dlp --version
     - name: Start the PO token provider
       shell: bash
       run: |

@@ -81,7 +81,7 @@ export function addExamplesBreakpoint(body: Record<string, unknown>): Record<str
 
 /** Anthropic caches a prefix only up to a block marked with cache_control,
  *  and at most four such marks count. The harness marks two: the end of the
- *  examples, which every post and tweet shares, and the end of the latest
+ *  examples, which every post shares, and the end of the latest
  *  message, so each turn reads the turns before it from the cache. The
  *  examples stay for an hour, the conversation for Anthropic's default five
  *  minutes. */

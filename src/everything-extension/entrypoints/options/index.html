@@ -1,14 +1,18 @@
 <!doctype html>
-<html lang="en">
+<!-- A full tab reads at the website's larger scale, not the compact one of the in-page cards. -->
+<html lang="en" class="cn-reading-scale">
   <head>
     <meta charset="UTF-8" />
     <title>Common Notes Settings</title>
     <meta name="manifest.open_in_tab" content="true" />
     <style>
       body {
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        font-family: var(--cn-font-sans);
+        background: var(--cn-canvas);
         margin: 0;
       }
+      /* Native controls such as checkboxes follow the theme. */
+      html.dark { color-scheme: dark; }
     </style>
   </head>
   <body>

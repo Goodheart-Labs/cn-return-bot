@@ -1513,6 +1513,7 @@ export type Database = {
           owner: string
           silence_warned_for: string | null
           takes_reader_requests: boolean
+          x_accounts: string[]
         }
         Insert: {
           contact?: string | null
@@ -1532,6 +1533,7 @@ export type Database = {
           owner: string
           silence_warned_for?: string | null
           takes_reader_requests?: boolean
+          x_accounts?: string[]
         }
         Update: {
           contact?: string | null
@@ -1551,6 +1553,7 @@ export type Database = {
           owner?: string
           silence_warned_for?: string | null
           takes_reader_requests?: boolean
+          x_accounts?: string[]
         }
         Relationships: []
       }
@@ -1832,6 +1835,50 @@ export type Database = {
           x_handle_status?: string | null
         }
         Relationships: []
+      }
+      everything_quote_changes: {
+        Row: {
+          claim_id: string
+          found_at: string
+          judged_at: string | null
+          new_text: string
+          now_reads: string | null
+          old_quote: string
+          old_text: string
+          reasoning: string | null
+          verdict: string | null
+        }
+        Insert: {
+          claim_id: string
+          found_at?: string
+          judged_at?: string | null
+          new_text: string
+          now_reads?: string | null
+          old_quote: string
+          old_text: string
+          reasoning?: string | null
+          verdict?: string | null
+        }
+        Update: {
+          claim_id?: string
+          found_at?: string
+          judged_at?: string | null
+          new_text?: string
+          now_reads?: string | null
+          old_quote?: string
+          old_text?: string
+          reasoning?: string | null
+          verdict?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "everything_quote_changes_claim_id_fkey"
+            columns: ["claim_id"]
+            isOneToOne: true
+            referencedRelation: "everything_claims"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       everything_rater_prefs: {
         Row: {
@@ -2518,42 +2565,6 @@ export type Database = {
           },
         ]
       }
-      note_submission_claims: {
-        Row: {
-          claimed_at: string
-          id: string
-          is_probe: boolean
-          lane: string
-          note_id: string | null
-          reason: string | null
-          resolved_at: string | null
-          status: string
-          tweet_id: string
-        }
-        Insert: {
-          claimed_at?: string
-          id?: string
-          is_probe?: boolean
-          lane: string
-          note_id?: string | null
-          reason?: string | null
-          resolved_at?: string | null
-          status?: string
-          tweet_id: string
-        }
-        Update: {
-          claimed_at?: string
-          id?: string
-          is_probe?: boolean
-          lane?: string
-          note_id?: string | null
-          reason?: string | null
-          resolved_at?: string | null
-          status?: string
-          tweet_id?: string
-        }
-        Relationships: []
-      }
       notes: {
         Row: {
           cn_status: string | null
@@ -3176,21 +3187,6 @@ export type Database = {
           },
         ]
       }
-      signal_submission_queue: {
-        Row: {
-          queued_at: string
-          tweet_id: string
-        }
-        Insert: {
-          queued_at?: string
-          tweet_id: string
-        }
-        Update: {
-          queued_at?: string
-          tweet_id?: string
-        }
-        Relationships: []
-      }
       site_check_runs: {
         Row: {
           cannot_run: number
@@ -3422,6 +3418,54 @@ export type Database = {
         }
         Relationships: []
       }
+      x_tweet_reservations: {
+        Row: {
+          deadline: string
+          ended_at: string | null
+          id: string
+          notewriter_id: string
+          outcome: string | null
+          reason: string | null
+          run_id: string
+          started_at: string
+        }
+        Insert: {
+          deadline: string
+          ended_at?: string | null
+          id?: string
+          notewriter_id: string
+          outcome?: string | null
+          reason?: string | null
+          run_id: string
+          started_at?: string
+        }
+        Update: {
+          deadline?: string
+          ended_at?: string | null
+          id?: string
+          notewriter_id?: string
+          outcome?: string | null
+          reason?: string | null
+          run_id?: string
+          started_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "x_tweet_reservations_notewriter_id_fkey"
+            columns: ["notewriter_id"]
+            isOneToOne: false
+            referencedRelation: "everything_notewriters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "x_tweet_reservations_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "pipeline_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       x_watch_feed_views: {
         Row: {
           feed_rank: number
@@ -3574,14 +3618,6 @@ export type Database = {
       }
     }
     Functions: {
-      cancel_signal_submission: {
-        Args: { p_tweet_id: string }
-        Returns: undefined
-      }
-      claim_note_submission: {
-        Args: { p_lane?: string; p_tweet_id: string }
-        Returns: Json
-      }
       everything_asked_passages: { Args: { p_item: string }; Returns: Json }
       everything_beta_continued_fraction: {
         Args: { a: number; b: number; x: number }
@@ -3935,6 +3971,15 @@ export type Database = {
       }
       everything_join_safari_waitlist: {
         Args: { p_email: string }
+        Returns: undefined
+      }
+      everything_judge_quote_change: {
+        Args: {
+          p_claim_id: string
+          p_now_reads: string
+          p_reasoning: string
+          p_verdict: string
+        }
         Returns: undefined
       }
       everything_leaderboard: {
@@ -4458,6 +4503,7 @@ export type Database = {
         Args: { p_notewriter: string }
         Returns: Json
       }
+      everything_tweet_id: { Args: { p_url: string }; Returns: string }
       everything_update_x_post: {
         Args: {
           p_draft_id: string
@@ -4508,16 +4554,6 @@ export type Database = {
         Args: { p_column: string; p_row: unknown }
         Returns: string
       }
-      finish_note_submission_claim: {
-        Args: {
-          p_claim_id: string
-          p_note_id?: string
-          p_reason?: string
-          p_status: string
-        }
-        Returns: undefined
-      }
-      get_note_submission_capacity: { Args: never; Returns: Json }
       notewriter_ab_compare: {
         Args: { p_since?: string; p_source: string; p_tests: string[] }
         Returns: {
@@ -4600,6 +4636,20 @@ export type Database = {
         Args: { p_at_most?: number; p_post: string }
         Returns: Json
       }
+      notewriter_api_x_fail: {
+        Args: { p_reason: string; p_reservation: string }
+        Returns: Json
+      }
+      notewriter_api_x_no_note: {
+        Args: { p_reason: string; p_reservation: string }
+        Returns: Json
+      }
+      notewriter_api_x_note: {
+        Args: { p_note: Json; p_reservation: string }
+        Returns: Json
+      }
+      notewriter_api_x_reserve: { Args: { p_tweet: string }; Returns: Json }
+      notewriter_api_x_tweets: { Args: { p_limit?: number }; Returns: Json }
       notewriter_days: {
         Args: { p_request: Json; p_source: string; p_with_runs?: boolean }
         Returns: {
@@ -4706,7 +4756,6 @@ export type Database = {
         }[]
       }
       notewriter_tidy_list: { Args: never; Returns: Record<string, unknown> }
-      queue_signal_submission: { Args: { p_tweet_id: string }; Returns: Json }
       review_dashboard_counts: { Args: { p_filters?: Json }; Returns: Json }
       review_dashboard_page: {
         Args: {
@@ -4717,7 +4766,6 @@ export type Database = {
         }
         Returns: Json
       }
-      review_dashboard_posting_notes: { Args: never; Returns: Json }
       review_dashboard_runs_page: {
         Args: {
           p_cursor_date?: string
@@ -4738,6 +4786,10 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      x_note_problems: {
+        Args: { p_account: string; p_note: string; p_sources: Json }
+        Returns: string[]
       }
       x_notewriter_origin_days: {
         Args: never
@@ -4764,6 +4816,23 @@ export type Database = {
         }
       }
       x_sync_ab_tests: { Args: { p_tests: Json }; Returns: undefined }
+      x_tweet_expire_reservations: { Args: never; Returns: undefined }
+      x_tweet_note_ids: { Args: { p_since?: string }; Returns: string[] }
+      x_tweet_notes: {
+        Args: { p_tweet_ids: string[] }
+        Returns: {
+          note: string
+          note_id: string
+          origin: string
+          tweet_id: string
+          written: string
+          x_status: string
+        }[]
+      }
+      x_tweet_return_to_list: {
+        Args: { p_reason: string; p_run: string }
+        Returns: undefined
+      }
       x_watch_best_scores: {
         Args: { p_account: string; p_since: string }
         Returns: { best_scores: number[]; history_from: string | null }[]

@@ -1,9 +1,11 @@
 import type { ProjectOrder } from "@cn/core/creators";
 import { creatorPlatform } from "@cn/core/projects";
 import type { FeedProjectRow } from "@cn/core/types";
+import { cardVariants } from "@cn/ui/Card";
 import { cn } from "@cn/ui/cn";
 import { focusRing } from "@cn/ui/focusRing";
 import { ExternalLinkIcon, NoteStackIcon } from "@cn/ui/icons";
+import { ListHeader } from "@cn/ui/ListHeader";
 import { Page } from "@cn/ui/Page";
 import { SegmentedControl } from "@cn/ui/SegmentedControl";
 import { PageTitle } from "@cn/ui/typography";
@@ -25,7 +27,7 @@ const ORDER_KEY = "cn:projectsOrder";
 
 const noteCount = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "note" : "notes"}`;
 
-const CARD = "relative flex items-center gap-4 rounded-card border border-line bg-surface p-4 transition-colors hover:border-line-strong";
+const CARD = cn(cardVariants(), "relative flex items-center gap-4 p-4 transition-colors hover:border-line-strong");
 
 /** The card's main link. It covers the whole card, so the card is one big
  *  target. */
@@ -56,7 +58,7 @@ function AllCreatorsCard({ navigate }: { navigate: (route: Route) => void }) {
       <div className="min-w-0 flex-1">
         <h2 className="font-title text-lg font-bold leading-snug text-fg">
           <RouteLink to={ALL_NOTES} navigate={navigate} className={CARD_LINK}>
-            All creators
+            All notes
           </RouteLink>
         </h2>
         {noteTotal !== undefined && <p className="mt-1 text-sm text-fg-muted">{noteCount(noteTotal)}</p>}
@@ -107,14 +109,12 @@ export function ProjectsPage({ navigate }: { navigate: (route: Route) => void })
   const projects = useProjectsList(order);
 
   return (
-    <Page width="wide">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <PageTitle>Notes</PageTitle>
-          <p className="mt-1 max-w-xl text-base text-fg-muted">The creators we check, and the notes readers are rating on their posts and videos.</p>
-        </div>
-        <SegmentedControl label="Order" options={ORDERS} value={order} onChange={setOrder} />
-      </div>
+    <Page>
+      <ListHeader
+        title={<PageTitle>Notes</PageTitle>}
+        subtitle={<p className="max-w-xl text-base text-fg-muted">The creators we check, and the notes readers are rating on their posts and videos.</p>}
+        controls={<SegmentedControl label="Order" options={ORDERS} value={order} onChange={setOrder} />}
+      />
 
       {projects.failed ? (
         <LoadFailed what="The projects" onRetry={projects.retry} className="mt-8" />

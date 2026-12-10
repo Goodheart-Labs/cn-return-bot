@@ -1,0 +1,72 @@
+diff --git a/src/everything-extension/utils/articleMutations.ts b/src/everything-extension/utils/articleMutations.ts
+new file mode 100644
+index 00000000..df2a3566
+--- /dev/null
++++ b/src/everything-extension/utils/articleMutations.ts
+@@ -0,0 +1,25 @@
++/** Ranges remain valid when an unrelated part of the page changes. Keep
++ * observing the whole document so replacing the article (or body) is noticed. */
++type ArticleMutation = Pick<MutationRecord, "target"> & Partial<Pick<MutationRecord, "addedNodes" | "removedNodes">>;
++
++export function articleMutationsMatter(mutations: readonly ArticleMutation[], container: Element, previous: Element | null): boolean {
++  if (container !== previous) return true;
++  return mutations.some(({ target, addedNodes, removedNodes }) => {
++    if (container.contains(target) || container.ownerDocument.head?.contains(target)) return true;
++    const targetElement = target.nodeType === 1 ? target as Element : target.parentElement;
++    if (targetElement?.closest("style")) return true;
++    for (const nodes of [addedNodes, removedNodes]) {
++      for (const node of nodes ?? []) {
++        // Moving the same article under another wrapper keeps its identity,
++        // but can change both its theme and layout. A stylesheet can affect it
++        // even when that stylesheet was inserted elsewhere in the body.
++        if (node.contains(container)) return true;
++        if (node.nodeType === 1) {
++          const element = node as Element;
++          if (element.matches("style, link") || element.querySelector("style, link")) return true;
++        }
++      }
++    }
++    return false;
++  });
++}
+diff --git a/src/everything-extension/utils/mountInlineNotes.tsx b/src/everything-extension/utils/mountInlineNotes.tsx
+index 3e5df5a9..a267d149 100644
+--- a/src/everything-extension/utils/mountInlineNotes.tsx
++++ b/src/everything-extension/utils/mountInlineNotes.tsx
+@@ -8,6 +8,7 @@ import { fetchItemForUrl } from "@cn/core/items";
+ import { normalizePageUrl } from "@cn/core/pageUrls";
+ import { resolveReaderCanonical } from "./readerCanonical";
+ import { anchorGroups } from "./anchorGroups";
++import { articleMutationsMatter } from "./articleMutations";
+ import { applyHighlights, clearHighlights, ensureHighlightStyle, hasHighlightApi } from "./passageHighlights";
+ import { claimGroups, itemNoteSetQuery, noteCounts } from "./claimGroups";
+ import { mountCoverageBadges } from "./coverageBadges";
+@@ -149,6 +150,7 @@ async function mountForUrl(ctx: ContentScriptContext, href: string, onCoverageCh
+   // single-page app can replace the article element after we mounted. Anchoring
+   // against a node that is no longer in the document would then find nothing, and it
+   // would keep finding nothing.
++  let anchoredContainer: Element | null = null;
+   const render = () => {
+     syncTheme(); // Called here as well, so the debounced re-anchor observer catches
+     // theme repaints that arrive as DOM swaps rather than as attribute changes.
+@@ -158,6 +160,7 @@ async function mountForUrl(ctx: ContentScriptContext, href: string, onCoverageCh
+     // the debounced observer once, and then everything settles.
+     if (!inlineUi.shadowHost.isConnected) inlineUi.mount();
+     const container = findContainer();
++    anchoredContainer = container;
+     const anchored = anchorGroups(container, claimGroups(noteSet, display));
+     // A claim set to dot only gets its marker and no tint.
+     applyHighlights(anchored.filter((g) => g.display !== "dot").map((g) => g.range));
+@@ -235,8 +238,11 @@ async function mountForUrl(ctx: ContentScriptContext, href: string, onCoverageCh
+   // attached to a node nobody uses. Our own UI cannot trigger this observer. It
+   // renders inside a shadow root, and an observer on the light DOM does not see
+   // into shadow roots.
++  // Sidebar and other unrelated updates leave the ranges intact. Article
++  // replacement, moves and stylesheet changes still go through the re-anchor.
+   let timer: ReturnType<typeof setTimeout> | undefined;
+-  const observer = new MutationObserver(() => {
++  const observer = new MutationObserver((mutations) => {
++    if (!articleMutationsMatter(mutations, findContainer(), anchoredContainer)) return;
+     clearTimeout(timer);
+     timer = setTimeout(render, REANCHOR_DEBOUNCE_MS);
+   });

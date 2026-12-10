@@ -77,6 +77,12 @@
   --cn-red-800: 153 27 27;
   --cn-red-900: 127 29 29;
   --cn-red-950: 69 10 10;
+  --cn-violet-400: 167 139 250;
+  --cn-violet-500: 139 92 246;
+  --cn-teal-400: 45 212 191;
+  --cn-teal-600: 13 148 136;
+  --cn-pink-400: 244 114 182;
+  --cn-pink-500: 236 72 153;
 
   /* Semantic colours, light */
   /* The page behind everything. */
@@ -179,6 +185,14 @@
   --cn-series-2: rgb(var(--cn-blue-400));
   --cn-series-3: rgb(var(--cn-blue-200));
 
+  /* Four distinct hues for categories in a chart that have no order and no
+   * meaning of their own, such as browsers or charities. The status colours
+   * above are never used for this: green always means Helpful. */
+  --cn-category-1: rgb(var(--cn-blue-600));
+  --cn-category-2: rgb(var(--cn-violet-500));
+  --cn-category-3: rgb(var(--cn-teal-600));
+  --cn-category-4: rgb(var(--cn-pink-500));
+
   /* Type. The extension uses this scale. The website reads at a larger size,
    * see .cn-reading-scale below. */
   /* The type of Substack, where most of our readers read (Jim, 2026-09-28).
@@ -192,6 +206,8 @@
   --cn-font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --cn-font-title: "SF Pro Display", -apple-system-headline, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --cn-font-serif: Spectral, Georgia, "Times New Roman", serif;
+  /* Code and ids. */
+  --cn-font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --cn-text-2xs: 0.75rem;
   --cn-leading-2xs: 1.625;
   --cn-text-xs: 0.75rem;
@@ -214,14 +230,45 @@
   --cn-text-display: clamp(2.5rem, 1.6rem + 3.6vw, 4.25rem);
   --cn-leading-display: 1.05;
 
+  /* The reading scale of an article in the reader (minisites): a serif body
+   * set larger and looser than interface text, like a Substack post, with
+   * its own title and heading steps. Section headings (h2) use text-2xl.
+   * Phones get a slightly smaller body, set below. */
+  --cn-prose-title: clamp(2rem, 1.5rem + 2vw, 2.75rem);
+  --cn-prose-leading-title: 1.12;
+  --cn-prose-subtitle: 1.375rem;
+  --cn-prose-leading-subtitle: 1.45;
+  --cn-prose-body: 1.1875rem;
+  --cn-prose-leading-body: 1.8;
+  --cn-prose-h3: 1.25rem;
+  --cn-prose-leading-h3: 1.35;
+  --cn-prose-h4: 1.0625rem;
+  --cn-prose-leading-h4: 1.4;
+
+  /* Layout. The width of one column of note cards, and of anything that
+   * lines up with them: the feeds, the article reader's text and the
+   * single-column lists. About 75 characters of body text per line. */
+  --cn-measure-feed: 40rem;
+
   /* Shape. The corner radii follow Substack, which rounds its cards, fields
      and buttons by 8px. Most of our readers meet the notes on Substack, so the
      notes should not look rounder than the page. Only true circles such as
      markers and avatars are fully round. */
   --cn-radius-control: 0.5rem;
   --cn-radius-card: 0.5rem;
+  /* Small things inside text or a control: inline code, a checkbox, a
+   * marked word. */
+  --cn-radius-small: 0.25rem;
   --cn-shadow-raised: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
   --cn-shadow-floating: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+}
+
+@media (max-width: 599px) {
+  :root {
+    --cn-prose-subtitle: 1.1875rem;
+    --cn-prose-body: 1.125rem;
+    --cn-prose-leading-body: 1.75;
+  }
 }
 
 /* The larger reading scale of the website. The extension's overlays sit inside
@@ -296,4 +343,8 @@
   --cn-series-1: rgb(var(--cn-blue-500));
   --cn-series-2: rgb(var(--cn-blue-700));
   --cn-series-3: rgb(var(--cn-blue-900));
+  --cn-category-1: rgb(var(--cn-blue-400));
+  --cn-category-2: rgb(var(--cn-violet-400));
+  --cn-category-3: rgb(var(--cn-teal-400));
+  --cn-category-4: rgb(var(--cn-pink-400));
 }

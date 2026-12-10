@@ -40,8 +40,8 @@ import "dotenv/config";
 import { captureProdSupabaseCreds } from "./prodSupabaseCreds";
 captureProdSupabaseCreds();
 
-// Route Supabase to a local instance when one is configured. runOnVideos and
-// tryoutNotes do the same thing. This has to happen before anything imports
+// Route Supabase to a local instance when one is configured. runOnVideos does
+// the same thing. This has to happen before anything imports
 // Supabase.
 const localUrl = process.env.LOCAL_SUPABASE_URL;
 const localKey = process.env.LOCAL_SUPABASE_SERVICE_KEY;

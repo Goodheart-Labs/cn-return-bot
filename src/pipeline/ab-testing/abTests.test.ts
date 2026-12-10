@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { runABTests, withForcedPicks, resolvePicks, pickVariantName } from "./abTests";
+import { runABTests, withForcedPicks, resolvePicks, pickVariantName, cnPostPicks, backgroundNoteRefusal } from "./abTests";
 import { AB_TESTS, CLAUDE_CN_TASTE_TEST, PANGRAM_NOTE_TEST } from "./abTestsData";
 
 // Every draw below pins the bot. A run that draws claude-code skips every test
@@ -12,6 +12,20 @@ describe("retired and standalone A/B picks", () => {
     for (const draw of [0, 0.5, 0.999]) {
       expect(pickVariantName(CLAUDE_CN_TASTE_TEST, undefined, () => draw)).toBe("examples_only");
     }
+  });
+
+  test("every Common Notes post is in the background arm on (2026-12-09)", () => {
+    const arms = Array.from({ length: 2000 }, (_, i) => cnPostPicks(`item-${i}`).claude_cn_background);
+    expect(arms.every((arm) => arm === "on")).toBe(true);
+    expect(cnPostPicks("item-1").claude_cn_taste).toBe("examples_only");
+  });
+
+  test("a background note is posted only in the arm on, and at most twice on a post", () => {
+    const ids = Array.from({ length: 50 }, (_, i) => `item-${i}`);
+    const on = ids.find((id) => cnPostPicks(id).claude_cn_background === "on")!;
+    expect(backgroundNoteRefusal(on, 0)).toBeNull();
+    expect(backgroundNoteRefusal(on, 1)).toBeNull();
+    expect(backgroundNoteRefusal(on, 2)).toContain("already has 2");
   });
 
   test("ordinary runs neither sample nor backfill a Pangram note label", () => {

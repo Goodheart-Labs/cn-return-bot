@@ -1,18 +1,26 @@
 import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
+import { Brand } from "@cn/ui/Brand";
 import { Button, buttonVariants } from "@cn/ui/Button";
 import { cn } from "@cn/ui/cn";
 import { ChevronIcon } from "@cn/ui/icons";
 import { Card } from "@cn/ui/Card";
 import { Checkbox } from "@cn/ui/Field";
+import { PageTitle } from "@cn/ui/typography";
 import { signOut } from "@cn/core/auth";
 import type { CardPlacement } from "@cn/core/marginCards";
+import type { NoteStatus } from "@cn/core/noteScore";
+import type { XStanding } from "@cn/core/tweetNotes";
 import { useSession } from "@cn/features/auth/useSession";
 import { LoginPanel } from "../../components/LoginPanel";
 import { BOOK_CALL_URLS, FEEDBACK_FORM_URL } from "../../utils/feedbackLinks";
-import { NoteDisplayChoices, useNoteDisplay } from "../../components/NoteDisplayChoices";
+import { NoteDisplayChoices, useDisplaySetting } from "../../components/NoteDisplayChoices";
 import { SafariSiteAccess } from "../../components/SafariSiteAccess";
 import {
   getSettings,
+  NOTE_DISPLAY_SETTING,
+  NOTE_DISPLAYS,
+  X_NOTE_DISPLAY_CHOICES,
+  X_NOTE_DISPLAY_SETTING,
   markWelcomeSeen,
   updateSettings,
   type ExtensionSettings,
@@ -20,7 +28,7 @@ import {
   type VisitSiteKind,
 } from "../../utils/settings";
 
-/** The settings as editable state, mirroring useNoteDisplay: optimistic local
+/** The settings as editable state, mirroring useDisplaySetting: optimistic local
  *  update, then a fire-and-forget write to synced storage. */
 function useExtensionSettings(): [ExtensionSettings | null, (patch: SettingsPatch) => void] {
   const [settings, setSettings] = useState<ExtensionSettings | null>(null);
@@ -52,6 +60,18 @@ const VISIT_SITES: { kind: VisitSiteKind; label: string }[] = [
 /** The settings page's checkbox: the design system's, at this page's text
  *  size. */
 const Setting = (props: ComponentProps<typeof Checkbox>) => <Checkbox className="text-sm text-fg-secondary" {...props} />;
+
+const NOTE_STATUS_ROWS: { status: NoteStatus; label: string }[] = [
+  { status: "helpful", label: "Notes rated helpful" },
+  { status: "needs_ratings", label: "Notes that need more ratings" },
+  { status: "not_helpful", label: "Notes rated not helpful" },
+];
+
+const X_STANDING_ROWS: { status: XStanding; label: string }[] = [
+  { status: "shown_on_x", label: "Notes X already shows" },
+  { status: "needs_ratings_on_x", label: "Notes that need more ratings on X" },
+  { status: "not_helpful_on_x", label: "Notes rated not helpful on X" },
+];
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -101,7 +121,8 @@ function AdvancedSettings({ settings, onToggle }: {
   settings: ExtensionSettings;
   onToggle: (patch: SettingsPatch) => void;
 }) {
-  const [display, changeDisplay] = useNoteDisplay();
+  const [display, changeDisplay] = useDisplaySetting(NOTE_DISPLAY_SETTING);
+  const [xDisplay, changeXDisplay] = useDisplaySetting(X_NOTE_DISPLAY_SETTING);
   return (
     <div className="space-y-4">
       <Section title="Overlays">
@@ -155,7 +176,16 @@ function AdvancedSettings({ settings, onToggle }: {
             ))}
           </div>
         )}
-        {display && <NoteDisplayChoices display={display} onChange={changeDisplay} />}
+        {display && (
+          <NoteDisplayChoices
+            name="note-display"
+            intro="How notes appear on the page. Open notes show beside the text, or over a video when it reaches them. Collapsed notes show a dot and a highlighted passage, and open when you click either. Dot only shows just the dot. Hidden notes don't show at all."
+            rows={NOTE_STATUS_ROWS}
+            choices={NOTE_DISPLAYS}
+            display={display}
+            onChange={changeDisplay}
+          />
+        )}
         <p className="pt-2 text-sm text-fg-secondary">How the rating buttons look.</p>
         <label className="flex items-center gap-2 text-sm text-fg-secondary">
           <input
@@ -177,6 +207,19 @@ function AdvancedSettings({ settings, onToggle }: {
           />
           Neutral: all three in blue
         </label>
+      </Section>
+
+      <Section title="Notes on X">
+        {xDisplay && (
+          <NoteDisplayChoices
+            name="x-note-display"
+            intro="How the notes we sent to X appear under posts on x.com. Collapsed notes show one line and open when you click it."
+            rows={X_STANDING_ROWS}
+            choices={X_NOTE_DISPLAY_CHOICES}
+            display={xDisplay}
+            onChange={changeXDisplay}
+          />
+        )}
       </Section>
 
       <Section title="Sharing by site">
@@ -209,7 +252,8 @@ export function SettingsApp() {
   return (
     <div className="min-h-screen bg-canvas px-4 py-8">
       <Card className="mx-auto max-w-xl p-6">
-        <h1 className="mb-4 text-xl font-extrabold text-fg">Settings</h1>
+        <Brand className="mb-3 text-base" />
+        <PageTitle className="mb-4">Settings</PageTitle>
         <div className="space-y-4">
 
         {import.meta.env.SAFARI && (

@@ -20,7 +20,8 @@
  * How each kind of feed is read:
  *   - YouTube: a channel is listed when YouTube's push notice (WebSub) came,
  *     or its last listing is a day old (youtubeChannels.ts). Checked every
- *     minute from the stored states.
+ *     minute from the stored states. A channel whose listing failed waits an
+ *     hour before the next try.
  *   - LessWrong, the Alignment Forum and the EA Forum: one query a minute per
  *     forum for its newest posts of all authors, kept for the walked authors.
  *     The forum is read only while one of its authors is walked. Besides,
@@ -43,8 +44,9 @@
  * intake service could not read back for another attempt (retries.ts).
  *
  * A read that fails is written to the service's log, and the feed
- * stays on its schedule. A database error crashes the walk on purpose, and
- * systemd starts it again.
+ * stays on its schedule. A tidy step that fails is logged and the other
+ * steps still run (tidySteps.ts). Any other database error crashes the walk
+ * on purpose, and systemd starts it again.
  *
  *   bun run src/walk/main.ts             the daemon
  *   bun run src/walk/main.ts --dry-run   reads the Substack and forum feeds and says what it would add, writes nothing
@@ -58,13 +60,15 @@ import { AVATARS_PER_RUN, refreshStaleAvatars } from "../everything/projectAvata
 import { attemptLabel, FAILING_SOURCE_WINDOW_MS, failingSources, RETRY_WAIT_HOURS } from "../everything/retries";
 import { watchNotewriterSilence } from "../everything/silenceWarning";
 import { readFeedIfChanged } from "../everything/sources/substack";
-import { channelDue, youtubeChannelUploads } from "../everything/youtubeChannels";
+import { channelDue, listingFailedRecently, youtubeChannelUploads } from "../everything/youtubeChannels";
 import { quotaRanOutThisRun, YoutubeQuotaExceededError } from "../pipeline/media/youtubeDataApi";
 import { readForumListing } from "../pipeline/fetch/readListing";
 import { readForumNewest } from "../pipeline/fetch/sites/forum";
+import { NOTEWRITERS_SLACK_CHANNEL, postToSlack } from "../pipeline/utils/slack";
 import { forumOrigin, parseAuthorFeedUrl } from "../pipeline/fetch/sites/forum";
 import { feedWaits, kindsBelowBar, listRank, nextDue, restFeedSchedule } from "./feedSchedule";
 import { addNewPosts, forumEntries, listWindowStart, substackEntries, youtubeEntries } from "./posts";
+import { tidyRunner } from "./tidySteps";
 
 /** At most this many creators of the ranking are walked, creators holding
  *  priority first. The read budget already fixes how many Substack reads
@@ -113,6 +117,8 @@ const substackFeeds = new Map<string, SubstackFeed>();
 const authorListedAt = new Map<string, number>();
 let lastSubstackReadAt = 0;
 let youtubeFirstPass = true;
+/** When each channel's last listing failed, kept until one succeeds. */
+const youtubeFailedAt = new Map<string, number>();
 let quotaLogged = false;
 
 async function refreshRanking(): Promise<void> {
@@ -212,12 +218,16 @@ async function readYoutube(): Promise<void> {
   const states = new Map((await fetchYoutubeChannelStates()).map((row) => [row.feed_url, row]));
   for (const channel of ofKind("youtube")) {
     if (!youtubeFirstPass && !channelDue(states.get(channel.feed_url), now)) continue;
+    if (listingFailedRecently(youtubeFailedAt.get(channel.feed_url), now)) continue;
     try {
-      const { title, uploads } = await youtubeChannelUploads(channel.feed_url, LISTING_POSTS);
+      const { title, uploads, listedBecause } = await youtubeChannelUploads(channel.feed_url, LISTING_POSTS);
+      youtubeFailedAt.delete(channel.feed_url);
+      if (listedBecause && uploads.length === 0) console.log(`[walk] ${channel.project_slug} has no long-form videos on YouTube (only Shorts, or none)`);
       await addNewPosts(channel, title, youtubeEntries(uploads), dryRun);
     } catch (err) {
       if (err instanceof YoutubeQuotaExceededError) return readYoutube();
-      console.log(`[walk] could not list ${channel.project_slug}: ${(err as Error).message}`);
+      youtubeFailedAt.set(channel.feed_url, Date.now());
+      console.log(`[walk] could not list ${channel.project_slug}, trying again in an hour: ${(err as Error).message}`);
     }
   }
   youtubeFirstPass = false;
@@ -237,13 +247,24 @@ async function retryUnreadPosts(): Promise<void> {
   }
 }
 
+const runTidy = tidyRunner((text) => postToSlack(NOTEWRITERS_SLACK_CHANNEL, text));
+
+/** Each step runs on its own: one that fails is logged, and told to Slack
+ *  when it keeps failing, and the steps after it still run (tidySteps.ts). */
 async function tidy(): Promise<void> {
-  const { expired, closed } = await tidyList();
-  if (expired || closed) console.log(`[walk] tidied the list: ${expired} reservations past their deadline ended, ${closed} posts left the list as too old`);
-  await refreshStaleAvatars(AVATARS_PER_RUN);
-  await watchNotewriterSilence();
-  await queueDemandedPages();
-  await retryUnreadPosts();
+  await runTidy([
+    {
+      name: "tidy the list",
+      run: async () => {
+        const { expired, closed } = await tidyList();
+        if (expired || closed) console.log(`[walk] tidied the list: ${expired} reservations past their deadline ended, ${closed} posts left the list as too old`);
+      },
+    },
+    { name: "creator pictures", run: () => refreshStaleAvatars(AVATARS_PER_RUN) },
+    { name: "notewriter silence", run: () => watchNotewriterSilence() },
+    { name: "pages readers opened", run: () => queueDemandedPages() },
+    { name: "retries of unread posts", run: retryUnreadPosts },
+  ]);
 }
 
 function every(name: string, ms: number, run: () => Promise<void>): Job {

@@ -40,7 +40,7 @@ _scraper.search("text")  // Scroll to find a note
 Save the JSON output to a file, then run:
 
 ```bash
-npx tsx src/scripts/importNotewriterData.ts ./scraped-notes.json
+bun run src/scripts_nathan/2026_01_12_notewriter_import/importNotewriterData.ts ./scraped-notes.json
 ```
 
 This upserts to `canonical_note_information` and inserts a snapshot to `scraped_notewriter_snapshots`.

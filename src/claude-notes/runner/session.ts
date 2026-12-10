@@ -5,7 +5,7 @@
  * to stderr, and its exit code. */
 
 import { spawnSync } from "child_process";
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "fs";
+import { existsSync, readFileSync, writeFileSync } from "fs";
 import { homedir } from "os";
 import * as path from "path";
 import { guardedSettingsFile } from "../imageGuard";
@@ -66,13 +66,6 @@ export type ClaudeCommand = {
  *  of them, or none at all, as for the Pangram judge (GOO-880). */
 export type IsolatedTools = { kind: "default_without"; disallowed: string[] } | { kind: "none" };
 
-/** The run folder of one job, the same for every try of it. */
-export function runFolder(kind: string, key: string): string {
-  const dir = path.join(RUNS_DIR, kind, key);
-  mkdirSync(dir, { recursive: true });
-  return dir;
-}
-
 const quoted = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`;
 
 function writerScript(runDir: string, command: ClaudeCommand): string[] {
@@ -130,7 +123,7 @@ function isolatedScript(runDir: string, command: ClaudeCommand, isolated: NonNul
  *  file inside the session, so they never appear in a process's arguments. */
 export function startSession(session: string, runDir: string, prompt: string, command: ClaudeCommand) {
   writeFileSync(path.join(runDir, "prompt.md"), prompt);
-  guardedSettingsFile(runDir, RUN_SETTINGS);
+  guardedSettingsFile(runDir, RUN_SETTINGS, ENV_FILE);
   const lines = command.isolated ? isolatedScript(runDir, command, command.isolated) : writerScript(runDir, command);
   writeFileSync(path.join(runDir, "run.sh"), [...lines, `echo $? > ${path.join(runDir, "exit-code")}`].join("\n"));
   const started = spawnSync("tmux", ["new-session", "-d", "-s", session, "bash", path.join(runDir, "run.sh")]);
@@ -141,13 +134,6 @@ export const sessionAlive = (session: string) => spawnSync("tmux", ["has-session
 
 export function stopSession(session: string) {
   spawnSync("tmux", ["kill-session", "-t", `=${session}`]);
-}
-
-/** When the job's Claude was started, from its prompt file, for a runner that
- *  picks up a Claude after a restart. Null when it never started. */
-export function sessionStartedAt(runDir: string): number | null {
-  const prompt = path.join(runDir, "prompt.md");
-  return existsSync(prompt) ? statSync(prompt).mtimeMs : null;
 }
 
 type ResultEvent = { type: "result"; is_error?: boolean; result?: unknown; total_cost_usd?: number; structured_output?: unknown };

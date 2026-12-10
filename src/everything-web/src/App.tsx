@@ -3,6 +3,7 @@ import { LoginPromptProvider } from "@cn/features/auth/loginPrompt";
 import { ExtensionNudge } from "./components/ExtensionNudge";
 import { LoginModal } from "./components/LoginModal";
 import { SiteHeader } from "./components/SiteHeader";
+import { routeTitle, usePageTitle } from "./lib/pageTitle";
 import { useRoute } from "./lib/routing";
 import { useAuthAnalytics } from "./lib/useAuthAnalytics";
 import { HomePage } from "./pages/home/HomePage";
@@ -20,6 +21,7 @@ import { NotesView } from "./pages/NotesView";
  *  one of those pages. */
 const DashboardPage = lazy(() => import("./pages/dashboard/DashboardPage").then((module) => ({ default: module.DashboardPage })));
 const XNotewriterPage = lazy(() => import("./pages/notewriter/XNotewriterPage").then((module) => ({ default: module.XNotewriterPage })));
+const NoteFailuresPage = lazy(() => import("./pages/noteFailures/NoteFailuresPage").then((module) => ({ default: module.NoteFailuresPage })));
 const JudgeExperimentPage = lazy(() => import("./pages/judgeExperiment/JudgeExperimentPage").then((module) => ({ default: module.JudgeExperimentPage })));
 
 /** The website's frame: the header on every page, the page the route names
@@ -30,6 +32,7 @@ export function App() {
   const [route, navigate] = useRoute();
   const [loginOpen, setLoginOpen] = useState(false);
   useAuthAnalytics();
+  usePageTitle(routeTitle(route));
   const framed = !TWEET_SERVER && route.view !== "noteImage";
 
   return (
@@ -53,6 +56,11 @@ export function App() {
         : route.view === "judgeExperiment" ? (
           <Suspense fallback={<p className="px-8 py-10 text-sm text-fg-muted">Loading…</p>}>
             <JudgeExperimentPage section={route.section} navigate={navigate} />
+          </Suspense>
+        )
+        : route.view === "noteFailures" ? (
+          <Suspense fallback={<p className="px-8 py-10 text-sm text-fg-muted">Loading…</p>}>
+            <NoteFailuresPage />
           </Suspense>
         )
         : route.view === "bestNotes" ? <BestNotesPage projectSlug={route.project} navigate={navigate} />

@@ -25,9 +25,10 @@ import { Button } from "@cn/ui/Button";
 import { cn } from "@cn/ui/cn";
 import { DropdownMenu } from "@cn/ui/DropdownMenu";
 import { Modal } from "@cn/ui/Modal";
-import { Textarea } from "@cn/ui/Field";
+import { fieldClass, Input, Textarea } from "@cn/ui/Field";
 import { CheckIcon, TrashIcon } from "@cn/ui/icons";
 import { ClaimCard } from "../../components/ClaimCard";
+import { ClaudeChat } from "../../components/ClaudeChat";
 import { LeaderboardReorder } from "../bestNotes/BestNotesReorder";
 import { noteUrl } from "../../lib/routing";
 import { PostOnX, SchedulePostOnX } from "./PostOnX";
@@ -39,6 +40,7 @@ const KIND_LABELS: Record<NonNullable<ReviewDraft["kind"]>, string> = {
   small_mistake: "Small mistake",
   missing_context: "Missing context",
   wrong_or_misleading: "Wrong or misleading",
+  background: "Background",
 };
 const NO_NOTE_LABELS: Record<Exclude<ReviewDraft["outcome"], "note">, string> = {
   no_note_needed: "No note needed",
@@ -148,13 +150,13 @@ function CreatorXAccount({ draft, view }: { draft: ReviewDraft; view: ReviewView
   if (editing) {
     return (
       <form onSubmit={submit} className="flex flex-wrap items-center gap-2 text-xs">
-        <input
+        <Input
           autoFocus
           value={handle}
           onChange={(e) => setHandle(e.currentTarget.value)}
           placeholder="X handle, empty for none"
           aria-label="The creator's X handle. Leave it empty if they have none."
-          className="w-44 rounded-control border border-line-input bg-surface px-2 py-1 text-fg"
+          className="w-44"
         />
         <Button type="submit" disabled={save.isPending}>
           Save
@@ -273,7 +275,7 @@ function ErrorText({ error }: { error: Error | null }) {
 
 /** A small heading over each part of the side column. */
 function AsideHeading({ children }: { children: ReactNode }) {
-  return <h3 className="font-semibold text-fg-secondary">{children}</h3>;
+  return <h3 className="font-semibold text-fg">{children}</h3>;
 }
 
 /** The box that edits the shared review note, both after a vote and from the
@@ -415,32 +417,16 @@ function SideColumn({ draft, view, extra }: { draft: ReviewDraft; view?: ReviewV
  *  a change, and Claude answers here. When the reviewer asked for a change,
  *  Claude's improved version fills the box for it. */
 function Chat({ draft, view }: { draft: ReviewDraft; view: ReviewView }) {
-  const [text, setText] = useState("");
-  const send = useReviewStep(draft, view, () => setText(""));
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    if (text.trim()) send.mutate({ step: "message", text: text.trim() });
-  };
+  const send = useReviewStep(draft, view);
   return (
-    <form onSubmit={submit} className="space-y-3 border-t border-line pt-4 text-sm">
-      <div>
-        <h3 className="font-medium text-fg">Chat with Claude</h3>
-        <p className="text-xs text-fg-muted">Claude answers here within a few minutes. When you ask for a change, its new text appears under Improved version.</p>
-      </div>
-      {draft.messages.map((m) => (
-        <p key={m.at} className={m.actor === "claude" ? "text-fg-secondary" : undefined}>
-          <span className="font-medium">{PERSON[m.actor]}:</span> {m.text}
-        </p>
-      ))}
-      {waitsForClaude(draft) && <p className="text-fg-muted">Claude is working on it.</p>}
-      <Textarea className="w-full" rows={2} placeholder="Ask a question or suggest a change" value={text} onChange={(e) => setText(e.currentTarget.value)} />
-      <div className="flex items-center gap-2">
-        <Button type="submit" disabled={send.isPending || !text.trim()}>
-          Send
-        </Button>
-        <ErrorText error={send.error} />
-      </div>
-    </form>
+    <ClaudeChat
+      lines={draft.messages.map((m) => ({ key: m.at, from: PERSON[m.actor], fromClaude: m.actor === "claude", text: m.text }))}
+      waiting={waitsForClaude(draft)}
+      onSend={(text) => send.mutateAsync({ step: "message", text })}
+      placeholder="Ask a question or suggest a change"
+      title="Chat with Claude"
+      hint="Claude answers here within a few minutes. When you ask for a change, its new text appears under Improved version."
+    />
   );
 }
 
@@ -469,7 +455,7 @@ function ImprovedVersion({ draft, view, onClose }: { draft: ReviewDraft; view: R
   return (
     <form onSubmit={submit} className="space-y-3 border-t border-line pt-4 text-sm">
       <div>
-        <h3 className="font-medium text-fg">Improved version</h3>
+        <h3 className="font-semibold text-fg">Improved version</h3>
         <p className="text-xs text-fg-muted">
           {proposal ? "Claude proposed this from the chat. Edit it before you post it if you like." : "Edit the note's text, then replace the live note with it."}
         </p>
@@ -493,7 +479,7 @@ function ImprovedVersion({ draft, view, onClose }: { draft: ReviewDraft; view: R
         <label htmlFor={`posted-as-${draft.id}`}>Post as</label>
         <select
           id={`posted-as-${draft.id}`}
-          className="rounded-control border border-line-input bg-surface px-2 py-1.5 text-sm text-fg"
+          className={fieldClass}
           value={postedAs}
           onChange={(e) => setPostedAs(e.currentTarget.value as "ai" | "me")}
         >

@@ -18,6 +18,16 @@ const CAPTIONS_GRACE_HOURS = 24;
 
 const ageHours = (publishedTime: string): number => (Date.now() - new Date(publishedTime).getTime()) / 3600_000;
 
+/** yt-dlp's words for a video its uploader keeps out of the country our proxy
+ *  is in. Waiting does not change that. On 2026-11-29 the YouTube Movies
+ *  channel listed 62 such films, and each one waited for three more reads. */
+const BLOCKED_IN_OUR_COUNTRY_RE = /not made this video available in your country/i;
+
+/** Whether a video without captions is worth another try later: it is young,
+ *  and YouTube did not refuse it for where we are. */
+export const captionsMayStillCome = (publishedTime: string, why: string): boolean =>
+  ageHours(publishedTime) < CAPTIONS_GRACE_HOURS && !BLOCKED_IN_OUR_COUNTRY_RE.test(why);
+
 /** Reads a video's captions. When YouTube cannot be reached at all, this
  *  throws YoutubeUnreachableError, so that a proxy outage is never recorded as
  *  a video without captions. */
@@ -30,7 +40,7 @@ export async function readYoutubeVideo(url: string): Promise<PageRead> {
   const captions = await fetchYoutubeCaptions(video);
   if (captions.kind === "age_restricted") return { type: "unreadable_video", reason: "age-restricted", captionsMayStillCome: false };
   if (captions.kind !== "captions") {
-    return { type: "unreadable_video", reason: "no captions", captionsMayStillCome: ageHours(video.publishedTime) < CAPTIONS_GRACE_HOURS, why: captions.why };
+    return { type: "unreadable_video", reason: "no captions", captionsMayStillCome: captionsMayStillCome(video.publishedTime, captions.why), why: captions.why };
   }
   return {
     type: "page",

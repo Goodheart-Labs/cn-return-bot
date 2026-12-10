@@ -11,6 +11,7 @@ import { fetchPassageHighlights } from "@cn/core/passages";
 import { parseReaderText } from "@cn/core/readerText";
 import { Button } from "@cn/ui/Button";
 import { Input, Textarea } from "@cn/ui/Field";
+import { Page } from "@cn/ui/Page";
 import { RouteLink } from "../../components/RouteLink";
 import { MINISITES, type Route } from "../../lib/routing";
 import { useIsAdmin } from "../../lib/useIsAdmin";
@@ -132,7 +133,7 @@ export function CreateMinisitePage({ navigate }: { navigate: (route: Route) => v
     setStep("check");
   }
 
-  if (!admin) return <main className="minisites-page"><h1>Create a minisite</h1><p className="minisites-empty">Only admins can create minisites. Sign in with an admin email address to continue.</p><Button className="mt-4" onClick={openLogin}>Sign in</Button></main>;
+  if (!admin) return <Page className="minisites-page"><h1>Create a minisite</h1><p className="minisites-empty">Only admins can create minisites. Sign in with an admin email address to continue.</p><Button className="mt-4" onClick={openLogin}>Sign in</Button></Page>;
 
   async function read() {
     const url = webAddress(address);
@@ -160,7 +161,7 @@ export function CreateMinisitePage({ navigate }: { navigate: (route: Route) => v
   }
   const slugValid = VALID_SLUG.test(slug) && slug !== "new";
 
-  return <main className="minisites-page create-page">
+  return <Page width="full" className="minisites-page create-page">
     <p className="create-back"><RouteLink to={MINISITES} navigate={navigate}>← All minisites</RouteLink></p>
     <h1>Create a minisite</h1>
     <Steps current={step} />
@@ -205,5 +206,5 @@ export function CreateMinisitePage({ navigate }: { navigate: (route: Route) => v
         <Button disabled={creating} onClick={() => void create()}>{creating ? "Creating…" : "Create minisite"}</Button>
       </div>
     </section>}
-  </main>;
+  </Page>;
 }
