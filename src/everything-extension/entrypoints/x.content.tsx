@@ -6,7 +6,7 @@ import { installMenuRows } from "../utils/menuRows";
 import { mountTweetCards } from "../utils/mountTweetCards";
 import { getNotedTweetIds, onNotedTweetIdsChanged, X_OPENED_MESSAGE_TYPE } from "../utils/notedTweets";
 import { listenForRequestInfo } from "../utils/requestInfo";
-import { listenForLiveRequests } from "../utils/requestLive";
+import { listenForLiveRequests, REQUEST_NOTES_CHANGED_EVENT } from "../utils/requestLive";
 import { xMenuSite } from "../utils/xMenuRows";
 
 // x.com: a Common Notes card under every tweet we have a note on, and "Check
@@ -34,5 +34,10 @@ export default defineContentScript({
     // The catch swallows the "receiving end does not exist" error of a script
     // left behind by an extension reload.
     void browser.runtime.sendMessage({ type: X_OPENED_MESSAGE_TYPE }).catch(() => {});
+    // A check the reader asked for has written notes. The list is fetched
+    // again at once, so the new note shows as a card on its tweet.
+    ctx.addEventListener(window, REQUEST_NOTES_CHANGED_EVENT as keyof WindowEventMap, () => {
+      void browser.runtime.sendMessage({ type: X_OPENED_MESSAGE_TYPE, now: true }).catch(() => {});
+    });
   },
 });

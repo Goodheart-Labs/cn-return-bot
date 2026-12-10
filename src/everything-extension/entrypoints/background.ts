@@ -16,7 +16,7 @@ import { syncNotedTweets, X_OPENED_MESSAGE_TYPE } from "../utils/notedTweets";
 import { fetchNotedTweetIds } from "@cn/core/tweetNotes";
 import { PRIORITIZED_CREATOR_URLS_KEY } from "../utils/prioritizedCreators";
 import { GENERIC_SCRIPT_PREFIX, SUBSTACK_DOMAIN_MESSAGE_TYPE, hostnamePattern, registerGenericScripts, genericScriptId } from "../utils/genericScript";
-import { saveLiveRequest } from "../utils/liveRequests";
+import { CHECK_PAGE_MESSAGE_TYPE, saveLiveRequest, type CheckPageMessage } from "../utils/liveRequests";
 import { capturePageFromTab } from "../utils/pageCapture";
 import { VISIT_MESSAGE_TYPE, writeVisit, type VisitMessage } from "../utils/linkVisits";
 import { READER_CANONICAL_MESSAGE_TYPE, readerCanonical } from "../utils/readerCanonical";
@@ -161,8 +161,8 @@ let tweetListSync: Promise<void> | null = null;
  *  (utils/notedTweets.ts). One sync runs at a time: a second one started
  *  meanwhile would merge into the list as it was before the first finished,
  *  and write over it. The five-minute tick catches up on what it skipped. */
-function syncTweetList(xOpenedNow: boolean) {
-  tweetListSync ??= syncNotedTweets(fetchNotedTweetIds, { xOpenedNow })
+function syncTweetList(xOpenedNow: boolean, now = false) {
+  tweetListSync ??= syncNotedTweets(fetchNotedTweetIds, { xOpenedNow, force: now })
     .catch((err) => console.warn("[common-notes] noted-tweets sync failed:", err))
     .finally(() => {
       tweetListSync = null;
@@ -291,17 +291,23 @@ async function requestNoteOnSelection(tab: { id?: number; url?: string; title?: 
     }
   }
   const creator = await authorFeedForTab(tab);
+  await requestAndFollow(tab, {
+    pageUrl,
+    pageTitle: captured?.title ?? tab.title ?? "",
+    selection: passage,
+    pageText: captured?.text,
+    creatorFeedUrl: creator?.feedUrl ?? null,
+    steer,
+  });
+}
+
+/** Submits a note request and follows it in the tab it came from. Returns
+ *  whether the request was saved. */
+async function requestAndFollow(tab: { id?: number }, request: Parameters<typeof submitNoteRequest>[0]): Promise<boolean> {
   try {
-    const token = await submitNoteRequest({
-      pageUrl,
-      pageTitle: captured?.title ?? tab.title ?? "",
-      selection: passage,
-      pageText: captured?.text,
-      creatorFeedUrl: creator?.feedUrl ?? null,
-      steer,
-    });
+    const token = await submitNoteRequest(request);
     // This is only a local reminder. The request itself is already saved.
-    await addRequestedPage(pageUrl).catch(() => {});
+    await addRequestedPage(request.pageUrl).catch(() => {});
     // The confirmation is the live-progress card in the page, which follows
     // the request until its notes are written. The entry is stored here, not
     // only in the tab, so the card also comes back on a later visit even when
@@ -309,15 +315,17 @@ async function requestNoteOnSelection(tab: { id?: number; url?: string; title?: 
     // toolbar tick, and a backend too old to hand out a token falls back to
     // the static confirmation card.
     if (token) {
-      await saveLiveRequest({ pageUrl, token, requestedAt: Date.now() }).catch(() => {});
-      const delivered = tab.id != null && (await sendToTabWithInjection(tab.id, { type: "cn-request-live", pageUrl, token }));
+      await saveLiveRequest({ pageUrl: request.pageUrl, token, requestedAt: Date.now() }).catch(() => {});
+      const delivered = tab.id != null && (await sendToTabWithInjection(tab.id, { type: "cn-request-live", pageUrl: request.pageUrl, token }));
       if (!delivered) flashBadge(tab.id, "✓");
     } else {
       await showRequestInfo(tab, "Checking this page now.");
     }
+    return true;
   } catch (err) {
     console.warn("[common-notes] note request failed:", err);
     flashBadge(tab.id, "!");
+    return false;
   }
 }
 
@@ -518,6 +526,13 @@ export default defineBackground(() => {
       requestNoteOnSelection(sender.tab, "").then(() => sendResponse({ ok: true }));
       return true; // Keep the message channel open for the async reply.
     }
+    if ((message as { type?: string })?.type === CHECK_PAGE_MESSAGE_TYPE && sender.tab) {
+      // A three-dot menu row asks for a page other than the one its tab has
+      // open, such as a tweet in a timeline, with the words it read off it.
+      const { page, creatorFeedUrl } = message as CheckPageMessage;
+      requestAndFollow(sender.tab, { pageUrl: page.url, pageTitle: page.title, selection: null, pageText: page.text, creatorFeedUrl }).then((ok) => sendResponse({ ok }));
+      return true; // Keep the message channel open for the async reply.
+    }
     if ((message as { type?: string })?.type === VISIT_MESSAGE_TYPE) {
       // A content script has decided this page counts and has read the creator
       // off it. The row is written here, where the reader secret lives.
@@ -525,7 +540,7 @@ export default defineBackground(() => {
       return undefined; // Nothing to answer. The content script does not wait.
     }
     if ((message as { type?: string })?.type === X_OPENED_MESSAGE_TYPE) {
-      syncTweetList(true);
+      syncTweetList(true, (message as { now?: boolean }).now);
       return undefined; // Nothing to answer. The content script watches the stored list.
     }
     if ((message as { type?: string })?.type === "cn-sync-noted-sites") {

@@ -17,6 +17,17 @@ export interface TweetNote {
   written: string;
 }
 
+/** What X itself does with a note we sent there, by its rating status. Only a
+ *  note rated helpful there is shown by X. Every status other than the two
+ *  final ones, such as NEEDS_MORE_RATINGS, means X does not show it yet. */
+export type XStanding = "shown_on_x" | "needs_ratings_on_x" | "not_helpful_on_x";
+
+export function xStanding(xStatus: string | null): XStanding {
+  if (xStatus === "CURRENTLY_RATED_HELPFUL") return "shown_on_x";
+  if (xStatus === "CURRENTLY_RATED_NOT_HELPFUL") return "not_helpful_on_x";
+  return "needs_ratings_on_x";
+}
+
 /** How many tweets one call of x_tweet_notes answers (migration 214). */
 const TWEET_NOTES_PER_CALL = 100;
 

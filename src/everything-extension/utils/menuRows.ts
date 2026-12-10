@@ -1,14 +1,14 @@
 import { browser } from "#imports";
 import type { ContentScriptContext } from "#imports";
 import { requestCreatorPriority } from "@cn/core/creators";
-import { submitNoteRequest } from "@cn/core/noteRequests";
 import { NOTE_STACK_GLYPH_PATH } from "@cn/ui/icons";
 import { getWholePageCheckedUrls, pageIsCovered } from "./coveredPages";
 import { priorityButtonLabel, priorityDoneLabel, type CreatorTarget } from "./creatorTarget";
+import { CHECK_PAGE_MESSAGE_TYPE, type CheckPageMessage } from "./liveRequests";
 import { countTweetCheck, tweetCheckLeft, TWEET_CHECKS_PER_DAY } from "./notedTweets";
 import { rememberPressed, unlessPrioritized } from "./prioritizedCreators";
 import { showInfoCard } from "./requestInfo";
-import { addRequestedPage, getRequestedPages } from "./settings";
+import { getRequestedPages } from "./settings";
 
 // Our rows inside a site's own three-dot menu, such as the menu on a YouTube
 // video or on a Substack post. The rows offer "Check this video" and "Check
@@ -118,8 +118,10 @@ async function rowsFor(subject: MenuSubject): Promise<MenuRow[]> {
   return rows;
 }
 
-/** The background owns the check of the open page. Another page gets a
- *  request without its text, which the pipeline then fetches itself. */
+/** The background owns every check a row asks for. The open page is read in
+ *  full there. Another page sends the words the site's file read off it, if
+ *  any, and otherwise the pipeline fetches the page itself. Either way the
+ *  progress card in this tab is the confirmation. */
 async function checkPage(page: MenuPage, creator: CreatorTarget | null): Promise<string | null> {
   if (page.current) {
     // The background runs the right-click menu's "Check this page" for the
@@ -130,17 +132,17 @@ async function checkPage(page: MenuPage, creator: CreatorTarget | null): Promise
   if (page.checksPerDay && !(await tweetCheckLeft())) {
     return `You have asked for ${TWEET_CHECKS_PER_DAY} checks today. You can ask for more tomorrow.`;
   }
-  await submitNoteRequest({
-    pageUrl: page.url,
-    pageTitle: page.title,
-    selection: null,
-    pageText: page.text,
+  // The background submits the request and shows its progress card in this
+  // tab, the same way it does for the open page.
+  const message: CheckPageMessage = {
+    type: CHECK_PAGE_MESSAGE_TYPE,
+    page: { url: page.url, title: page.title, text: page.text },
     creatorFeedUrl: creator?.feedUrl ?? null,
-  });
+  };
+  const { ok } = (await browser.runtime.sendMessage(message)) as { ok: boolean };
+  if (!ok) return FAILURE_HEADLINE;
   if (page.checksPerDay) await countTweetCheck().catch(() => {});
-  // This is only a local reminder. The request itself is already saved.
-  await addRequestedPage(page.url).catch(() => {});
-  return `Checking this ${page.noun} now.`;
+  return null;
 }
 
 async function pressCreator(target: CreatorTarget): Promise<string> {

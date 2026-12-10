@@ -7,7 +7,7 @@ import { PillPaletteFromSettings } from "../components/PillPaletteFromSettings";
 import { TweetNotes } from "../components/TweetNotes";
 import { createOverlayUi } from "./overlayUi";
 import { isPageDark, observePageTheme } from "./pageTheme";
-import { getNoteDisplay, onNoteDisplayChanged, type NoteDisplaySettings } from "./settings";
+import { getNoteDisplay, onNoteDisplayChanged, X_NOTE_DISPLAY_SETTING } from "./settings";
 import { tweetsIn } from "./tweets";
 
 // X adds and removes tweets as the reader scrolls, and reuses their elements,
@@ -20,58 +20,70 @@ const RETRY_AFTER_MS = 30_000;
 interface Card {
   tweetId: string;
   /** Null while the shadow root is being made. */
-  mounted: { container: HTMLElement; root: Root; remount: () => void; remove: () => void } | null;
+  mounted: { host: HTMLElement; container: HTMLElement; root: Root; remount: () => void; remove: () => void } | null;
 }
 
 /** Draws our notes under every tweet on the page that has one, for as long as
  *  the content script runs. `hasNote` answers from the list kept on the
  *  device, so only a tweet with a note is ever looked up. Returns the function
- *  that reads the page again, for when that list changed. */
+ *  that reads the page again, for when that list changed.
+ *
+ *  X draws a tweet anew whenever its counts change, which on a busy tweet is
+ *  every few seconds, and the new drawing has none of our card. So a card
+ *  belongs to its tweet, not to the element X drew, and it is moved into the
+ *  tweet's newest element as soon as the old one leaves the page, before the
+ *  browser paints. Building a fresh card each time is what made it blink. */
 export async function mountTweetCards(ctx: ContentScriptContext, hasNote: (tweetId: string) => boolean): Promise<() => void> {
-  const cards = new Map<Element, Card>();
+  const cards = new Map<string, Card>();
+  /** The element each tweet on the page is drawn in, as of the last scan. */
+  let articleOf = new Map<string, Element>();
   const notesOf = new Map<string, TweetNote[]>();
   const asked = new Map<string, number>();
-  let display: NoteDisplaySettings = await getNoteDisplay();
+  let [display, xDisplay] = await Promise.all([getNoteDisplay(), X_NOTE_DISPLAY_SETTING.get()]);
 
   const render = (card: Card) =>
     card.mounted?.root.render(
       <QueryClientProvider client={queryClient}>
         <PillPaletteFromSettings>
-          <TweetNotes notes={notesOf.get(card.tweetId) ?? []} display={display} />
+          <TweetNotes notes={notesOf.get(card.tweetId) ?? []} display={display} xDisplay={xDisplay} />
         </PillPaletteFromSettings>
       </QueryClientProvider>,
     );
 
-  async function mount(article: Element, tweetId: string) {
+  async function mount(tweetId: string) {
     const card: Card = { tweetId, mounted: null };
-    cards.set(article, card);
+    cards.set(tweetId, card);
     // Inside the tweet's own element, at its end. X sizes a timeline row by
     // its tweet, so the row grows with the card and nothing overlaps.
     const ui = await createOverlayUi(ctx, {
       name: "common-notes-tweet",
       position: "inline",
-      anchor: article,
+      anchor: () => articleOf.get(tweetId),
       append: "last",
-      // Runs again each time the card is put back into a tweet X drew anew.
-      // The container and its React root stay the same, with the card in them.
-      onMount(container) {
+      // Runs again each time the card is moved into a tweet X drew anew. The
+      // container and its React root stay the same, with the card in them.
+      onMount(container, _shadow, host) {
         container.classList.add("cn-theme-root");
-        container.classList.toggle("dark", isPageDark(article));
-        card.mounted ??= { container, root: createRoot(container), remount: () => ui.mount(), remove: () => ui.remove() };
+        const article = articleOf.get(tweetId);
+        if (article) container.classList.toggle("dark", isPageDark(article));
+        card.mounted ??= { host, container, root: createRoot(container), remount: () => ui.mount(), remove: () => ui.remove() };
       },
       onRemove() {
         card.mounted?.root.unmount();
       },
     });
-    // The tweet left the page, or its element became another tweet, meanwhile.
-    if (cards.get(article) !== card) return;
+    // The tweet left the page meanwhile.
+    if (cards.get(tweetId) !== card || !articleOf.has(tweetId)) {
+      if (cards.get(tweetId) === card) cards.delete(tweetId);
+      return;
+    }
     ui.mount();
     render(card);
   }
 
-  function drop(article: Element) {
-    cards.get(article)?.mounted?.remove();
-    cards.delete(article);
+  function drop(tweetId: string) {
+    cards.get(tweetId)?.mounted?.remove();
+    cards.delete(tweetId);
   }
 
   function lookUp(tweetIds: string[]) {
@@ -92,23 +104,26 @@ export async function mountTweetCards(ctx: ContentScriptContext, hasNote: (tweet
 
   function scan() {
     if (ctx.isInvalid) return;
-    const onPage = new Map(tweetsIn(document, location.href).map((tweet) => [tweet.article, tweet.tweetId]));
-    for (const [article, card] of cards) {
-      if (onPage.get(article) !== card.tweetId || !hasNote(card.tweetId)) drop(article);
+    // A tweet shown twice on one page, which is rare, gets its card under the
+    // first.
+    articleOf = new Map();
+    for (const tweet of tweetsIn(document, location.href)) if (!articleOf.has(tweet.tweetId)) articleOf.set(tweet.tweetId, tweet.article);
+    for (const tweetId of [...cards.keys()]) {
+      if (!articleOf.has(tweetId) || !hasNote(tweetId)) drop(tweetId);
     }
     const missing = new Set<string>();
-    for (const [article, tweetId] of onPage) {
+    for (const [tweetId, article] of articleOf) {
       if (!hasNote(tweetId)) continue;
       const notes = notesOf.get(tweetId);
       if (!notes) {
         if (Date.now() - (asked.get(tweetId) ?? 0) > RETRY_AFTER_MS) missing.add(tweetId);
         continue;
       }
-      const card = cards.get(article);
+      const card = cards.get(tweetId);
       if (!card) {
-        if (notes.length) void mount(article, tweetId);
-      } else if (card.mounted && !card.mounted.container.isConnected) {
-        // X drew the tweet again and our element went with the old drawing.
+        if (notes.length) void mount(tweetId);
+      } else if (card.mounted && card.mounted.host.parentElement !== article) {
+        // X drew the tweet again, or our element went with the old drawing.
         card.mounted.remount();
       }
     }
@@ -116,19 +131,35 @@ export async function mountTweetCards(ctx: ContentScriptContext, hasNote: (tweet
   }
 
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const scanSoon = () => {
+  const observer = new MutationObserver(() => {
+    // A card that X took off the page goes back at once. The observer runs
+    // before the browser paints, so the reader never sees the gap.
+    for (const card of cards.values()) {
+      if (card.mounted && !card.mounted.host.isConnected) {
+        scan();
+        break;
+      }
+    }
     clearTimeout(timer);
     timer = setTimeout(scan, SCAN_DEBOUNCE_MS);
-  };
-  const observer = new MutationObserver(scanSoon);
+  });
   observer.observe(document.body, { childList: true, subtree: true });
   const stopTheme = observePageTheme((dark) => {
     for (const card of cards.values()) card.mounted?.container.classList.toggle("dark", dark);
   });
+  const rerenderAll = () => {
+    for (const card of cards.values()) render(card);
+  };
   const stopDisplay = onNoteDisplayChanged(() => {
     void getNoteDisplay().then((next) => {
       display = next;
-      for (const card of cards.values()) render(card);
+      rerenderAll();
+    });
+  });
+  const stopXDisplay = X_NOTE_DISPLAY_SETTING.onChanged(() => {
+    void X_NOTE_DISPLAY_SETTING.get().then((next) => {
+      xDisplay = next;
+      rerenderAll();
     });
   });
   ctx.onInvalidated(() => {
@@ -136,7 +167,8 @@ export async function mountTweetCards(ctx: ContentScriptContext, hasNote: (tweet
     clearTimeout(timer);
     stopTheme();
     stopDisplay();
-    for (const article of [...cards.keys()]) drop(article);
+    stopXDisplay();
+    for (const tweetId of [...cards.keys()]) drop(tweetId);
   });
   scan();
 

@@ -36,11 +36,13 @@ export async function getNotedTweetIds(): Promise<string[] | null> {
 }
 
 /** Called for every tab that opens x.com, and by the background's tick with
- *  `xOpenedNow` false. `fetchSince` is fetchNotedTweetIds. A failed fetch
- *  leaves the list and the state alone, so the next tick tries again. */
+ *  `xOpenedNow` false. `force` skips the minimum gap between syncs, for a
+ *  check the reader asked for that has just written its notes.
+ *  `fetchSince` is fetchNotedTweetIds. A failed fetch leaves the list and the
+ *  state alone, so the next tick tries again. */
 export async function syncNotedTweets(
   fetchSince: (since: string) => Promise<string[] | null>,
-  { xOpenedNow = false, now = Date.now() }: { xOpenedNow?: boolean; now?: number } = {},
+  { xOpenedNow = false, force = false, now = Date.now() }: { xOpenedNow?: boolean; force?: boolean; now?: number } = {},
 ): Promise<void> {
   const stored = await browser.storage.local.get([X_OPENED_KEY, SYNC_STATE_KEY, NOTED_TWEET_IDS_KEY]);
   if (xOpenedNow && !stored[X_OPENED_KEY]) await browser.storage.local.set({ [X_OPENED_KEY]: true });
@@ -49,7 +51,7 @@ export async function syncNotedTweets(
   const state = parseSyncState(stored[SYNC_STATE_KEY]);
   const plan = planSync(state, cached !== null, now, FULL_SYNC_EVERY_MS);
   if (plan.kind === "delta" && state && cached) {
-    if (now - state.lastAt < MIN_SYNC_GAP_MS) return;
+    if (!force && now - state.lastAt < MIN_SYNC_GAP_MS) return;
     const added = await fetchSince(plan.since);
     if (!added) return;
     const merged = mergeCoveredUrls(cached, added);

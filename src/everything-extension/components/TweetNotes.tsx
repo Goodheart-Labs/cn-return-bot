@@ -2,39 +2,30 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { fetchNoteTallies, type NoteTally } from "@cn/core/notes";
 import { noteStatus, noteTallyVisible, type NoteStatus } from "@cn/core/noteScore";
-import type { TweetNote } from "@cn/core/tweetNotes";
+import { xStanding, type TweetNote } from "@cn/core/tweetNotes";
 import { RatingPanel, ratingQuestion, StatusBadge } from "@cn/features/notes/NoteBox";
 import { useMyVotes, useVoteOnTweetNote } from "@cn/features/notes/useVotes";
 import { VoteRatings } from "@cn/features/notes/VoteRatings";
 import { queryKeys } from "@cn/features/query/queryKeys";
 import { buttonVariants } from "@cn/ui/Button";
-import { NOTE_STACK_GLYPH_PATH } from "@cn/ui/icons";
+import { IconButton } from "@cn/ui/IconButton";
+import { ChevronIcon, NoteStackIcon } from "@cn/ui/icons";
 import { LinkifiedText } from "../../dashboard-shared/LinkifiedText";
 import { noteOpened, watchSeen } from "../utils/noteViews";
-import type { NoteDisplaySettings } from "../utils/settings";
+import type { NoteDisplay, NoteDisplaySettings, XNoteDisplaySettings } from "../utils/settings";
 import { EventShield } from "./EventShield";
 import { OverlayLoginGate } from "./OverlayLoginGate";
 
 /* The card under a tweet. It must never pass for something X drew: it carries
- * our name and our colours, and where it speaks of the note's fate on X it
- * says "X" in plain words. PRODUCT.md: Common Notes is not X's Community Notes
- * and must not look affiliated with X. */
-
-/** What became of a note we also submitted to X, by X's own status of it.
- *  X shows a note to everyone only once its raters found it helpful. */
-function fateOnX(xStatus: string | null): string {
-  if (xStatus === "CURRENTLY_RATED_HELPFUL") return "We also sent this note to X. Raters there found it helpful, so X shows it too.";
-  if (xStatus === "CURRENTLY_RATED_NOT_HELPFUL") return "We also sent this note to X. Raters there found it not helpful, so X does not show it.";
-  if (xStatus === "NEEDS_MORE_RATINGS") return "We also sent this note to X. It has too few ratings there, so X does not show it.";
-  return "We also sent this note to X.";
-}
+ * our name and our colours. PRODUCT.md: Common Notes is not X's Community
+ * Notes and must not look affiliated with X. */
 
 function Name() {
   return (
     <span className="flex shrink-0 items-center gap-1.5 text-sm font-bold text-fg">
-      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden className="text-primary">
-        <path d={NOTE_STACK_GLYPH_PATH} fill="currentColor" fillRule="evenodd" />
-      </svg>
+      <span className="text-primary">
+        <NoteStackIcon size={16} />
+      </span>
       Common Notes
     </span>
   );
@@ -48,7 +39,11 @@ function OneNote({ note, tally, status, startOpen }: { note: TweetNote; tally: N
     <div ref={(el) => watchSeen(el, "x", [note.noteId])} className="rounded-card border border-line bg-surface px-4 py-3">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <Name />
-        {!open && (
+        {open ? (
+          <IconButton label="Hide note" onClick={() => setOpen(false)}>
+            <ChevronIcon size={16} aria-hidden className="-rotate-90" />
+          </IconButton>
+        ) : (
           <button
             type="button"
             className={buttonVariants({ variant: "link" }) + " text-sm"}
@@ -57,7 +52,7 @@ function OneNote({ note, tally, status, startOpen }: { note: TweetNote; tally: N
               noteOpened("x", [note.noteId]);
             }}
           >
-            Show the note on this post
+            Show note
           </button>
         )}
       </div>
@@ -78,38 +73,47 @@ function OneNote({ note, tally, status, startOpen }: { note: TweetNote; tally: N
               onVote={(cast) => void vote({ id: note.noteId, origin: note.origin }, cast)}
             />
           </RatingPanel>
-          {note.origin === "x" && <p className="mt-2 text-xs text-fg-muted">{fateOnX(note.xStatus)}</p>}
         </>
       )}
     </div>
   );
 }
 
-/** Every note we have on one tweet, each in its own card. The reader's note
- *  display settings apply as on any page: a status they hide stays away, a
- *  status they keep open starts open, and every other note waits behind one
- *  line with our name. The status is the one our own readers' votes give. */
-export function TweetNotes({ notes, display }: { notes: TweetNote[]; display: NoteDisplaySettings }) {
+/** How one note on a tweet appears. A note we sent to X follows the x.com
+ *  choices, by what X itself does with it. Common Notes' own note follows the
+ *  general choices, by our readers' votes, and its dot becomes the one-line
+ *  bar, because a tweet has no passage to put a dot on. */
+function displayOf(note: TweetNote, status: NoteStatus, display: NoteDisplaySettings, xDisplay: XNoteDisplaySettings): NoteDisplay {
+  if (note.origin === "x") return xDisplay[xStanding(note.xStatus)];
+  return display[status] === "dot" ? "collapse" : display[status];
+}
+
+/** Every note we have on one tweet, each in its own card. A note whose
+ *  display is "hide" stays away, an "open" one starts open, and a collapsed
+ *  one waits behind one line with our name. */
+export function TweetNotes({ notes, display, xDisplay }: { notes: TweetNote[]; display: NoteDisplaySettings; xDisplay: XNoteDisplaySettings }) {
   const [loginOpen, setLoginOpen] = useState(false);
   const ids = notes.map((note) => note.noteId);
   const tallies = useQuery({ queryKey: queryKeys.noteTalliesOf(ids), queryFn: () => fetchNoteTallies(ids) });
-  // The votes decide whether a note starts open, so the cards wait for them
-  // instead of opening or closing under the reader a moment later.
+  // The votes decide whether a Common Notes note starts open, so the cards
+  // wait for them instead of opening or closing under the reader a moment
+  // later.
   if (!tallies.data) return null;
   const tallyOf = new Map(tallies.data.map((tally) => [tally.id, tally]));
   const shown = notes
     .map((note) => {
       const tally = tallyOf.get(note.noteId);
-      return { note, tally, status: tally ? noteStatus(tally) : ("needs_ratings" as const) };
+      const status = tally ? noteStatus(tally) : ("needs_ratings" as const);
+      return { note, tally, status, shownAs: displayOf(note, status, display, xDisplay) };
     })
-    .filter(({ status }) => display[status] !== "hide");
+    .filter(({ shownAs }) => shownAs !== "hide");
   if (!shown.length) return null;
   return (
     <EventShield>
       <OverlayLoginGate open={loginOpen} onOpenChange={setLoginOpen}>
         <div className="flex flex-col gap-2 px-4 pb-3 pt-2 font-sans">
-          {shown.map(({ note, tally, status }) => (
-            <OneNote key={note.noteId} note={note} tally={tally} status={status} startOpen={display[status] === "open"} />
+          {shown.map(({ note, tally, status, shownAs }) => (
+            <OneNote key={note.noteId} note={note} tally={tally} status={status} startOpen={shownAs === "open"} />
           ))}
         </div>
       </OverlayLoginGate>
