@@ -1,0 +1,168 @@
+diff --git a/src/everything-extension/utils/anchor.ts b/src/everything-extension/utils/anchor.ts
+index 349c06d8..da0e825c 100644
+--- a/src/everything-extension/utils/anchor.ts
++++ b/src/everything-extension/utils/anchor.ts
+@@ -45,7 +45,7 @@ export function indexContainer(container: Element): TextIndex {
+   const walker = doc.createTreeWalker(container, SHOW_TEXT);
+ 
+   const segments: { node: Text; start: number }[] = [];
+-  let norm = "";
++  const normalized: string[] = [];
+   const normToRaw: number[] = [];
+   let rawLength = 0;
+   // The raw offset of the first character of the gap that is currently open. A
+@@ -58,15 +58,23 @@ export function indexContainer(container: Element): TextIndex {
+     segments.push({ node, start: rawLength });
+     const text = node.data;
+     for (let i = 0; i < text.length; i++) {
+-      const lower = text[i]!.toLowerCase();
+-      const isAlnum = (lower >= "a" && lower <= "z") || (lower >= "0" && lower <= "9");
++      const code = text.charCodeAt(i);
++      let lower = "";
++      if ((code >= 97 && code <= 122) || (code >= 48 && code <= 57)) lower = text[i]!;
++      else if (code >= 65 && code <= 90) lower = String.fromCharCode(code + 32);
++      else if (code > 127) {
++        // Preserve the existing Unicode case folding, including Kelvin's K.
++        const folded = text[i]!.toLowerCase();
++        if ((folded >= "a" && folded <= "z") || (folded >= "0" && folded <= "9")) lower = folded;
++      }
++      const isAlnum = lower !== "";
+       if (isAlnum) {
+-        if (gapStart >= 0 && norm.length > 0) {
+-          norm += " ";
++        if (gapStart >= 0 && normalized.length > 0) {
++          normalized.push(" ");
+           normToRaw.push(gapStart);
+         }
+         gapStart = -1;
+-        norm += lower;
++        normalized.push(lower);
+         normToRaw.push(rawLength + i);
+       } else if (gapStart < 0) {
+         gapStart = rawLength + i;
+@@ -79,7 +87,7 @@ export function indexContainer(container: Element): TextIndex {
+     rawLength += text.length;
+   }
+ 
+-  return { segments, norm, normToRaw };
++  return { segments, norm: normalized.join(""), normToRaw };
+ }
+ 
+ // A quote with fewer normalized characters than this is too generic to anchor
+diff --git a/src/everything-extension/utils/articleMutations.ts b/src/everything-extension/utils/articleMutations.ts
+new file mode 100644
+index 00000000..df2a3566
+--- /dev/null
++++ b/src/everything-extension/utils/articleMutations.ts
+@@ -0,0 +1,25 @@
++/** Ranges remain valid when an unrelated part of the page changes. Keep
++ * observing the whole document so replacing the article (or body) is noticed. */
++type ArticleMutation = Pick<MutationRecord, "target"> & Partial<Pick<MutationRecord, "addedNodes" | "removedNodes">>;
++
++export function articleMutationsMatter(mutations: readonly ArticleMutation[], container: Element, previous: Element | null): boolean {
++  if (container !== previous) return true;
++  return mutations.some(({ target, addedNodes, removedNodes }) => {
++    if (container.contains(target) || container.ownerDocument.head?.contains(target)) return true;
++    const targetElement = target.nodeType === 1 ? target as Element : target.parentElement;
++    if (targetElement?.closest("style")) return true;
++    for (const nodes of [addedNodes, removedNodes]) {
++      for (const node of nodes ?? []) {
++        // Moving the same article under another wrapper keeps its identity,
++        // but can change both its theme and layout. A stylesheet can affect it
++        // even when that stylesheet was inserted elsewhere in the body.
++        if (node.contains(container)) return true;
++        if (node.nodeType === 1) {
++          const element = node as Element;
++          if (element.matches("style, link") || element.querySelector("style, link")) return true;
++        }
++      }
++    }
++    return false;
++  });
++}
+diff --git a/src/everything-extension/utils/claimGroups.ts b/src/everything-extension/utils/claimGroups.ts
+index 1e9c4761..88303168 100644
+--- a/src/everything-extension/utils/claimGroups.ts
++++ b/src/everything-extension/utils/claimGroups.ts
+@@ -44,23 +44,25 @@ const DISPLAY_RANK = ["open", "collapse", "dot"] as const;
+ /** The claims of a page that have at least one note the reader has not
+  *  hidden, each with those notes, original first. */
+ export function claimGroups({ notes, nnn }: NoteSet, display: NoteDisplaySettings): ClaimGroup[] {
+-  const byClaim = new Map<string, NoteRow[]>();
++  const byClaim = new Map<string, ClaimGroup>();
+   for (const note of notes.values()) {
+-    if (display[noteStatus(note)] === "hide") continue;
+-    byClaim.set(note.claim_id, [...(byClaim.get(note.claim_id) ?? []), note]);
++    const status = noteStatus(note);
++    const level = display[status];
++    if (level === "hide") continue;
++    const group = byClaim.get(note.claim_id);
++    if (group) {
++      group.notes.push(note);
++      if (STATUS_RANK.indexOf(status) < STATUS_RANK.indexOf(group.status)) group.status = status;
++      if (DISPLAY_RANK.indexOf(level) < DISPLAY_RANK.indexOf(group.display)) group.display = level;
++    } else {
++      byClaim.set(note.claim_id, { claimId: note.claim_id, claim: note.claim, notes: [note], nnn: [], status, display: level });
++    }
+   }
+-  return [...byClaim].map(([claimId, claimNotes]) => {
+-    const statuses = claimNotes.map(noteStatus);
+-    const displays = statuses.map((status) => display[status]);
+-    return {
+-      claimId,
+-      claim: claimNotes[0]!.claim,
+-      notes: claimNotes.sort(originalsFirst),
+-      nnn: [...nnn.values()].filter((e) => e.claim_id === claimId),
+-      status: STATUS_RANK.find((status) => statuses.includes(status))!,
+-      display: DISPLAY_RANK.find((level) => displays.includes(level))!,
+-    };
+-  });
++  // Associate each entry once rather than scanning every entry for every claim.
++  for (const entry of nnn.values()) byClaim.get(entry.claim_id)?.nnn.push(entry);
++  const groups = [...byClaim.values()];
++  for (const group of groups) group.notes.sort(originalsFirst);
++  return groups;
+ }
+ 
+ /** The note tallies for the popup. `helpful`, `needsRatings` and `notHelpful`
+diff --git a/src/everything-extension/utils/mountInlineNotes.tsx b/src/everything-extension/utils/mountInlineNotes.tsx
+index 3e5df5a9..a267d149 100644
+--- a/src/everything-extension/utils/mountInlineNotes.tsx
++++ b/src/everything-extension/utils/mountInlineNotes.tsx
+@@ -8,6 +8,7 @@ import { fetchItemForUrl } from "@cn/core/items";
+ import { normalizePageUrl } from "@cn/core/pageUrls";
+ import { resolveReaderCanonical } from "./readerCanonical";
+ import { anchorGroups } from "./anchorGroups";
++import { articleMutationsMatter } from "./articleMutations";
+ import { applyHighlights, clearHighlights, ensureHighlightStyle, hasHighlightApi } from "./passageHighlights";
+ import { claimGroups, itemNoteSetQuery, noteCounts } from "./claimGroups";
+ import { mountCoverageBadges } from "./coverageBadges";
+@@ -149,6 +150,7 @@ async function mountForUrl(ctx: ContentScriptContext, href: string, onCoverageCh
+   // single-page app can replace the article element after we mounted. Anchoring
+   // against a node that is no longer in the document would then find nothing, and it
+   // would keep finding nothing.
++  let anchoredContainer: Element | null = null;
+   const render = () => {
+     syncTheme(); // Called here as well, so the debounced re-anchor observer catches
+     // theme repaints that arrive as DOM swaps rather than as attribute changes.
+@@ -158,6 +160,7 @@ async function mountForUrl(ctx: ContentScriptContext, href: string, onCoverageCh
+     // the debounced observer once, and then everything settles.
+     if (!inlineUi.shadowHost.isConnected) inlineUi.mount();
+     const container = findContainer();
++    anchoredContainer = container;
+     const anchored = anchorGroups(container, claimGroups(noteSet, display));
+     // A claim set to dot only gets its marker and no tint.
+     applyHighlights(anchored.filter((g) => g.display !== "dot").map((g) => g.range));
+@@ -235,8 +238,11 @@ async function mountForUrl(ctx: ContentScriptContext, href: string, onCoverageCh
+   // attached to a node nobody uses. Our own UI cannot trigger this observer. It
+   // renders inside a shadow root, and an observer on the light DOM does not see
+   // into shadow roots.
++  // Sidebar and other unrelated updates leave the ranges intact. Article
++  // replacement, moves and stylesheet changes still go through the re-anchor.
+   let timer: ReturnType<typeof setTimeout> | undefined;
+-  const observer = new MutationObserver(() => {
++  const observer = new MutationObserver((mutations) => {
++    if (!articleMutationsMatter(mutations, findContainer(), anchoredContainer)) return;
+     clearTimeout(timer);
+     timer = setTimeout(render, REANCHOR_DEBOUNCE_MS);
+   });
