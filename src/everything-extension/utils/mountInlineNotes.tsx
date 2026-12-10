@@ -8,6 +8,7 @@ import { fetchItemForUrl } from "@cn/core/items";
 import { normalizePageUrl } from "@cn/core/pageUrls";
 import { resolveReaderCanonical } from "./readerCanonical";
 import { anchorGroups } from "./anchorGroups";
+import { pageChangesMoveNotes } from "./pageChanges";
 import { applyHighlights, clearHighlights, ensureHighlightStyle, hasHighlightApi } from "./passageHighlights";
 import { claimGroups, itemNoteSetQuery, noteCounts } from "./claimGroups";
 import { mountCoverageBadges } from "./coverageBadges";
@@ -149,6 +150,7 @@ async function mountForUrl(ctx: ContentScriptContext, href: string, onCoverageCh
   // single-page app can replace the article element after we mounted. Anchoring
   // against a node that is no longer in the document would then find nothing, and it
   // would keep finding nothing.
+  let placedIn: Element | null = null;
   const render = () => {
     syncTheme(); // Called here as well, so the debounced re-anchor observer catches
     // theme repaints that arrive as DOM swaps rather than as attribute changes.
@@ -158,6 +160,7 @@ async function mountForUrl(ctx: ContentScriptContext, href: string, onCoverageCh
     // the debounced observer once, and then everything settles.
     if (!inlineUi.shadowHost.isConnected) inlineUi.mount();
     const container = findContainer();
+    placedIn = container;
     const anchored = anchorGroups(container, claimGroups(noteSet, display));
     // A claim set to dot only gets its marker and no tint.
     applyHighlights(anchored.filter((g) => g.display !== "dot").map((g) => g.range));
@@ -234,9 +237,11 @@ async function mountForUrl(ctx: ContentScriptContext, href: string, onCoverageCh
   // single-page app can replace the body node and that would leave the observer
   // attached to a node nobody uses. Our own UI cannot trigger this observer. It
   // renders inside a shadow root, and an observer on the light DOM does not see
-  // into shadow roots.
+  // into shadow roots. Changes that cannot move a passage, such as a ticking
+  // clock in a sidebar, are ignored.
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const observer = new MutationObserver(() => {
+  const observer = new MutationObserver((changes) => {
+    if (!pageChangesMoveNotes(changes, findContainer(), placedIn)) return;
     clearTimeout(timer);
     timer = setTimeout(render, REANCHOR_DEBOUNCE_MS);
   });
