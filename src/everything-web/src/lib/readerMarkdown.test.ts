@@ -25,3 +25,7 @@ test("other links and markup stay as plain, escaped text", () => {
 test("single asterisks around words make italics, but not around spaces", () => {
   expect(html("It asked about *legal personhood*, and 2 * 3 * 4 is 24.")).toBe("<p>It asked about <em>legal personhood</em>, and 2 * 3 * 4 is 24.</p>");
 });
+
+test("a heading is a bold paragraph of its own", () => {
+  expect(html("## Why it failed\nThe note **missed** the point.")).toBe("<p><strong>Why it failed</strong></p><p>The note <strong>missed</strong> the point.</p>");
+});

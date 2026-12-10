@@ -321,3 +321,44 @@ export function readQuery(fields: readonly FieldDef[], displayOptions: readonly 
     display,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Lists held in the browser
+
+/** Whether a row passes a request's filters. It decides as the database's
+ *  field_query_condition does (migration 191), for a list small enough to
+ *  filter in the browser. A row maps each column to its value, with dates as
+ *  seconds. A choice whose value is a list passes when any of its values is
+ *  picked. A row without a value fails a filter and passes its negation.
+ *  `skipColumn` leaves out the filter on that column, as the counts of the
+ *  Filter menu need. */
+export function rowPasses(filters: QueryRequest["filters"], row: Record<string, unknown>, skipColumn?: string): boolean {
+  return filters.every((filter) => {
+    if (filter.column === skipColumn) return true;
+    const value = row[filter.column];
+    const picked =
+      "in" in filter
+        ? [value].flat().some((item) => item !== null && item !== undefined && filter.in.includes(String(item)))
+        : typeof value === "number" && (filter.min === undefined || value >= filter.min) && (filter.max === undefined || value <= filter.max);
+    return filter.not ? !picked : picked;
+  });
+}
+
+/** How many rows each value of the choice fields holds, by field id, among
+ *  the rows that pass every other filter. These are the counts the database's
+ *  facet functions give the Filter menu. */
+export function rowFacets(fields: readonly FieldDef[], request: QueryRequest, rows: readonly Record<string, unknown>[]): Record<string, { value: string; count: number }[]> {
+  return Object.fromEntries(
+    fields.flatMap((field) => {
+      if (field.kind !== "choice") return [];
+      const counts = new Map<string, number>();
+      for (const row of rows) {
+        if (!rowPasses(request.filters, row, field.id)) continue;
+        for (const item of new Set([row[field.id]].flat())) {
+          if (item !== null && item !== undefined) counts.set(String(item), (counts.get(String(item)) ?? 0) + 1);
+        }
+      }
+      return [[field.id, [...counts].map(([value, count]) => ({ value, count }))]];
+    }),
+  );
+}
