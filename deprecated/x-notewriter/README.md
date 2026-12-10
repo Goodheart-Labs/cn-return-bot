@@ -60,11 +60,19 @@ Each file keeps the path it had under the repository root, so
   replayed the ranking decisions, and minted the writing-limit probe's key.
   `src/scripts_rob/2026_07_20_velocity_floor_sim/` is Rob's simulation of the
   X run's velocity floor.
+- Also moved on 2026-12-10, because nothing outside the X run used them:
+  the agent note writer's two X bots (`src/bots/agentBots.ts`) with the input
+  they built for a tweet (`src/pipeline/input/claudeTweetInput.ts`) and their
+  examples (`docs/x-note-examples.md`); the X replay tools
+  `src/local/tryoutNotes.ts` and `src/local/seedReplayFromDb.ts`; and the X
+  analysis scripts `src/scripts/analyzeResponseTime.ts`,
+  `botActivityCheck.ts`, `botBreakdown.ts`, `buildCalibrationSample.ts`,
+  `unknownBotProbe.ts` and `src/reports/generateMainReport.ts`.
 - `src/api/` holds the call that deletes a note on X (`deleteNote.ts`) and the
   formatting of X's errors (`describeXError.ts`).
 - `ops/` holds the unit files of `cn-x-watch` and `cn-feed-views`.
-- `docs/` holds the examples of the Pangram judge and the missed examples of
-  the tweet prompt.
+- `docs/` holds the examples of the Pangram judge, the missed examples of
+  the tweet prompt and the agent bots' tweet examples.
 
 ## What was cut out of the files that stayed
 
@@ -76,8 +84,9 @@ where they are and lost their X parts. Git history has every removed line: run
   Pangram jobs. A runner whose environment still sets `CN_X_TWEETS` stops at
   start.
 - `src/claude-notes/prompts.ts` lost the tweet prompt and the Pangram prompt.
-  The tweet task and the tweet input section stayed, because the agent note
-  writer in `src/agent-notes/` still uses them.
+  On 2026-12-10 it also lost the tweet task and the tweet input section, when
+  the agent note writer in `src/agent-notes/` lost its tweet mode (the command
+  `agent-notes tweet` and the tools `submit_x_note` and `x_no_note`).
 - `src/claude-notes/cli.ts` lost the commands `x-note`, `x-no-note` and
   `x-missed-examples`.
 - `src/claude-notes/usageShare.ts` lost the estimate of each tag's share of
@@ -90,7 +99,10 @@ where they are and lost their X parts. Git history has every removed line: run
 - `src/api/fetchEligiblePosts.ts` lost the reads of X's eligible-posts feed.
   The `Post` type and the parsing stayed.
 - `xNoteProblems` and `X_NOTE_MAX_CHARS` moved from `xTweets.ts` to
-  `src/pipeline/utils/noteLength.ts`, because the agent note writer uses them.
+  `src/pipeline/utils/noteLength.ts`, and were deleted on 2026-12-10 with the
+  agent note writer's tweet mode.
+- The bot A/B test lost its arms `gpt61terra-agent` and `sonnet55-agent` on
+  2026-12-10.
 - The functions that only the X run called were deleted from the note queue,
   the submit order, the capacity window, the ranking, the tweet log and a few
   other files in `src/pipeline/`.

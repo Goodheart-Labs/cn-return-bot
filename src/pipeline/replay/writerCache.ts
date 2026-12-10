@@ -3,7 +3,8 @@
  * saves everything the gates need, keyed by tweet id. The gates are the
  * note-needed judge and the source verifier. With the cache in place a run can
  * replay just the gates and skip the search and the note writer. The simple
- * bot and the seedReplayFromDb tooling both use it.
+ * bot uses it. The tool that seeded it from a production run
+ * (seedReplayFromDb) moved to deprecated/x-notewriter/.
  *
  * The WRITER_CACHE environment variable turns the cache on, and its value is
  * the path to the cache directory. When the variable is unset nothing is read

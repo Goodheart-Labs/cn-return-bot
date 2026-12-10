@@ -6,7 +6,7 @@ Project context for Claude Code sessions.
 
 Two products share this repo.
 
-- **The X bot** wrote Community Notes for X/Twitter posts and submitted them through X's note-writing API. The X notewriter now lives in its own private repository, https://github.com/Goodheart-Labs/wsdm-notewriter, and runs from there (GOO-928): the WSDM Cup account's feed watcher, the first account's writer, the Claude jobs for tweets and the Pangram judge. `deprecated/x-notewriter/` keeps the old copy of that code for reference. Nothing in it runs, and it is not type-checked, linted or tested (its README.md lists what is in it). New X notewriter work goes into wsdm-notewriter, never here. What stays here is the note pipeline in `src/pipeline/`, which the claim-check service runs on Common Notes claims dressed as a post, the database schema of both products (`migrations/`), Update Note Feedback and the X notewriter page. The Signal chat bot, which drafted a note for a pasted tweet and submitted it after a human said yes, was removed with GOO-941.
+- **The X bot** wrote Community Notes for X/Twitter posts and submitted them through X's note-writing API. The X notewriter now lives in its own private repository, https://github.com/Goodheart-Labs/wsdm-notewriter, and runs from there (GOO-928): the WSDM Cup account's feed watcher, the first account's writer, the Claude jobs for tweets and the Pangram judge. `deprecated/x-notewriter/` keeps the old copy of that code for reference. Nothing in it runs, and it is not type-checked, linted or tested (its README.md lists what is in it). New X notewriter work goes into wsdm-notewriter, never here. What stays here is the note pipeline in `src/pipeline/`, which the claim-check service runs on Common Notes claims dressed as a post, the database schema of both products (`migrations/`), Update Note Feedback, the X notewriter page and the Signal bot.
 - **Common Notes** (internally "everything", so the tables are `everything_*` and the folders `src/everything*`) writes notes on YouTube videos, Substack posts and other web pages. It shows them on a public website (commonnotes.net) and inline on the pages themselves through a browser extension.
 
 The goals, in order: views of AI-written notes, misleading views suppressed, getting notes onto a platform other than X, and views of our own notewriter account.
@@ -23,11 +23,12 @@ The goals, in order: views of AI-written notes, misleading views suppressed, get
 - `src/pipeline/` - the note pipeline, first built for the X bot and now run by the claim-check service on Common Notes claims: `simple-bot/` (search, writer, correction extraction), `prefilter/` (cheap gates before the bot), `verify/` (source verification), `score/` (calls X's `evaluate_note` endpoint, not an LLM), `llm/`, `ab-testing/` (every A/B arm, including which model each stage uses), `prompts/`, `media/`, `orchestration/`, `utils/`.
 - `src/production/` - `updateNoteFeedback`, which GitHub Actions runs.
 - `src/service/` - the services that do the expensive work for both products (see "Services machine" below).
-- `src/local/` - local tools (`tryoutNotes`, `runOnVideos`, `evaluateResults`).
+- `src/local/` - local tools that run the pipeline on test sets (`runOnVideos`, `runOnClaims`, `evaluateResults`).
 - `src/scraper/` - the notewriter page scraper.
 - `src/everything/` - the Common Notes pipeline: ingestion, the feed run, the worker.
 - `src/everything-core/`, `src/everything-ui/`, `src/everything-features/` - the shared layers of the Common Notes frontend.
 - `src/everything-web/` (website), `src/everything-extension/` (browser extension), `src/review-dashboard/` (X note failures).
+- `src/signal-bot/` - a Signal chat bot that drafts a note for a pasted tweet and submits it after a human says yes. Before each submission it asks X how many notes the account may still write (`GET /2/notes/quota`, `src/api/fetchWritingQuota.ts`), and while the answer is 0 the approved note waits in the bot's own state file. It submits for the account `X_ACCOUNT` names.
 - `src/scripts_jim/`, `src/scripts_nathan/`, `src/scripts_rob/` - personal investigation journals, one dated folder each.
 - `migrations/` - Supabase SQL migrations. `ops/` - the services machine.
 - `deprecated/x-notewriter/` - the old X notewriter, kept for reference only. The live one is in wsdm-notewriter.
@@ -58,9 +59,9 @@ The runner (`src/claude-notes/runner/`) is a scheduler that does what is the sam
 
 Before a post's Claude starts, the image screen (`src/claude-notes/imageScreen.ts`, GOO-815) downloads every image the input links to into memory, because Nathan's account was banned once over images of child sexual abuse in tweets. Arachnid Shield, the Canadian Centre for Child Protection's free API (`ARACHNID_SHIELD_USERNAME` and `ARACHNID_SHIELD_PASSWORD`), compares it with its list of known abuse images; any match stops the job. Until GOO-852 (2026-11-23) OpenAI's moderation also stopped every image with a `sexual` score of 0.2 or more. A stopped post is flagged in the database (`everything_items.flagged_at`, migration 188), which takes it off the post list for every notewriter, refuses reservations on it, and fails every reader request on it at once. The extension shows such a request as failed. The screen runs only on a host that has the Arachnid login (GOO-822): a host without it, such as Nathan's hq, starts its posts' Claudes unscreened and relies on the prompt rule against opening images and the hook that refuses every Read of one (`imageGuard.ts`). The runner's first log line says whether it screens. The runner's deploy freezes it first (no new Claudes until the ones at work finish), and every Claude has a time limit that ends it before its reservation does. The runner also tells the Claude notes Slack channel when its login dies, its usage cannot be read for 30 minutes, 3 Claude jobs in a row fail, or the screen stops a job (`src/claude-notes/alerts.ts`).
 
-## X tweets for the agent bots
+## The agent note writer
 
-No X run in this repository draws a bot any more since GOO-928, so the agent bots run only when someone dry-runs them. Since GOO-734 (2026-11-12), the bot A/B test has two more variants, `gpt61terra-agent` and `sonnet55-agent`, at weight 25 each against `simple-bot`'s 100 and `claude-code`'s 200, so each gets one tweet in 14. Both run the agent note writer in `src/agent-notes/` (`src/bots/agentBots.ts`) on the claim-check service like any other bot: one agent built with the OpenAI Agents SDK researches the tweet and writes the note, with no separate search, writer and verifier steps. Its tools are a Serper search, `open_page` and `find_in_page` through the pipeline's fetch ladder, and the two answer tools. It has no subagents on tweets. GPT-6.1 Terra runs on OpenRouter's Responses API on OpenAI's standard tier. Sonnet 5.5 runs on OpenRouter's Chat Completions API, because only there do Anthropic's cache marks work. Both run at medium effort, which Sonnet 5.5 ignores through OpenRouter: it never thinks. The agent reads Claude's tweet input with the images described by Gemini, because the harness never sends an image, and its prompt is Claude's tweet prompt with the two `claude_x_*` picks. Its note keeps its links in place and then goes through the same materiality judge and `evaluate_note` gates as the pipeline's. The run's log keeps the agent's whole conversation under `agent`. `bun run agent-notes tweet <pipeline_runs id> --model gpt-6.1-terra|sonnet-5.5` dry-runs it on a tweet that went to Claude, and `src/scripts_jim/2026_11_12_gpt_trajectory_viewer/build.ts` turns a run folder into a page to click through.
+`src/agent-notes/` is a second note writer for Common Notes posts, built with the OpenAI Agents SDK on GPT-6.1 Terra or Sonnet 5.5 (GOO-682). Its tools are a Serper search, `open_page` and `find_in_page` through the pipeline's fetch ladder, a subagent tool and the tools that save its drafts. Nothing runs it on a schedule. `bun run agent-notes post <item id or post URL>` dry-runs it on one post and writes the drafts, the cost and every agent's conversation into a run folder, and `src/scripts_jim/2026_11_12_gpt_trajectory_viewer/build.ts` turns such a folder into a page to click through. From GOO-734 (2026-11-12) until 2026-12-10 it also ran on X tweets as two bots of the bot A/B test, `gpt61terra-agent` and `sonnet55-agent`. Those bots and the tweet mode moved to `deprecated/x-notewriter/`.
 
 ## Common Notes
 
@@ -289,13 +290,3 @@ bun install
 ```
 
 The old X run, `src/production/runPipeline.ts --local`, moved to `deprecated/x-notewriter/` with the rest of the X notewriter and no longer runs. Never submit notes or change anything on an X account with the prod X keys without Jim's explicit approval.
-
-### Replay a prod run (`tryoutNotes --from-db`)
-
-```bash
-bun run src/local/tryoutNotes.ts <tweet-id> --from-db          # reuse the tweet, redo everything else
-bun run src/local/tryoutNotes.ts <tweet-id> --from-db input    # also reuse the input (comments, media, author history)
-bun run src/local/tryoutNotes.ts <tweet-id> --from-db note     # also reuse the note: only the note-needed judge and source verifier run again
-```
-
-It reads the latest `pipeline_runs` row for the tweet from prod, seeds the local caches from its logs (`src/local/seedReplayFromDb.ts`), and writes its own results to the local Supabase. It uses `--bot simple-bot` unless you pass `--bot`.

@@ -27,22 +27,29 @@ three projects in a few seconds. ESLint and knip keep caches, so a repeat run
 only looks at files that changed. The pre-commit hook runs `check` and also
 scans staged changes for secrets. CI runs the same checks on every PR.
 
-To try the note pipeline without submitting to X:
+To try the note pipeline on a test set:
 
 ```sh
-bun run src/local/tryoutNotes.ts <tweet-url-or-id>
+bun run src/local/runOnVideos.ts <input.csv | url...>
+bun run src/local/runOnClaims.ts <claims.json>
 ```
 
-This makes paid API calls and writes run results. See the script's flags for
-replaying saved inputs and forcing experiment variants.
+These make paid API calls and write run results. See each script's flags for
+forcing experiment variants.
 
 Dashboard commands and builds are in [package.json](package.json).
+
+The [Signal group bot](scripts/signal-bot/README.md) checks pasted tweets, drafts and
+discusses notes, and submits the current draft when someone says “yes post”.
+Run `bun src/signal-bot/main.ts --help` for local usage and setup requirements.
 
 If the Community Notes account cannot read individual tweets, configure a separate
 reader with `X_READ_API_KEY`, `X_READ_API_KEY_SECRET`, `X_READ_ACCESS_TOKEN`, and
 `X_READ_ACCESS_TOKEN_SECRET`. Set all four together. Direct tweet lookups use that
 reader; Community Notes requests use the standard `X_*` writer keys. A partial
-reader configuration fails instead of mixing credentials.
+reader configuration fails instead of mixing credentials. The deployed Signal
+worker reads its server environment file, so changing your Mac's `.env` alone does
+not update the worker.
 
 [CLAUDE.md](CLAUDE.md) covers repository operations, including Common Notes ingestion,
 the extension, and the scraper.
