@@ -26,7 +26,7 @@ The first judge (`judge_prompt.md`, run `v1`) read 100 helpful notes of the trai
 
 ## The few-shot examples of the second prompt
 
-`fewshot.csv` lists 18 training notes, 9 helpful and 9 not helpful, in the order they appear in the prompt, alternating. Each row says why it was picked. An example shows only what the note writer read, our note and the crowd's rating, never the judge's reasoning.
+`fewshot_v2.csv` lists 18 training notes, 9 helpful and 9 not helpful, in the order they appear in the prompt, alternating. Each row says why it was picked. An example shows only what the note writer read, our note and the crowd's rating, never the judge's reasoning.
 
 - The helpful ones are notes the first judge rejected, picked from its four biggest mistakes: media (2), joke or opinion (4, two of them political), main point read too narrowly (1), wanting proof rather than context (1), and the controversy rule (1). No example comes from the categories that are bugs, source loading or the judge being right.
 - The not-helpful ones cover the failure categories of `failure_categories.md`: nothing to correct (3), a hostile rater pool (1), wrong or unsupported (2: one wrong because of the image describer, one overclaiming on Israel), took a side (1), wrong target (1) and no clear correction (1). Three of them are notes the first judge submitted.

@@ -12,8 +12,9 @@ once) also lists every other note of the split that run judged, without
 categories, and adds the run's answer to each note. Each helpful training note
 that the first judge (v1) rejected carries the categories of
 judge_miss_labels.csv and the explanation from
-~/dev/data/goo-912/judge_misses/v1/, and each note of fewshot.csv carries why
-it was picked as an example of the second judge's prompt.
+~/dev/data/goo-912/judge_misses/v1/, and each note of fewshot_<version>.csv
+(--fewshot, v2 by default) carries why it was picked as a few-shot example.
+A run with several samples shows its first sample.
 It also translates every post, quoted post and note that is not in English with
 Gemini, and keeps the translations in data/translations.json, so a second run
 asks only about new notes.
@@ -140,6 +141,7 @@ def translations(note_ids: list[str]) -> dict[str, dict]:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--judge-run", action="append", default=[], help="A run of run_judge.py whose answers the page shows")
+    parser.add_argument("--fewshot", default="v2", help="The prompt version whose few-shot examples the page marks")
     args = parser.parse_args()
     load_dotenv(HERE.parents[2] / ".env")
     with (HERE / "split.csv").open() as file:
@@ -149,10 +151,10 @@ def main() -> None:
         HERE / "judge_miss_labels.csv",
         lambda note_id: json.loads((JUDGE_MISSES / f"{note_id}.json").read_text())["explanation"],
     ) if JUDGE_MISS_RUN in args.judge_run else {}
-    with (HERE / "fewshot.csv").open() as file:
+    with (HERE / f"fewshot_{args.fewshot}.csv").open() as file:
         few_shot = {row["note_id"]: row["reason"] for row in csv.DictReader(file)}
     judge_dirs = {run: HERE / "data" / "judge" / run for run in args.judge_run}
-    judged = {run: {path.stem for path in judge_dir.glob("*.json")} for run, judge_dir in judge_dirs.items()}
+    judged = {run: {path.stem for path in judge_dir.glob("*.json") if "." not in path.stem} for run, judge_dir in judge_dirs.items()}
     notes = [
         {
             "noteId": note_id, "split": split[note_id]["split"], "label": split[note_id]["label"], "writer": split[note_id]["bot_name"],

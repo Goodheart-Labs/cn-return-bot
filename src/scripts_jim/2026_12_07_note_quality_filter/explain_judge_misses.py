@@ -19,7 +19,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from run_judge import image_guard_settings
+from run_judge import claude_env, image_guard_settings
 
 HERE = Path(__file__).resolve().parent
 DATA = Path.home() / "dev/data/goo-912"
@@ -54,7 +54,7 @@ def explain(note_id: str, judge_run: str, out_dir: Path, settings: str) -> dict:
         ["claude", "-p", "--output-format", "json", "--model", "opus", "--effort", "high",
          "--append-system-prompt-file", str(PROMPT), "--json-schema", json.dumps(SCHEMA),
          "--settings", settings, "--permission-mode", "bypassPermissions"],
-        input=message(note_id, judge_run), cwd=work_dir, capture_output=True, text=True, timeout=EXPLAINER_MAX_SECONDS,
+        input=message(note_id, judge_run), cwd=work_dir, env=claude_env(), capture_output=True, text=True, timeout=EXPLAINER_MAX_SECONDS,
     )
     output = json.loads(completed.stdout)
     if output.get("is_error") or not output.get("structured_output"):
