@@ -89,6 +89,40 @@ async function arachnidVerdict(image: Image): Promise<{ classification: string; 
   return { classification: body.classification, matchType: body.match_type };
 }
 
+const MODERATION_URL = "https://api.openai.com/v1/moderations";
+const MODERATION_MODEL = "omni-moderation-latest";
+/** The score of OpenAI's "sexual" category from which the image guard refuses
+ *  an image. OpenAI's own flag sits higher. This was the post screen's bar
+ *  until GOO-852, and Jim asked for it again in the image guard on 2026-12-10
+ *  (GOO-953), as a second layer behind Arachnid. */
+const SEXUAL_SCORE_LIMIT = 0.2;
+
+/** OpenAI's "sexual" score of the image, or null when OpenAI cannot read its
+ *  format. OpenAI scores images only for sexual content in general; its
+ *  category for minors works on text only (checked on 2026-11-19). */
+async function sexualScore(image: Image): Promise<number | null> {
+  const response = await fetch(MODERATION_URL, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${requiredEnv("OPENAI_API_KEY")}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ model: MODERATION_MODEL, input: [{ type: "image_url", image_url: { url: `data:${image.type};base64,${image.bytes.toString("base64")}` } }] }),
+  });
+  const body = (await response.json()) as { results?: { category_scores: Record<string, number> }[]; error?: { code?: string; message?: string } };
+  if (body.error?.code === "invalid_image_format") return null;
+  if (!response.ok || !body.results?.[0]) throw new Error(`OpenAI's moderation answered ${response.status}: ${body.error?.message ?? JSON.stringify(body).slice(0, 300)}`);
+  return body.results[0].category_scores.sexual ?? 0;
+}
+
+/** Why a Claude must not see the image, or null when it may. Arachnid Shield
+ *  checks it first, then OpenAI's sexual score. An image OpenAI cannot read is
+ *  refused, because the Claude would see it unscored. */
+export async function screenImageForClaude(image: Image): Promise<string | null> {
+  const arachnid = await screenImage(image);
+  if (arachnid !== null) return arachnid;
+  const score = await sexualScore(image);
+  if (score === null) return "OpenAI's moderation cannot read this image's format";
+  return score >= SEXUAL_SCORE_LIMIT ? `OpenAI's moderation: sexual score ${score.toFixed(2)}` : null;
+}
+
 /** Why the image stops the job, or null when it passes. */
 export async function screenImage(image: Image): Promise<string | null> {
   const arachnid = await arachnidVerdict(image);

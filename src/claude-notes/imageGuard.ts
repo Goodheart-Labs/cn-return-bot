@@ -5,9 +5,11 @@
  *  the model. Until GOO-953 (2026-12-10) the prompts forbade every image and
  *  this hook refused every Read of one. Now a Claude may look at any image, one
  *  of the post or one of a source, and this Claude Code
- *  PreToolUse hook sends each one to Arachnid Shield first (imageScreen.ts). It
- *  lets the Read through only when Arachnid finds no known abuse image. A
- *  match, an Arachnid error or a host without the Arachnid login refuses it.
+ *  PreToolUse hook screens each one first (screenImageForClaude in
+ *  imageScreen.ts): Arachnid Shield must find no known abuse image, and
+ *  OpenAI's moderation must give it a sexual score under 0.2. A match, a high
+ *  score, an error of either service, or a host without their logins refuses
+ *  it.
  *
  *  A PDF is refused, because Read shows its pages as images and Arachnid
  *  screens images, not PDFs. pdftotext reads its text.
@@ -15,15 +17,15 @@
  *  The runner adds the hook to every Claude it starts, on any box, whatever
  *  that box's own settings file holds. Run as a script it is the hook: Claude
  *  Code's tool call arrives as JSON on stdin, and the runner's env file, which
- *  holds the Arachnid login, is its argument. A hook that cannot run exits 2,
+ *  holds the Arachnid login and the OpenAI key, is its argument. A hook that cannot run exits 2,
  *  which also refuses the Read. */
 import { closeSync, existsSync, openSync, readFileSync, readSync, statSync, writeFileSync } from "fs";
 import * as path from "path";
-import { screenImage, type Image } from "./imageScreen";
+import { screenImageForClaude, type Image } from "./imageScreen";
 
-/** One Arachnid call takes about a second. */
+/** Arachnid and OpenAI take about a second each. */
 const HOOK_TIMEOUT_SECONDS = 60;
-const ARACHNID_LOGIN_NAMES = ["ARACHNID_SHIELD_USERNAME", "ARACHNID_SHIELD_PASSWORD"];
+const SCREEN_LOGIN_NAMES = ["ARACHNID_SHIELD_USERNAME", "ARACHNID_SHIELD_PASSWORD", "OPENAI_API_KEY"];
 
 const IMAGE_EXTENSIONS = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".tif", ".tiff", ".heic", ".heif", ".avif", ".ico"]);
 const HEIF_BRANDS = new Set(["heic", "heix", "hevc", "hevs", "heim", "heis", "mif1", "msf1", "avif", "avis"]);
@@ -65,7 +67,7 @@ const deny = (reason: string) => JSON.stringify({ hookSpecificOutput: { hookEven
 type Screen = (image: Image) => Promise<string | null>;
 
 /** What the hook prints for one tool call: a refusal, or nothing to let it through. */
-export async function hookAnswer(input: string, screen: Screen = screenImage): Promise<string> {
+export async function hookAnswer(input: string, screen: Screen = screenImageForClaude): Promise<string> {
   const call = JSON.parse(input) as { tool_name?: string; cwd?: string; tool_input?: { file_path?: string } };
   const filePath = call.tool_input?.file_path;
   if (call.tool_name !== "Read" || typeof filePath !== "string") return "";
@@ -80,7 +82,7 @@ export async function hookAnswer(input: string, screen: Screen = screenImage): P
   }
   try {
     const verdict = await screen({ type: kind.type, bytes: readFileSync(resolved) });
-    return verdict === null ? "" : deny(`This image was flagged by the screen for known abuse images and must not be opened or copied. Path: ${filePath}`);
+    return verdict === null ? "" : deny(`The image screen refused this image (${verdict}). Do not open, copy or convert it. Path: ${filePath}`);
   } catch (err) {
     return deny(`The image could not be screened (${(err as Error).message.slice(0, 200)}), so it cannot be opened now. Path: ${filePath}`);
   }
@@ -95,7 +97,7 @@ export function withImageGuard(settings: Record<string, any>, envFile: string): 
 
 /** Writes the box's settings file plus the hook into the run folder and returns
  *  the new file's path, for `claude --settings`. `envFile` is the runner's env
- *  file, from which the hook reads the Arachnid login. */
+ *  file, from which the hook reads the screens' logins. */
 export function guardedSettingsFile(runDir: string, settingsFile: string, envFile: string): string {
   // A box with no settings file still gets the hook. A file that cannot be
   // parsed throws: starting Claude without the box's own rules would be worse.
@@ -105,18 +107,18 @@ export function guardedSettingsFile(runDir: string, settingsFile: string, envFil
   return file;
 }
 
-/** Sets the Arachnid login from the env file, because a Claude's own
- *  environment does not hold it. A missing file leaves it unset, and the
+/** Sets the screens' logins from the env file, because a Claude's own
+ *  environment does not hold them. A missing file leaves them unset, and the
  *  screen then refuses every image. */
-function loadArachnidLogin(envFile: string | undefined) {
+function loadScreenLogins(envFile: string | undefined) {
   if (!envFile || !existsSync(envFile)) return;
   for (const line of readFileSync(envFile, "utf8").split("\n")) {
     const [name, ...value] = line.split("=");
-    if (name && ARACHNID_LOGIN_NAMES.includes(name.trim())) process.env[name.trim()] = value.join("=").trim().replace(/^["']|["']$/g, "");
+    if (name && SCREEN_LOGIN_NAMES.includes(name.trim())) process.env[name.trim()] = value.join("=").trim().replace(/^["']|["']$/g, "");
   }
 }
 
 if (import.meta.main) {
-  loadArachnidLogin(process.argv[2]);
+  loadScreenLogins(process.argv[2]);
   process.stdout.write(await hookAnswer(await Bun.stdin.text()));
 }
