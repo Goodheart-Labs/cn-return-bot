@@ -111,3 +111,5 @@ Validation for v8, 2 samples each: it passed 67% of helpful and 43% of unhelpful
 ## Test set
 
 Jim ran only v8 on the test set, 3 samples per note, after the climb ended. It passed 71% of the 67 helpful and 23% of the 13 unhelpful notes, J 0.48, precision 94%, and its probability separates them with an AUC of 0.78. Validation gave J 0.25 and AUC 0.72. With 13 unhelpful notes each one moves the unhelpful share by about 8 points, so the gap between the two is within noise.
+
+Threshold chosen on training, checked on validation: the threshold on X's score with the best training J is 0.337. On training it passes 54% of helpful and 14% of unhelpful notes (5 of 37), J 0.41. On validation it passes 55% of helpful and 44% of unhelpful notes (4 of 9), J 0.11. Thresholds with almost the same training J, such as 0.12, give a validation J of -0.02, so the validation result depends heavily on a few of its 9 unhelpful notes.
