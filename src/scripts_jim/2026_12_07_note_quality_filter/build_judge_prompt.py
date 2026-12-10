@@ -6,6 +6,9 @@ examples, in the order they appear, each with its rating. An example shows what 
 the post (data/judge_inputs/, from build_judge_inputs.ts), our note and how the
 crowd rated it, and nothing else. The prompt lands in data/judge_prompt_<version>.md,
 which git ignores like the other data, and run_judge.py --prompt reads it.
+A {x_note_examples} marker is replaced by docs/x-note-examples.md, the 100
+rated notes by many writers that the Claude Code note writer reads, one
+heading level deeper.
 
   python3 src/scripts_jim/2026_12_07_note_quality_filter/build_judge_prompt.py v3
 """
@@ -17,6 +20,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 INPUTS = HERE / "data" / "judge_inputs"
+X_NOTE_EXAMPLES = HERE.parents[2] / "docs" / "x-note-examples.md"
 RATING_NAMES = {"helpful": "Helpful", "not_helpful": "Not Helpful"}
 # An example sits two heading levels below the prompt's "# Examples".
 EXAMPLE_HEADING_DEPTH = 2
@@ -36,7 +40,9 @@ def main() -> None:
         picks = list(csv.DictReader(file))
     examples = "\n\n".join(example(number, pick["note_id"], pick["label"]) for number, pick in enumerate(picks, 1))
     out = HERE / "data" / f"judge_prompt_{version}.md"
-    out.write_text((HERE / f"judge_prompt_{version}.md").read_text().replace("{examples}", examples))
+    writer_examples = re.sub(r"^(#+ )", r"#\1", X_NOTE_EXAMPLES.read_text(), flags=re.MULTILINE)
+    prompt = (HERE / f"judge_prompt_{version}.md").read_text().replace("{examples}", examples).replace("{x_note_examples}", writer_examples)
+    out.write_text(prompt)
     print(f"{len(picks)} examples -> {out}")
 
 

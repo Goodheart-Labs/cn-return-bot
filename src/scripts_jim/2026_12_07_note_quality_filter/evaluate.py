@@ -10,6 +10,9 @@ judged:
 - J: the first minus the second (Youden's J). A judge that passes every note,
   or none, scores 0, and a perfect one 1. This is the number we climb.
 - precision: the share of passed notes that are helpful.
+- AUC: for a run whose judge also gives p_helpful, its probability that the
+  crowd rates the note helpful, the chance that a random helpful note gets a
+  higher probability than a random unhelpful one (averaged over samples).
 
 Each note counts once: with several samples, its pass share is the share of
 its samples that passed. With two runs, it also prints the difference in J
@@ -40,6 +43,25 @@ def pass_shares(run: str) -> dict[str, float]:
         note_id = path.name.split(".")[0]
         decisions.setdefault(note_id, []).append(json.loads(path.read_text())["decision"] == "submit")
     return {note_id: sum(passed) / len(passed) for note_id, passed in decisions.items()}
+
+
+def mean_probabilities(run: str) -> dict[str, float]:
+    """Each judged note's mean p_helpful over its samples, for runs that give it."""
+    values: dict[str, list[float]] = {}
+    for path in (JUDGE_DIR / run).glob("*.json"):
+        answer = json.loads(path.read_text())
+        if "p_helpful" in answer:
+            values.setdefault(path.name.split(".")[0], []).append(answer["p_helpful"])
+    return {note_id: sum(v) / len(v) for note_id, v in values.items()}
+
+
+def auc(values: dict[str, float], labels: dict[str, str], note_ids: list[str]) -> float:
+    helpful = [values[n] for n in note_ids if labels[n] == "helpful" and n in values]
+    unhelpful = [values[n] for n in note_ids if labels[n] == "not_helpful" and n in values]
+    if len(helpful) + len(unhelpful) < len(note_ids) or not helpful or not unhelpful:
+        return float("nan")
+    wins = sum((h > u) + 0.5 * (h == u) for h in helpful for u in unhelpful)
+    return wins / (len(helpful) * len(unhelpful))
 
 
 def sample_counts(run: str) -> dict[str, int]:
@@ -84,11 +106,11 @@ def main() -> None:
     shares = {run: pass_shares(run) for run in args.runs}
     common = sorted(wanted.intersection(*(s.keys() for s in shares.values())))
     print(f"{len(common)} notes judged by every run\n")
-    print(f"{'run':<14}{'samples':>8}{'helpful':>9}{'unhelpful':>10}{'pass helpful':>14}{'pass unhelpful':>16}{'J':>7}{'precision':>11}")
+    print(f"{'run':<14}{'samples':>8}{'helpful':>9}{'unhelpful':>10}{'pass helpful':>14}{'pass unhelpful':>16}{'J':>7}{'precision':>11}{'AUC':>7}")
     for run in args.runs:
         s = scores(shares[run], labels, common)
         samples = sum(sample_counts(run)[n] for n in common) / len(common)
-        print(f"{run:<14}{samples:>8.1f}{s['helpful']:>9}{s['unhelpful']:>10}{s['tpr']:>14.0%}{s['fpr']:>16.0%}{s['j']:>7.2f}{s['precision']:>11.0%}")
+        print(f"{run:<14}{samples:>8.1f}{s['helpful']:>9}{s['unhelpful']:>10}{s['tpr']:>14.0%}{s['fpr']:>16.0%}{s['j']:>7.2f}{s['precision']:>11.0%}{auc(mean_probabilities(run), labels, common):>7.2f}")
     if len(args.runs) == 2:
         low, high = bootstrap_difference(shares[args.runs[0]], shares[args.runs[1]], labels, common)
         print(f"\nJ of {args.runs[1]} minus {args.runs[0]}: 90% interval {low:+.2f} to {high:+.2f}")

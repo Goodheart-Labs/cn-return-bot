@@ -41,6 +41,8 @@ Test: the same two sets as v3.
 
 Result: on the 32 unhelpful notes v4 passed 25% (v3 34%, v2c 12%), and on the targeted helpful notes 49% (v3 56%). On the whole training diagnosis set, with v2c and v4 both at 2 or more samples per note, v4 passed 70% of helpful and 25% of unhelpful notes, J 0.45 against v2c's 0.28 (90% interval of the difference +0.06 to +0.28). That overstates the gain somewhat: the targeted helpful notes were chosen because v2c's first sample rejected them. Hypothesis confirmed well enough for a validation check.
 
+Validation, 2 samples each: v4 passed 66% of helpful (v2c 39%) and 43% of unhelpful notes (v2c 21%), J 0.23 against 0.18. The 90% interval of the difference is -0.10 to +0.20, so this is no clear gain. v4 is mostly looser than v2c in both directions, and with only 14 unhelpful notes in validation each of them moves the unhelpful pass share by 7 points.
+
 The unhelpful notes v4 still passes mostly answer something the post did not really say: a technicality ("the fundraiser is for her parents"), a present tense read as "new", "unpunished" where the post never said it. That is v3's "what an ordinary reader comes away believing" applied too eagerly.
 
 ## v5: the counterweight to reading too much into a post
@@ -48,3 +50,43 @@ The unhelpful notes v4 still passes mostly answer something the post did not rea
 Hypothesis: one sentence saying raters also reject a note that answers something the author did not say or mean, or whose correction leaves the post's point standing, stops those notes without losing the helpful notes v3 and v4 rescued.
 
 Test: the 32 unhelpful training notes, 2 samples each, and the 22 targeted helpful notes v4 passed at least once, 3 samples each.
+
+Result: no. v5 passed 27% of the unhelpful notes (v4 25%) and 68% of the helpful ones (v4 77%, on notes chosen because v4 passed them, so v4's number is somewhat high). The sentence costs helpful notes and stops no unhelpful ones. Hypothesis rejected, and v4 stays the best version. The unhelpful notes v4 passes look right to the judge even when it is told to look for this failure, so a sentence in the prompt does not reach them.
+
+## v6: the judge's probability
+
+Hypothesis: v4's own decisions sit at a loose point. If the judge also gives its probability that the crowd rates the note helpful, a cut-off on that probability, chosen on the training notes, passes about as many helpful notes with fewer unhelpful ones.
+
+Change: v4 plus one line asking for p_helpful, which `run_judge.py` now accepts as an extra field. The decision rule is unchanged.
+
+Test: the whole training diagnosis set, 1 sample each.
+
+Result: the probability separates helpful from unhelpful training notes with an AUC of 0.80, but no cut-off beats the judge's own decision by much: J stays between 0.45 and 0.50 for cut-offs from 0.4 to 0.6, against 0.45 for its own decision (1 sample). Hypothesis rejected: the judge's decisions already sit at a reasonable point on its curve.
+
+Two more checks on the existing runs:
+- Two samples of the same note disagree on about 10% of notes (v4) to 18% (v2c), and averaging them barely changes the separation. Noise between samples is not the problem.
+- v4 separates helpful from unhelpful with an AUC of 0.74 on the training notes but 0.59 to 0.63 on validation. The training gains are partly fitted to the training notes the sentences were written from. More rule sentences look like a dead end.
+
+## v7: the writer's 100 rated examples
+
+Hypothesis: the judge learns the crowd's taste better from many rated examples than from rules. `docs/x-note-examples.md`, the 100 rated notes by many writers that the Claude Code note writer reads, gives it five times more examples than our 18. None of them is chosen by us, and none shares a post with a training or validation note.
+
+Change: v6 plus the 100 examples after our 18.
+
+Test: the whole training diagnosis set, 1 sample each, against v6.
+
+Result: no. v7 passed 77% of helpful and 34% of unhelpful training notes, J 0.43 against v6's 0.45, with the same AUC of 0.80, and it cost $155 for the 123 notes, three times v6, because the prompt grew to 290 KB. Hypothesis rejected: more rated examples by other writers do not teach the judge anything our 18 do not.
+
+## v8: no research
+
+Hypothesis: the judge's own web research makes it worse at predicting raters. Raters mostly judge from the post, the note and its links, while the judge often rejects a note over a source it could not open or a detail it looked up. v6's prompt never asks for research, and the judge does it on its own.
+
+Change: v6's prompt, run with `--no-tools`, so the judge has no tools at all.
+
+Test: the whole training diagnosis set, 1 sample each, against v6.
+
+Result: v8 passed 78% of helpful and 31% of unhelpful training notes, J 0.47 against v6's 0.45 (90% interval of the difference -0.09 to +0.14), AUC 0.78 against 0.80. It costs $0.39 a judgement against $0.42 and takes 14 s against 19 s. v6 rarely used its tools anyway. The research neither helps nor hurts, so the cheaper judge without tools is the better checkpoint.
+
+## Where the climb stands
+
+The training J climbed from 0.28 (v2c) to about 0.45 (v4, v6, v8) and stays there through three more ideas. On validation v4 reached 0.23 against v2c's 0.18, which is within noise. Validation has only 14 unhelpful notes, so one of them flips the unhelpful pass share by 7 points, and the 90% interval of a difference in J between two versions is about 0.3 wide. Validation cannot tell apart versions that differ by less than about 0.15.

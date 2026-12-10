@@ -64,6 +64,7 @@ SCHEMA = {
         "decision": {"type": "string", "enum": DECISIONS},
         "reason": {"type": "string"},
         "note": {"type": "string", "description": "The new note, only for rewrite"},
+        "p_helpful": {"type": "number", "minimum": 0, "maximum": 1, "description": "Only when the instructions ask for it"},
     },
     "required": ["decision", "reason"],
 }
@@ -136,7 +137,7 @@ def fetch_inputs(notes: list[dict]) -> dict[str, str]:
     return inputs
 
 
-def judge(note_id: str, sample: int, text: str, run_dir: Path, settings: str) -> dict:
+def judge(note_id: str, sample: int, text: str, run_dir: Path, claude_options: list[str]) -> dict:
     prompt = run_dir / "prompt.md"
     work_dir = WORK_DIR / run_dir.name / answer_path(run_dir, note_id, sample).stem
     work_dir.mkdir(parents=True, exist_ok=True)
@@ -145,7 +146,7 @@ def judge(note_id: str, sample: int, text: str, run_dir: Path, settings: str) ->
     completed = subprocess.run(
         ["claude", "-p", "--output-format", "json", "--model", "opus", "--effort", "high",
          "--append-system-prompt-file", str(prompt), "--json-schema", json.dumps(SCHEMA),
-         "--settings", settings, "--permission-mode", "bypassPermissions"],
+         "--permission-mode", "bypassPermissions", *claude_options],
         input=text, cwd=work_dir, env=claude_env(), capture_output=True, text=True, timeout=JUDGE_MAX_SECONDS,
     )
     output = json.loads(completed.stdout)
@@ -180,6 +181,7 @@ def main() -> None:
     parser.add_argument("--full-input", action="store_true", help="Give the judge everything the note writer read")
     parser.add_argument("--sample", type=int, help="Judge only this many of the notes, always the same random ones")
     parser.add_argument("--samples", type=int, default=1, help="How many times to judge each note")
+    parser.add_argument("--no-tools", action="store_true", help="Judge from the input alone, without searching or opening pages")
     args = parser.parse_args()
     if bool(args.notes) == bool(args.split):
         parser.error("give either --split or --notes")
@@ -203,11 +205,11 @@ def main() -> None:
             {note_id: (FULL_INPUTS / f"{note_id}.md").read_text() for note_id in todo_ids}
             if args.full_input else fetch_inputs([row for row in notes if row["note_id"] in todo_ids])
         )
-        settings = image_guard_settings()
+        claude_options = ["--settings", image_guard_settings()] + (["--tools", ""] if args.no_tools else [])
 
         def judge_and_save(job: tuple[str, int]) -> None:
             note_id, sample = job
-            answer = judge(note_id, sample, inputs[note_id], run_dir, settings)
+            answer = judge(note_id, sample, inputs[note_id], run_dir, claude_options)
             answer_path(run_dir, note_id, sample).write_text(json.dumps(answer, indent=1, ensure_ascii=False))
             print(f"{note_id} #{sample}: {answer['decision']} ({answer['seconds']} s, ${answer['costUsd']:.2f})", flush=True)
 
