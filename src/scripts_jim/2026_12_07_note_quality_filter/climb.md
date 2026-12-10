@@ -98,3 +98,12 @@ Validation for v8, 2 samples each: it passed 67% of helpful and 43% of unhelpful
 - v2c: the baseline, `data/judge_prompt_v2.md` with tools.
 - v4: `data/judge_prompt_v4.md` with tools, the best rule sentences.
 - v8: `data/judge_prompt_v6.md` without tools (`--no-tools`), which is v4 plus the probability. The recommended one.
+
+## X's own score, for comparison
+
+`evaluate_x_score.py` reads the scores our pipeline recorded in `pipeline_scores` for the runs that wrote the training and validation notes, and scores thresholds on each. The one that matters is X's `claim_opinion_score` from the `evaluate_note` endpoint (score type `evaluation`), which 272 of the 320 notes have.
+
+- X's score separates helpful from unhelpful notes with an AUC of 0.75 on training (37 unhelpful notes) and 0.58 on validation (9 unhelpful notes), 0.72 over both. The validation number is mostly noise: the split is random, not by time, and both sets come from the same months and account.
+- On training the best threshold, about 0.24, passes 57% of helpful and 19% of unhelpful notes (J 0.38). The same threshold on validation passes 62% and 56% (J 0.06).
+- On the same notes the v8 judge's probability reaches an AUC of 0.79 on the training diagnosis set and 0.78 on validation, against X's 0.77 and 0.58. The average of the two ranks reaches 0.85 and 0.71. The judge's training number is optimistic, because its prompt was written from those notes.
+- Our own gates' scores barely separate the notes: materiality 0.49 to 0.77 depending on the part and split, the source check 0.50 (it passed every note). The note rater reaches 0.74 on both, but only 168 notes have it.

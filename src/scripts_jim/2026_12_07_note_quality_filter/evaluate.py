@@ -33,7 +33,9 @@ HERE = Path(__file__).resolve().parent
 JUDGE_DIR = HERE / "data" / "judge"
 BOOTSTRAP_ROUNDS = 2000
 INTERVAL = (0.05, 0.95)
-EVALUATED_SPLITS = ["train", "val"]
+# The test split is scored only for the checkpoints Jim chose to run on it,
+# never while a prompt is still being changed.
+EVALUATED_SPLITS = ["train", "val", "test"]
 
 
 def pass_shares(run: str) -> dict[str, float]:
