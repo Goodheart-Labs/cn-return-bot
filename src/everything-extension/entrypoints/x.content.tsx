@@ -7,10 +7,12 @@ import { mountTweetCards } from "../utils/mountTweetCards";
 import { getNotedTweetIds, onNotedTweetIdsChanged, X_OPENED_MESSAGE_TYPE } from "../utils/notedTweets";
 import { listenForRequestInfo } from "../utils/requestInfo";
 import { listenForLiveRequests, REQUEST_NOTES_CHANGED_EVENT } from "../utils/requestLive";
+import { installTweetCheckButtons } from "../utils/mountTweetCheckButtons";
 import { xMenuSite } from "../utils/xMenuRows";
 
-// x.com: a Common Notes card under every tweet we have a note on, and "Check
-// this post" in every other tweet's More menu. See "On x.com" in
+// x.com: a Common Notes card under every tweet we have a note on, and on
+// every other tweet a check button beside its More button and "Check this
+// post" in its More menu. See "On x.com" in
 // docs/extension-behaviour.md. The hosts are also in utils/staticSites.ts.
 export default defineContentScript({
   matches: ["*://x.com/*", "*://twitter.com/*", "*://mobile.twitter.com/*", "*://mobile.x.com/*"],
@@ -26,9 +28,11 @@ export default defineContentScript({
     const hasNote = (tweetId: string) => noted.has(tweetId);
     installMenuRows(ctx, xMenuSite(hasNote));
     const readPageAgain = await mountTweetCards(ctx, hasNote);
+    const readButtonsAgain = await installTweetCheckButtons(ctx, hasNote);
     const stop = onNotedTweetIdsChanged((ids) => {
       noted = new Set(ids);
       readPageAgain();
+      readButtonsAgain();
     });
     ctx.onInvalidated(stop);
     // The catch swallows the "receiving end does not exist" error of a script
