@@ -17,6 +17,12 @@ export const dbState = {
   /** What relistDemandedItem answers. */
   relistWorks: true,
   demandedPages: [] as { page_url: string; feed_url: string | null; kind: "text" | "youtube"; readers: number }[],
+  /** What fetchUpdateRecheckPages answers, cut to the limit it is asked for. */
+  updateRecheckPages: [] as { id: string; url: string; readers: number }[],
+  /** What countUpdateRechecksSince answers. */
+  updateRechecksToday: 0,
+  /** What markUpdateRecheck answers. */
+  markUpdateRecheckWorks: true,
   /** Makes recordDemandQueued fail, as when its table cannot be written. */
   recordDemandFails: false,
   /** What fetchItemOutcomesSince answers: the last hour of reads. */
@@ -52,6 +58,9 @@ export const resetDbState = () => {
   dbState.creatorProjects = [];
   dbState.demandedPages = [];
   dbState.relistWorks = true;
+  dbState.updateRecheckPages = [];
+  dbState.updateRechecksToday = 0;
+  dbState.markUpdateRecheckWorks = true;
   dbState.demandReport = [];
   dbState.recordDemandFails = false;
   dbState.itemOutcomes = [];
@@ -117,6 +126,10 @@ export const dbMock = () => ({
   fetchDemandReport: () => Promise.resolve(dbState.demandReport),
   recordDemandQueued: (...args: unknown[]) =>
     dbState.recordDemandFails ? Promise.reject(new Error("log is down")) : record("recordDemandQueued")(...args),
+  fetchUpdateRecheckPages: (...args: unknown[]) =>
+    record("fetchUpdateRecheckPages")(...args).then(() => dbState.updateRecheckPages.slice(0, args[2] as number)),
+  countUpdateRechecksSince: (...args: unknown[]) => record("countUpdateRechecksSince")(...args).then(() => dbState.updateRechecksToday),
+  markUpdateRecheck: (...args: unknown[]) => record("markUpdateRecheck")(...args).then(() => dbState.markUpdateRecheckWorks),
   insertFollowedFeed: record("insertFollowedFeed"),
   resolveFollowRequest: record("resolveFollowRequest"),
 });
