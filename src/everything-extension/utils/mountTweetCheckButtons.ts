@@ -34,7 +34,6 @@ ${BUTTON_SELECTOR} {
 ${BUTTON_SELECTOR} svg { width: 18px; height: 18px; fill: currentColor; }
 ${BUTTON_SELECTOR}:hover,
 ${BUTTON_SELECTOR}:focus-visible { background: #8080801f; }
-${BUTTON_SELECTOR}:disabled { opacity: 0.5; cursor: wait; }
 `;
 
 /** Keeps a check button on every tweet without a note, for as long as the
@@ -51,12 +50,20 @@ export async function installTweetCheckButtons(ctx: ContentScriptContext, hasNot
   // The same two lists that leave the row out of the More menu: tweets we read
   // and found nothing on, and tweets this reader already asked for.
   let handled: string[] = [];
+  // A failed read keeps the list as it was: the cards and the menu row must
+  // work whatever becomes of the buttons.
   const readHandled = async () => {
-    const [checked, requested] = await Promise.all([getWholePageCheckedUrls(), getRequestedPages()]);
-    handled = [...(checked ?? []), ...requested];
+    try {
+      const [checked, requested] = await Promise.all([getWholePageCheckedUrls(), getRequestedPages()]);
+      handled = [...(checked ?? []), ...requested];
+    } catch (err) {
+      console.warn("[common-notes] could not read the checked and requested pages:", err);
+    }
   };
   // Asked from this tab. The list of requested pages forgets a tweet when its
   // check ends, and a tweet the reader asked about once is not offered again.
+  // A tweet is in here from the press on, so the button X draws anew while
+  // the request is on its way cannot ask a second time.
   const pressed = new Set<string>();
   const wants = (tweet: TweetOnPage) => !hasNote(tweet.tweetId) && !pressed.has(tweet.tweetId) && !pageIsCovered(tweet.url, handled);
 
@@ -78,8 +85,9 @@ export async function installTweetCheckButtons(ctx: ContentScriptContext, hasNot
     event.preventDefault();
     event.stopPropagation();
     const tweet = tweetAround(button, location.href);
-    if (!tweet || button.disabled) return;
-    button.disabled = true;
+    if (!tweet || pressed.has(tweet.tweetId)) return;
+    pressed.add(tweet.tweetId);
+    scan();
     let headline: string | null;
     try {
       headline = await checkPage(tweetPage(tweet), null);
@@ -88,13 +96,10 @@ export async function installTweetCheckButtons(ctx: ContentScriptContext, hasNot
       headline = FAILURE_HEADLINE;
     }
     // The background's progress card is the confirmation. A headline means
-    // the check did not start, so the button stays for another try.
-    if (headline) {
-      showInfoCard(ctx, headline);
-      button.disabled = false;
-      return;
-    }
-    pressed.add(tweet.tweetId);
+    // the check did not start, so the button comes back for another try.
+    if (!headline) return;
+    showInfoCard(ctx, headline);
+    pressed.delete(tweet.tweetId);
     scan();
   }
 
