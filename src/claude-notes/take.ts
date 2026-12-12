@@ -10,7 +10,7 @@ import { isWholePageChecked } from "../everything-core/wholePageChecked";
 import { tellSlack } from "./alerts";
 import { screenImages } from "./imageScreen";
 import { FLAGGED_SKIP_REASON } from "../everything-core/requestProgress";
-import { draftedPassages, flagItem, nathanNotedItem, postDir, readItem } from "./store";
+import { draftedPassages, flagItem, nathanNotedItem, openUpdateRecheck, postDir, postedNoteTexts, readItem } from "./store";
 
 /** Nathan's own fact-checks are not redone. */
 const NATHAN_SKIP_REASON = "Nathan already fact-checked this post by hand";
@@ -20,7 +20,12 @@ const NATHAN_SKIP_REASON = "Nathan already fact-checked this post by hand";
  *  `alreadyChecked` holds the passages earlier Claude runs saved a draft on:
  *  a post that is checked again (a recheck, or a new attempt after a failed
  *  one) would otherwise get a second note on the same passage in new words. */
-export type AskedPassages = { requests: PassageRequest[]; onlyThese: boolean; alreadyChecked?: string[] };
+export type AskedPassages = { requests: PassageRequest[]; onlyThese: boolean; alreadyChecked?: string[]; update?: UpdateRecheck };
+
+/** Set when cn-walk listed the post again because readers still open it long
+ *  after its check (src/everything/updateRecheck.ts): the days it was
+ *  published and last checked, and the notes Claude already posted on it. */
+export type UpdateRecheck = { published: string | null; checked: string | null; notes: string[] };
 
 export type Take = { kind: "taken"; dir: string; asked: AskedPassages } | { kind: "skipped"; reason: string };
 
@@ -53,5 +58,8 @@ export async function take(itemId: string): Promise<Take> {
   const creator = item.project?.name ?? "unknown";
   writeFileSync(path.join(dir, "post.md"), postMarkdown(item));
   writeFileSync(path.join(dir, "meta.json"), JSON.stringify({ itemId: item.id, url: item.url, title: item.title, creator, publishedAt: item.published_at }, null, 2));
-  return { kind: "taken", dir, asked: { requests, onlyThese: requests.length > 0 && isWholePageChecked(item), alreadyChecked: await draftedPassages(itemId) } };
+  const update = openUpdateRecheck(item)
+    ? { published: item.published_at, checked: item.processed_at?.slice(0, 10) ?? null, notes: await postedNoteTexts(itemId) }
+    : undefined;
+  return { kind: "taken", dir, asked: { requests, onlyThese: requests.length > 0 && isWholePageChecked(item), alreadyChecked: await draftedPassages(itemId), update } };
 }

@@ -87,6 +87,26 @@ This post was checked before, and each passage below already has a draft. Do not
 ${list}`;
 }
 
+/** The prompt's section for a post cn-walk listed again because readers still
+ *  open it long after its check (src/everything/updateRecheck.ts), or nothing.
+ *  Its notes are background notes, so it needs that kind, and it is left out
+ *  when readers' passages are the whole job. The wording is the one the dry
+ *  run of 2026-12-11 used. */
+function updateRecheckSection(asked: AskedPassages, picks: Record<string, string>): string {
+  const update = asked.update;
+  if (!update || asked.onlyThese || !withBackground(picks)) return "";
+  const published = update.published ?? "an unknown day";
+  const notes = update.notes.length ? update.notes.map((note) => `- "${note}"`).join("\n") : "(none)";
+  return `
+
+## What has happened since
+
+This post was published on ${published} and checked on ${update.checked ?? "an earlier day"}. Today is ${new Date().toISOString().slice(0, 10)}, and readers still open it. The earlier check could not know what came after. So this time, look first for what has happened since the post was published: for its main claims, forecasts and open questions (a bill pending, a case undecided, a product announced, a figure given "so far"), search for developments dated after ${published}. Where something has since changed how a passage reads (the thing happened, it was reversed, the number moved a lot), write a note on that passage with kind "background" that begins "Since this was posted:" and gives the development with its date. This is allowed on a passage already checked. Write at most two such notes, and none when nothing that matters has changed: most posts will have none. Do not repeat what an earlier note below already says.
+
+The notes this post already has:
+${notes}`;
+}
+
 /** What a Common Notes post asks of the model, shared by the Claude note writer
  *  and the GPT harness (src/agent-notes/). `examplesAt` names where the examples
  *  are, in the words of the prompt's first paragraph. Each harness adds its own
@@ -97,7 +117,7 @@ export function postTask(params: { modelName: string; examplesAt: string; picks:
 
 The post that you get might be smaller or larger. The longer the context the easier it is to miss something and the way that you can get around this is by using a lot of subagents. So you can do research to figure out what's true, but you should use subagents to check all the specific passages/points (where there's some chance that something could turn out to be misleading in some way). Please be very thorough.
 
-The post that you get might not be worth checking at all. There's not necessarily clean topics that are not worth checking, e.g. even a music video might have a part where someone makes a wrong claim about the world. But generally when people aren't really making claims about the world worth fact-checking or just telling personal stories and nothing else, just playing a game, just a music video, pure entertainment, then you can just not check anything.${withBackground(picks) ? CN_BACKGROUND : ""}${askedPassagesSection(asked)}${alreadyCheckedSection(asked)}`;
+The post that you get might not be worth checking at all. There's not necessarily clean topics that are not worth checking, e.g. even a music video might have a part where someone makes a wrong claim about the world. But generally when people aren't really making claims about the world worth fact-checking or just telling personal stories and nothing else, just playing a game, just a music video, pure entertainment, then you can just not check anything.${withBackground(picks) ? CN_BACKGROUND : ""}${askedPassagesSection(asked)}${alreadyCheckedSection(asked)}${updateRecheckSection(asked, picks)}`;
 }
 
 export function postPrompt(params: { item: QueueItem; dir: string; runDir: string; picks: Record<string, string>; asked: AskedPassages }): string {
