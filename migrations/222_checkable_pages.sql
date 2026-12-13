@@ -14,10 +14,9 @@
 --
 -- The migration deletes the 25 items the rule rejects, with their claims, the
 -- 50 notes on commonnotes.net/ and x.com/i/history (none has a vote) and their
--- pipeline runs, and the reader requests for those pages. Jim confirmed the
--- list on 2026-12-13. Then a check constraint on both tables refuses new rows
--- for such pages. An old extension that still offers the request gets an error
--- and shows its "!" badge.
+-- pipeline runs, and the reader requests for those pages. Then a check
+-- constraint on both tables refuses new rows for such pages. An old extension
+-- that still offers the request gets an error and shows its "!" badge.
 --
 -- ORDER: any order with the code. The new extension stops offering the
 -- request on these pages; the constraint refuses it either way.
