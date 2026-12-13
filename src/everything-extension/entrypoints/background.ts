@@ -6,6 +6,7 @@ import { isWholePageChecked } from "@cn/core/wholePageChecked";
 import { fetchPrioritizedCreatorUrls } from "@cn/core/creators";
 import { submitNoteRequest } from "@cn/core/noteRequests";
 import { canonicalizePageUrl } from "@cn/core/pageUrls";
+import { isCheckablePage } from "@cn/core/checkablePages";
 import { signInWithTwitterInPopup } from "@cn/core/auth";
 import { answerRelayMessage } from "@cn/core/sessionRelayHost";
 import { track } from "@cn/core/analytics";
@@ -215,8 +216,9 @@ async function showRequestInfo(tab: { id?: number }, headline: string) {
  *  passage. The menu click grants activeTab, so the page's canonical link and
  *  body text can be read even on a site the user never enabled; the pipeline
  *  fact-checks the page from that text. A restricted page falls back to the
- *  tab's url and title alone. A whole page that is already checked submits
- *  nothing and gets an explanatory card instead. */
+ *  tab's url and title alone. A page that cannot be checked, such as a front
+ *  page or a chat, and a whole page that is already checked submit nothing
+ *  and get an explanatory card instead. */
 async function requestNoteOnSelection(tab: { id?: number; url?: string; title?: string }, selection: string, steer: string | null = null) {
   const captured = tab.id != null ? await capturePageFromTab(tab.id) : null;
   const href = captured?.href ?? tab.url;
@@ -225,6 +227,10 @@ async function requestNoteOnSelection(tab: { id?: number; url?: string; title?: 
   // fetch, the same way the notes flow resolves it.
   const postUrl = await readerCanonical(href);
   const pageUrl = postUrl ? canonicalizePageUrl(postUrl, null) : canonicalizePageUrl(href, captured?.canonical ?? null);
+  if (!isCheckablePage(pageUrl)) {
+    await showRequestInfo(tab, "We can only check a post, article or video, not this page.");
+    return;
+  }
   // A request on selected words is always sent: a whole-page check can find no
   // claim in a passage, or rate it true and skip it, so the passage is checked
   // on its own.

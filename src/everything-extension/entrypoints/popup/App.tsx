@@ -15,7 +15,8 @@ import { genericScriptId } from "../../utils/genericScript";
 import { resolveReaderCanonical } from "../../utils/readerCanonical";
 import { priorityActiveLabel, type CreatorTarget } from "../../utils/creatorTarget";
 import { buildPriorityAction, headline } from "../../utils/pageStatus";
-import { isSubstackPostPage, requestMakesSenseForUrl } from "../../utils/pageShape";
+import { isSubstackPostPage } from "../../utils/pageShape";
+import { isCheckablePage } from "@cn/core/checkablePages";
 import { capturePageFromTab } from "../../utils/pageCapture";
 import { addRequestedPage, getRequestedPages, NOTE_DISPLAY_SETTING } from "../../utils/settings";
 import { ActionButton, type StatusAction } from "../../components/ActionButton";
@@ -25,11 +26,6 @@ import { cn } from "@cn/ui/cn";
 import { STATIC_SITE_HOSTNAME } from "../../utils/staticSites";
 import { BOOK_CALL_URLS, FEEDBACK_FORM_URL } from "../../utils/feedbackLinks";
 import { useDisplaySetting } from "../../components/NoteDisplayChoices";
-
-// Requesting notes makes no sense on these pages. They are searches and
-// portals rather than content. Pages that are not http or https are already
-// excluded as the "unsupported" kind.
-const NON_CONTENT_HOSTNAME = /(^|\.)google\.[a-z.]+$|(^|\.)bing\.com$|(^|\.)duckduckgo\.com$|(^|\.)ecosia\.org$|(^|\.)startpage\.com$|(^|\.)search\.brave\.com$/;
 
 type PageState =
   | { kind: "loading" }
@@ -296,11 +292,9 @@ function PrimaryAction({ state, counts, jumped, access }: {
     return <p className="text-sm text-fg-secondary">Couldn't load notes. Check your connection and try again.</p>;
   }
 
-  const isContentPage =
-    (state.kind === "no_item" || state.kind === "item") &&
-    !NON_CONTENT_HOSTNAME.test(new URL(state.origin).hostname);
-
-  if (!isContentPage) {
+  // A front page, feed, search or chat can never be checked, so the popup
+  // points the reader to a post instead (isCheckablePage explains the rule).
+  if (state.kind === "unsupported" || !isCheckablePage(state.kind === "item" ? state.item.url : state.pageUrl)) {
     return (
       <p className="text-sm text-fg-secondary">
         Open a post or video on a covered site to see Common Notes. You can also see notes on{" "}
@@ -333,15 +327,13 @@ function PrimaryAction({ state, counts, jumped, access }: {
 
   // Only a page the pipeline has read in full stops offering the request. An
   // item that exists because a reader wrote a note, or because one paragraph
-  // was checked, still gets the offer. On the
-  // platforms whose URL shapes we know, only an actual post or video gets
-  // it: a Substack inbox or a YouTube channel page is not checkable. A
-  // custom-domain Substack is recognized through its author feed, so its
-  // homepage and archive pages are held to the same post rule.
+  // was checked, still gets the offer. A custom-domain Substack is recognized
+  // only through its author feed, so its homepage and archive pages are held
+  // to the post rule here.
   const pageUrl = state.kind === "item" ? state.item.url : state.pageUrl;
   const creator = authorFeed.kind === "none" ? null : authorFeed.creator;
   const substackFeed = creator?.feedType === "substack";
-  const postShaped = requestMakesSenseForUrl(pageUrl) && (!substackFeed || isSubstackPostPage(pageUrl));
+  const postShaped = !substackFeed || isSubstackPostPage(pageUrl);
   const requestable = postShaped && (state.kind === "no_item" || !isWholePageChecked(state.item));
 
   const noun = state.kind === "item" && extractYoutubeVideoId(state.item.url) ? "video" : "page";
