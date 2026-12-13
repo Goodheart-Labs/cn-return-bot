@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { browser } from "#imports";
 import { fetchItemForUrl, type PageItem } from "@cn/core/items";
 import { isWholePageChecked } from "@cn/core/wholePageChecked";
-import { COMMONNOTES_ORIGIN, extractYoutubeVideoId, normalizePageUrl } from "@cn/core/pageUrls";
+import { extractYoutubeVideoId, normalizePageUrl } from "@cn/core/pageUrls";
 import type { NoteRow } from "@cn/core/types";
 import { submitNoteRequest } from "@cn/core/noteRequests";
 import { progressIsTerminal, progressLines } from "@cn/core/requestProgress";
@@ -292,19 +292,7 @@ function PrimaryAction({ state, counts, jumped, access }: {
     return <p className="text-sm text-fg-secondary">Couldn't load notes. Check your connection and try again.</p>;
   }
 
-  // A front page, feed, search or chat can never be checked, so the popup
-  // points the reader to a post instead (isCheckablePage explains the rule).
-  if (state.kind === "unsupported" || !isCheckablePage(state.kind === "item" ? state.item.url : state.pageUrl)) {
-    return (
-      <p className="text-sm text-fg-secondary">
-        Open a post or video on a covered site to see Common Notes. You can also see notes on{" "}
-        <a href={`${COMMONNOTES_ORIGIN}/notes`} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "link" })}>
-          commonnotes.net/notes
-        </a>
-        .
-      </p>
-    );
-  }
+  if (state.kind === "unsupported") return null;
   const visibleNoteCount = counts?.visible ?? 0;
   if (!authorFeed || (state.kind === "item" && visibleNoteCount > 0 && !access)) {
     return <p className="text-sm text-fg-muted">Loading notes…</p>;
@@ -330,11 +318,15 @@ function PrimaryAction({ state, counts, jumped, access }: {
   // was checked, still gets the offer. A custom-domain Substack is recognized
   // only through its author feed, so its homepage and archive pages are held
   // to the post rule here.
+  // A front page, feed, search or chat can never be checked (isCheckablePage
+  // explains the rule), so it gets neither a status line nor the request
+  // button. The creator button still shows, for example on a YouTube channel.
   const pageUrl = state.kind === "item" ? state.item.url : state.pageUrl;
+  const checkable = isCheckablePage(pageUrl);
   const creator = authorFeed.kind === "none" ? null : authorFeed.creator;
   const substackFeed = creator?.feedType === "substack";
   const postShaped = !substackFeed || isSubstackPostPage(pageUrl);
-  const requestable = postShaped && (state.kind === "no_item" || !isWholePageChecked(state.item));
+  const requestable = checkable && postShaped && (state.kind === "no_item" || !isWholePageChecked(state.item));
 
   const noun = state.kind === "item" && extractYoutubeVideoId(state.item.url) ? "video" : "page";
   const statusLine = headline({
@@ -345,13 +337,14 @@ function PrimaryAction({ state, counts, jumped, access }: {
 
   return (
     <div className="space-y-2">
-      {visibleNoteCount > 0 ? (
-        <Button variant="link" className="text-left text-sm font-medium" onClick={jumpToNote} title={visibleNoteCount === 1 ? "Jump to the note" : jumped ? "Jump to the next note" : "Jump to the first note"}>
-          {statusLine}
-        </Button>
-      ) : (
-        <p className="text-sm font-medium text-fg">{statusLine}</p>
-      )}
+      {checkable &&
+        (visibleNoteCount > 0 ? (
+          <Button variant="link" className="text-left text-sm font-medium" onClick={jumpToNote} title={visibleNoteCount === 1 ? "Jump to the note" : jumped ? "Jump to the next note" : "Jump to the first note"}>
+            {statusLine}
+          </Button>
+        ) : (
+          <p className="text-sm font-medium text-fg">{statusLine}</p>
+        ))}
       {liveEntry && <LiveRequestLine entry={liveEntry} />}
       {requestable && <RequestNoteButton pageUrl={pageUrl} creatorFeedUrl={creator?.feedUrl ?? null} onLive={setLiveEntry} />}
       {authorFeed.kind === "prioritized" && <p className="text-sm text-fg-secondary">{priorityActiveLabel(authorFeed.creator.kind)}</p>}
