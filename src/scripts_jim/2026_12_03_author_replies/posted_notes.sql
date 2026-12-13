@@ -1,0 +1,3 @@
+-- The notes Nathan posted on X, each with its post's link and the X handle of
+-- the creator the note is about. Run it through the management API and save the
+-- rows as posted.json, which crawl_threads.py and search_replies.ts read.

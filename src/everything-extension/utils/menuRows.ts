@@ -1,13 +1,14 @@
 import { browser } from "#imports";
 import type { ContentScriptContext } from "#imports";
 import { requestCreatorPriority } from "@cn/core/creators";
-import { submitNoteRequest } from "@cn/core/noteRequests";
 import { NOTE_STACK_GLYPH_PATH } from "@cn/ui/icons";
 import { getWholePageCheckedUrls, pageIsCovered } from "./coveredPages";
 import { priorityButtonLabel, priorityDoneLabel, type CreatorTarget } from "./creatorTarget";
+import { CHECK_PAGE_MESSAGE_TYPE, type CheckPageMessage } from "./liveRequests";
+import { countTweetCheck, tweetCheckLeft, TWEET_CHECKS_PER_DAY } from "./notedTweets";
 import { rememberPressed, unlessPrioritized } from "./prioritizedCreators";
 import { showInfoCard } from "./requestInfo";
-import { addRequestedPage, getRequestedPages } from "./settings";
+import { getRequestedPages } from "./settings";
 
 // Our rows inside a site's own three-dot menu, such as the menu on a YouTube
 // video or on a Substack post. The rows offer "Check this video" and "Check
@@ -33,6 +34,13 @@ export interface MenuPage {
    *  which reads the page's text and follows the check with the progress
    *  card. */
   current: boolean;
+  /** The page's words, read off the page the reader has open, for a page
+   *  that is not that page itself: a tweet in a timeline. They go with the
+   *  request, so the check does not depend on fetching the page. */
+  text?: string;
+  /** True for a page whose checks count against the device's few a day
+   *  (tweetCheckLeft in notedTweets.ts). */
+  checksPerDay?: boolean;
 }
 
 /** What a three-dot menu is about. A Substack profile's own menu is about its
@@ -51,7 +59,7 @@ export interface MenuSubject {
 /** How one site's menus work. Every selector lives in the site's file. */
 export interface MenuSite {
   /** Sets the row defaults in the stylesheet below. */
-  name: "youtube" | "youtube-player" | "substack";
+  name: "youtube" | "youtube-player" | "substack" | "x";
   /** What opens the site's menu: a click on a menu button, which is the
    *  default, or a right-click, as on YouTube's player. */
   opensOn?: "click" | "contextmenu";
@@ -110,8 +118,10 @@ async function rowsFor(subject: MenuSubject): Promise<MenuRow[]> {
   return rows;
 }
 
-/** The background owns the check of the open page. Another page gets a
- *  request without its text, which the pipeline then fetches itself. */
+/** The background owns every check a row asks for. The open page is read in
+ *  full there. Another page sends the words the site's file read off it, if
+ *  any, and otherwise the pipeline fetches the page itself. Either way the
+ *  progress card in this tab is the confirmation. */
 async function checkPage(page: MenuPage, creator: CreatorTarget | null): Promise<string | null> {
   if (page.current) {
     // The background runs the right-click menu's "Check this page" for the
@@ -119,15 +129,20 @@ async function checkPage(page: MenuPage, creator: CreatorTarget | null): Promise
     await browser.runtime.sendMessage({ type: "cn-check-open-page" });
     return null;
   }
-  await submitNoteRequest({
-    pageUrl: page.url,
-    pageTitle: page.title,
-    selection: null,
+  if (page.checksPerDay && !(await tweetCheckLeft())) {
+    return `You have asked for ${TWEET_CHECKS_PER_DAY} checks today. You can ask for more tomorrow.`;
+  }
+  // The background submits the request and shows its progress card in this
+  // tab, the same way it does for the open page.
+  const message: CheckPageMessage = {
+    type: CHECK_PAGE_MESSAGE_TYPE,
+    page: { url: page.url, title: page.title, text: page.text },
     creatorFeedUrl: creator?.feedUrl ?? null,
-  });
-  // This is only a local reminder. The request itself is already saved.
-  await addRequestedPage(page.url).catch(() => {});
-  return `Checking this ${page.noun} now.`;
+  };
+  const { ok } = (await browser.runtime.sendMessage(message)) as { ok: boolean };
+  if (!ok) return FAILURE_HEADLINE;
+  if (page.checksPerDay) await countTweetCheck().catch(() => {});
+  return null;
 }
 
 async function pressCreator(target: CreatorTarget): Promise<string> {
@@ -470,6 +485,28 @@ html[dark] [${GROUP_ATTRIBUTE}] {
 [data-cn-site="substack"] .cn-menu-row:hover,
 [data-cn-site="substack"] .cn-menu-row:focus-visible {
   background: var(--color-bg-secondary, #80808020);
+}
+/* X's menu rows: 15px medium type, a 20px icon, 12px to its label. The menu
+   sets the ink for its theme, which our rows inherit. */
+[${GROUP_ATTRIBUTE}][data-cn-site="x"] {
+  --cn-menu-default-icon-column: 20px;
+  --cn-menu-default-gap: 12px;
+  --cn-menu-default-inset: 12px;
+  padding: 0 0 4px;
+  margin: 0 0 4px;
+  border-color: #80808040;
+}
+[data-cn-site="x"] .cn-menu-row {
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  border-radius: 6px;
+  padding-block: 10px;
+}
+[data-cn-site="x"] .cn-menu-row svg { width: 20px; height: 20px; }
+[data-cn-site="x"] .cn-menu-row:hover,
+[data-cn-site="x"] .cn-menu-row:focus-visible {
+  background: #8080801f;
 }
 /* YouTube's player menu is dark whatever the page's theme. Our group sits
    above the menu's own list, which has its own top padding. */

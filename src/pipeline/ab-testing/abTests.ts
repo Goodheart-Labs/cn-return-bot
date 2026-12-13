@@ -22,7 +22,6 @@ import type { BotConfig } from "./botConfig";
 import { DEFAULT_CONFIG } from "./botConfig";
 import {
   AB_TESTS,
-  BOT_TEST,
   CLAUDE_CN_BACKGROUND_TEST,
   CLAUDE_CN_TASTE_TEST,
   PANGRAM_NOTE_TEST,
@@ -196,15 +195,3 @@ export function resolvePicks(
 }
 
 // --- Helpers exposed for telemetry and tooling ---
-
-/**
- * Return how likely the bot test is to pick each bot, as a percentage. Reports
- * and dashboards use this to show the live split between the bots.
- */
-export function getBotProbabilities(): { id: string; probability: number }[] {
-  const total = BOT_TEST.variants.reduce((s, v) => s + v.weight, 0);
-  return BOT_TEST.variants.map(({ variant, weight }) => ({
-    id: variant.name,
-    probability: total > 0 ? (weight / total) * 100 : 0,
-  }));
-}

@@ -66,6 +66,7 @@ export type Route =
   | { view: "xNotewriter"; page: "overview" | "abTests" }
   | { view: "dashboard"; section: DashboardSection }
   | { view: "judgeExperiment"; section: JudgeSection }
+  | { view: "noteFailures" }
   | { view: "noteImage"; note: string };
 
 export const HOME: Route = { view: "home", section: null };
@@ -111,6 +112,7 @@ export function readRoute(pathname: string, search: string): Route {
   if (page === "admin" && project === "best") return { view: "bestNotes", project: (OLD_CURATION_SECTIONS.includes(item) ? creator : item) ?? null };
   if (page === "admin" && project === "dashboard") return isDashboardSection(item) ? { view: "dashboard", section: item } : DASHBOARD;
   if (page === "x-notewriter") return project === "ab-tests" ? X_AB_TESTS : X_NOTEWRITER;
+  if (import.meta.env.DEV && page === "admin" && project === "note-failures") return { view: "noteFailures" };
   if (import.meta.env.DEV && page === "admin" && project === "judge-experiment") return { view: "judgeExperiment", section: isJudgeSection(item) ? item : JUDGE_SECTIONS[0] };
   // Links from before GOO-623 name a section after it, which is now a filter.
   if (page === "admin" && project === "notes") return item === "x" ? X_NOTE_REVIEW : NOTE_REVIEW;
@@ -131,6 +133,7 @@ export function routeHref(route: Route): string {
   if (route.view === "noteReview") return route.source === "x" ? "/admin/notes/x" : "/admin/notes";
   if (route.view === "noteImage") return `/note-image/${encodeURIComponent(route.note)}`;
   if (route.view === "judgeExperiment") return `/admin/judge-experiment/${route.section}`;
+  if (route.view === "noteFailures") return "/admin/note-failures";
   if (route.view === "bestNotes") return "/admin/best" + (route.project ? `/${encodeURIComponent(route.project)}` : "");
   if (route.view === "minisites") return route.slug ? `/minisites/${encodeURIComponent(route.slug)}` : "/minisites";
   if (route.view === "home") return route.section ? `/${route.section}` : "/";

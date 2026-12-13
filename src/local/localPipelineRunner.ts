@@ -1,5 +1,5 @@
 /**
- * Shared pipeline runner for tryoutNotes, runOnVideos and runOnClaims.
+ * Shared pipeline runner for runOnVideos and runOnClaims.
  *
  * Each of those scripts supplies a PostFetcher, which says how to turn one
  * input row into a Post. This module then owns everything after that: the
@@ -149,10 +149,7 @@ function takeAllFlagValues(args: string[], flag: string): string[] {
   return out;
 }
 
-export function parseCliArgs(
-  scriptName: string,
-  opts?: { transformArg?: (arg: string) => string }
-): ParsedCliArgs {
+export function parseCliArgs(scriptName: string): ParsedCliArgs {
   const args = process.argv.slice(2);
   if (args.length === 0) {
     console.error(`Usage: bun run src/local/${scriptName}.ts [flags] <input.csv | url...>`);
@@ -231,22 +228,19 @@ export function parseCliArgs(
     args.splice(reversedFlagIdx, 1);
   }
 
-  // Let the calling script rewrite its own arguments first. tryoutNotes uses
-  // this to turn a bare tweet id into a full URL.
-  const transformed = opts?.transformArg ? args.map(opts.transformArg) : args;
 
-  const isUrls = transformed.every((a) => a.startsWith("http://") || a.startsWith("https://"));
+  const isUrls = args.every((a) => a.startsWith("http://") || a.startsWith("https://"));
   let inputs: InputRow[];
   let datasetName: string;
 
   if (isUrls) {
-    inputs = transformed.map((url) => ({ url }));
+    inputs = args.map((url) => ({ url }));
     datasetName = "urls";
-  } else if (transformed.length === 1 && fs.existsSync(transformed[0]!)) {
-    inputs = parseInputCsv(transformed[0]!);
-    datasetName = path.basename(transformed[0]!, path.extname(transformed[0]!));
+  } else if (args.length === 1 && fs.existsSync(args[0]!)) {
+    inputs = parseInputCsv(args[0]!);
+    datasetName = path.basename(args[0]!, path.extname(args[0]!));
   } else {
-    console.error(`File not found or invalid args: ${transformed[0]}`);
+    console.error(`File not found or invalid args: ${args[0]}`);
     process.exit(1);
   }
 

@@ -6,12 +6,12 @@ Run the note-writing pipeline on one or more tweets/videos to verify it works en
 
 **Single tweet (most common):**
 ```bash
-bun run src/scripts/runOnVideos.ts --bot opus-main-v2 <tweet-url>
+bun run src/local/runOnVideos.ts <tweet-url>
 ```
 
 **Multiple tweets from a CSV:**
 ```bash
-bun run src/scripts/runOnVideos.ts --bot opus-main-v2 datasets/video-tryout.csv
+bun run src/local/runOnVideos.ts datasets/video-tryout.csv
 ```
 
 ## Test data

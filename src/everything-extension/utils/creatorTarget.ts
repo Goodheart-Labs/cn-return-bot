@@ -104,10 +104,15 @@ export async function forumPostAuthorTarget(pageUrl: string): Promise<CreatorTar
 /** Runs inside a forum post page, so it must stay self-contained: the
  *  background passes it to executeScript, which serializes the function, and
  *  the visit recorder calls it directly, because its content script IS the
- *  page. Every forum marks the link to the post's author in the post header
- *  with "from=post_header". */
+ *  page. The EA Forum marks the link to the post's author in the post header
+ *  with "from=post_header". LessWrong and the Alignment Forum dropped that
+ *  mark in December 2026. Their header puts the author link inside an element
+ *  of the class "PostsAuthors-authorName" instead. On a post with coauthors the
+ *  first link in the page is the main author's. */
 export function readForumPostAuthorFromPage(): { href: string; name: string } | null {
-  const link = document.querySelector<HTMLAnchorElement>('a[href^="/users/"][href*="from=post_header"]');
+  const link = document.querySelector<HTMLAnchorElement>(
+    'a[href^="/users/"][href*="from=post_header"], .PostsAuthors-authorName a[href^="/users/"]',
+  );
   if (!link) return null;
   const name = link.textContent?.trim() || document.querySelector<HTMLMetaElement>('meta[name="author"]')?.content || "";
   return { href: link.href.split("?")[0]!, name };

@@ -14,23 +14,18 @@ describe("retired and standalone A/B picks", () => {
     }
   });
 
-  test("a Common Notes post keeps its background arm, and the posts split about in half", () => {
+  test("every Common Notes post is in the background arm on (2026-12-09)", () => {
     const arms = Array.from({ length: 2000 }, (_, i) => cnPostPicks(`item-${i}`).claude_cn_background);
-    expect(arms).toEqual(Array.from({ length: 2000 }, (_, i) => cnPostPicks(`item-${i}`).claude_cn_background));
-    const on = arms.filter((arm) => arm === "on").length;
-    expect(on).toBeGreaterThan(900);
-    expect(on).toBeLessThan(1100);
+    expect(arms.every((arm) => arm === "on")).toBe(true);
     expect(cnPostPicks("item-1").claude_cn_taste).toBe("examples_only");
   });
 
   test("a background note is posted only in the arm on, and at most twice on a post", () => {
     const ids = Array.from({ length: 50 }, (_, i) => `item-${i}`);
     const on = ids.find((id) => cnPostPicks(id).claude_cn_background === "on")!;
-    const off = ids.find((id) => cnPostPicks(id).claude_cn_background === "off")!;
     expect(backgroundNoteRefusal(on, 0)).toBeNull();
     expect(backgroundNoteRefusal(on, 1)).toBeNull();
     expect(backgroundNoteRefusal(on, 2)).toContain("already has 2");
-    expect(backgroundNoteRefusal(off, 0)).toContain("not in the background notes test");
   });
 
   test("ordinary runs neither sample nor backfill a Pangram note label", () => {

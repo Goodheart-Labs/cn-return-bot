@@ -1,7 +1,7 @@
 import type { ConversationSummary, DraftingAdapter } from "./drafting";
 import { MAX_MESSAGE_CHARS, validateSignalDraft } from "./drafting";
 import { joinNoteWithSources } from "../pipeline/utils/noteLength";
-import type { SubmissionResult } from "../pipeline/orchestration/submitNoteForTweet";
+import type { SubmissionResult } from "./submission";
 import type { IncomingMessage } from "./transport";
 import { SignalStore, type Conversation, type MessageReference, type ReceivedMessage } from "./store";
 
@@ -13,8 +13,6 @@ interface EngineDependencies {
     onPrepared?: (runId: string) => void;
     onSubmitting: () => boolean | void;
   }) => Promise<SubmissionResult>;
-  registerSubmission?: (conversation: Conversation) => Promise<SubmissionResult | null>;
-  cancelSubmission?: (conversation: Conversation) => Promise<void>;
   dryRun?: boolean;
   /** Stay silent unless a message carries a tweet link, a #number, a quote of or
    * mention of the bot, or a leading "bot". Ordinary group chatter is ignored. */
@@ -99,41 +97,8 @@ export class SignalBot {
   }
 
   private async processQueued(message?: IncomingMessage, approvedId?: number): Promise<void> {
-    const { store, registerSubmission } = this.dependencies;
+    const { store } = this.dependencies;
     if (store.pendingMessages().length) return;
-    if (registerSubmission) {
-      const results: Array<{ conversation: Conversation; result: SubmissionResult }> = [];
-      let ready = true;
-      for (const conversation of store.queued()) {
-        if (store.pendingMessages().length) return;
-        conversation.lastSubmissionAttemptAt = Date.now();
-        store.save(conversation);
-        let result: SubmissionResult | null;
-        try { result = await registerSubmission(structuredClone(conversation)); }
-        catch (error) {
-          this.dependencies.onError?.(error);
-          result = { status: "deferred", message: "Could not register the approved note. No X request was started; I’ll retry automatically." };
-        }
-        if (!result) continue;
-        results.push({ conversation, result });
-        if (result.status === "deferred" || result.status === "capacity_reserved" || result.status === "daily_limit") {
-          ready = false;
-          break;
-        }
-      }
-      // Register successors before removing a completed or withdrawn head.
-      for (const { conversation, result } of results) {
-        await this.applySubmissionResult(conversation, result, conversation.id === approvedId ? message : undefined);
-      }
-      if (!ready) return;
-    }
-    for (const conversation of store.all()) {
-      if (store.pendingMessages().length) return;
-      if (!conversation.sharedQueueCleared && (conversation.status === "submitted" || conversation.status === "uncertain" ||
-        (conversation.status === "open" && conversation.queuedAt !== undefined))) {
-        await this.clearTerminalPriority(conversation);
-      }
-    }
     const cancelling = store.all().filter(conversation => conversation.status === "cancelling");
     for (const conversation of [...cancelling, ...store.queued()]) {
       // Received commands take priority even when this poll was queued first.
@@ -182,7 +147,7 @@ export class SignalBot {
     const note = joinNoteWithSources(draft.text, draft.sources);
     const intro = explanation ? `${explanation.slice(0, 2600)}\n\n` : "";
     const action = conversation.status === "queued"
-      ? "This version is approved and queued for the next available capacity. Say ‘cancel’ to withdraw it; requesting changes withdraws approval."
+      ? "This version is approved and waits for room in X’s writing quota. Say ‘cancel’ to withdraw it; requesting changes withdraws approval."
       : "Discuss or suggest changes. Reply ‘yes post’ to submit this version.";
     await this.reply(`${intro}Proposed note · v${draft.version}\n\n${note}\n\n${action}`, message, conversation, true);
   }
@@ -296,13 +261,11 @@ export class SignalBot {
     }
     if (conversation.status === "queued") {
       if (show || bareTargetLink || yesPost || yes) {
-        await this.showDraft(conversation, message, "Approved and queued. I’ll submit this exact version when capacity is available.");
+        await this.showDraft(conversation, message, "Approved and queued. I’ll submit this exact version when X’s writing quota has room.");
         return;
       }
-      conversation.status = "cancelling";
       conversation.withdrawDraft = withdraw;
-      store.save(conversation);
-      if (!await this.finishWithdrawal(conversation, message, withdraw)) return;
+      await this.finishWithdrawal(conversation, message, withdraw);
       if (withdraw) return;
     }
     if (conversation.status !== "open") {
@@ -444,20 +407,13 @@ export class SignalBot {
     if (queued.status === "queued" && !queued.queueNotified) {
       queued.queueNotified = true;
       this.dependencies.store.save(queued);
-      await this.reply(`Approved v${draft.version} is queued. I’ll submit this exact version when capacity is available. Say ‘cancel’ to withdraw it.`, message, queued);
+      await this.reply(`Approved v${draft.version} is queued. I’ll submit this exact version when X’s writing quota has room. Say ‘cancel’ to withdraw it.`, message, queued);
     }
   }
 
-  private async finishWithdrawal(conversation: Conversation, message?: IncomingMessage, notify = true): Promise<boolean> {
-    try {
-      await this.dependencies.cancelSubmission?.(structuredClone(conversation));
-    } catch (error) {
-      this.dependencies.onError?.(error);
-      conversation.lastError = "Could not remove the queued submission. Withdrawal will be retried; no submission will start.";
-      this.dependencies.store.save(conversation);
-      if (message) await this.reply(conversation.lastError, message, conversation);
-      return false;
-    }
+  /** Puts a queued approval back to an open draft. A state file from before
+   *  GOO-941 may still hold conversations in "cancelling", which this finishes. */
+  private async finishWithdrawal(conversation: Conversation, message?: IncomingMessage, notify = true): Promise<void> {
     const withdrawDraft = conversation.withdrawDraft;
     if (withdrawDraft) conversation.draft = undefined;
     conversation.status = "open";
@@ -466,23 +422,11 @@ export class SignalBot {
     conversation.queuedAt = undefined;
     conversation.queueNotified = undefined;
     conversation.withdrawDraft = undefined;
-    conversation.sharedQueueCleared = true;
     conversation.lastError = undefined;
     this.dependencies.store.save(conversation);
     if (notify) await this.reply(withdrawDraft
       ? "Queued approval and draft withdrawn. You can suggest a new correction or source here."
       : "Queued approval withdrawn. The draft is saved and needs a new ‘yes post’ before submission.", message, conversation);
-    return true;
-  }
-
-  private async clearTerminalPriority(conversation: Conversation): Promise<void> {
-    try {
-      await this.dependencies.cancelSubmission?.(structuredClone(conversation));
-      conversation.sharedQueueCleared = true;
-      this.dependencies.store.save(conversation);
-    } catch (error) {
-      this.dependencies.onError?.(error);
-    }
   }
 
   private async attemptSubmission(conversation: Conversation, message?: IncomingMessage): Promise<void> {
@@ -491,12 +435,9 @@ export class SignalBot {
       joinNoteWithSources(draft.text, draft.sources) === approval.text;
     try { validateSignalDraft(draft); } catch { valid = false; }
     if (!valid || !draft || !approval) {
-      conversation.status = "cancelling";
       conversation.withdrawDraft = false;
-      this.dependencies.store.save(conversation);
-      if (await this.finishWithdrawal(conversation, message, false)) {
-        await this.reply("The saved approval no longer matches the draft, so I withdrew it. Show the draft and approve the current version before submitting.", message, conversation);
-      }
+      await this.finishWithdrawal(conversation, message, false);
+      await this.reply("The saved approval no longer matches the draft, so I withdrew it. Show the draft and approve the current version before submitting.", message, conversation);
       return;
     }
     conversation.lastSubmissionAttemptAt = Date.now();
@@ -533,19 +474,16 @@ export class SignalBot {
       conversation.status = "submitted";
       conversation.noteId = result.noteId;
       response = `Submitted v${version}: https://x.com/i/communitynotes/${result.noteId}`;
-    } else if (result.status === "submission_busy" && result.reason === "submitted") {
-      conversation.status = "submitted";
-      response = "A note has already been submitted for this tweet. No duplicate was sent.";
-    } else if (result.status === "uncertain" || result.status === "submission_busy") {
+    } else if (result.status === "uncertain") {
       conversation.status = "uncertain";
-      conversation.lastError = result.status === "uncertain" ? result.message : "An existing submission claim needs reconciliation.";
+      conversation.lastError = result.message;
       response = "I can’t confirm whether X accepted the note. I won’t retry automatically; check X and reconcile the submission first.";
-    } else if (result.status === "daily_limit" || result.status === "capacity_reserved" || result.status === "deferred") {
+    } else if (result.status === "quota_used_up" || result.status === "deferred") {
       conversation.status = "queued";
       if (result.status === "deferred") conversation.lastError = result.message;
-      response = result.status === "daily_limit"
-        ? `X’s writing limit is reached. Approved v${version} is queued for the next available capacity; I’ll retry automatically. Say ‘cancel’ to withdraw it.`
-        : `Approved v${version} is queued. I’ll submit this exact version when capacity is available and confirm here. Say ‘cancel’ to withdraw it.`;
+      response = result.status === "quota_used_up"
+        ? `X’s writing quota is used up. Approved v${version} is queued, and I’ll submit it when the quota has room. Say ‘cancel’ to withdraw it.`
+        : `Approved v${version} is queued. I’ll submit this exact version shortly and confirm here. Say ‘cancel’ to withdraw it.`;
     } else {
       conversation.status = "open";
       conversation.approval = undefined;
@@ -556,7 +494,6 @@ export class SignalBot {
     const notify = conversation.status !== "queued" || !conversation.queueNotified;
     if (conversation.status === "queued") conversation.queueNotified = true;
     this.dependencies.store.save(conversation);
-    if (conversation.status !== "queued") await this.clearTerminalPriority(conversation);
     if (notify) await this.reply(response, message, conversation);
   }
 }

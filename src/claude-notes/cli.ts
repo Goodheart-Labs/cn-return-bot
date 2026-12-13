@@ -2,30 +2,29 @@
  * the Claude agents it starts call it to read the queue, save
  * drafts and answer reviewers. Posts come from the notewriter protocol
  * (src/notewriters/, `bun run notewriter`). Every
- * Common Notes write is logged in everything_claude_events. The two x- commands answer an X tweet (GOO-527)
- * on its pipeline_runs row.
+ * Common Notes write is logged in everything_claude_events. The commands that
+ * answered an X tweet moved to the wsdm-notewriter repository.
  *
  * Usage: bun run claude-notes <command> [arguments]
  *   draft <draft.json>            saves one draft; a note is posted at once
+ *                                 (with CN_DRY_RUN_DIR set: appended to that folder's drafts.jsonl, nothing saved)
  *   posted-since <ISO time>       the notes Claude posted since then, newest first
  *   messages                      reviewer messages still waiting for an answer
  *   answer <answer.json>          { draftId, reply, note?, sources?, reason? }; a note is a proposal the reviewer posts
  *   withdraw <draft id> <reason>
  *   usage                         Claude Code usage of the plan this machine is logged into
  *   examples                      regenerates the examples file from prod
- *   x-note <note.json>            { runId, note, reasoning, sources? }: queues a note on an X tweet for the next X run
- *   x-no-note <run id> <reason>   records that an X tweet needs no note
  *   x-handle <creator slug> <handle | none> <evidence>
  *                                 records a creator's X account, or that they have none
  *   judge-examples                rebuilds src/claude-notes/judge-examples.json from the reviews
  *   run                           the runner (src/claude-notes/runner/main.ts) */
 
-import { readFileSync, writeFileSync } from "fs";
+import { appendFileSync, readFileSync, writeFileSync } from "fs";
+import * as path from "path";
 import { JUDGE_EXAMPLES_PATH } from "./judge";
 import { addDraft, answerMessage, judgeExamples, type NewDraft, postedSince, propose, unansweredMessages, withdraw } from "./store";
 import { readUsage } from "./usage";
 import { saveXHandle } from "./xAccounts";
-import { declineXTweet, saveXNote } from "./xTweets";
 
 
 const [command, ...args] = process.argv.slice(2);
@@ -51,8 +50,14 @@ async function answer(file: string) {
 
 async function main() {
   switch (command) {
-    case "draft":
-      return print(await addDraft(readJson(arg(0))));
+    case "draft": {
+      // A dry run of the writer (CN_DRY_RUN_DIR set) keeps its drafts in that
+      // folder, so a prompt can be tried on real posts without posting a note.
+      const dryRunDir = process.env.CN_DRY_RUN_DIR;
+      if (!dryRunDir) return print(await addDraft(readJson(arg(0))));
+      appendFileSync(path.join(dryRunDir, "drafts.jsonl"), JSON.stringify(readJson(arg(0))) + "\n");
+      return console.log(`Dry run: the draft was kept in ${dryRunDir}/drafts.jsonl and not saved or posted.`);
+    }
     case "posted-since":
       return print(await postedSince(arg(0)));
     case "run":
@@ -67,14 +72,6 @@ async function main() {
       return print(await readUsage());
     case "examples":
       return import("./buildExamples");
-    case "x-note": {
-      const note: { runId: string; note: string; reasoning: string; sources?: NewDraft["sources"] } = readJson(arg(0));
-      await saveXNote(note.runId, note);
-      return console.log("Saved. The next X run rates the note and submits it if X has room.");
-    }
-    case "x-no-note":
-      await declineXTweet(arg(0), args.slice(1).join(" "));
-      return console.log("Recorded that the tweet needs no note.");
     case "x-handle": {
       const handle = arg(1);
       await saveXHandle(arg(0), handle === "none" ? null : handle, args.slice(2).join(" "));

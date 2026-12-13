@@ -1,0 +1,5 @@
+The message describes a Community Note that our AI bot wrote on an X post, which X's raters rated Helpful. Before a note is submitted, a note judge reads the post and the note and decides whether to submit the note, write a new one or submit nothing. The message gives the judge's instructions and its answer on this note. The judge did not let this note through.
+
+Work out why the judge rejected a note that raters found helpful. Which part of its instructions or which belief about the post or the note led it there? Was the judge wrong, or were the raters? You may open the links and search the web to check the facts. Do not open, download or describe any image or video file; read only text pages.
+
+Answer with a summary of one or two plain sentences that names the reason, and an explanation that a reader who has never seen the post can follow: the post and the note in brief, what the judge said, and why it went wrong, the most important reason first. Say how confident you are, and say so plainly when the reason is unclear.

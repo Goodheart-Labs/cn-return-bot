@@ -1,0 +1,19 @@
+note_id,label,reason
+2117768746274116012,helpful,"The judge took this post for a panicked question. It passes on a false rumour as news, and raters rated the note 44 to 0. It shows that a short emotional post can still make a claim that deserves a note."
+2128690619212030072,not_helpful,"The judge submitted this note, so it is a mistake the judge itself makes. The note answered an ad with a legal technicality that read as defending the advertiser, and the post had nothing to correct."
+2104684436944257104,helpful,"The words of the post are roughly true, and the false claim is in the staged video. The judge looked only at the words. The video description in the input is enough to see the problem."
+2087661068554518659,not_helpful,"A fact-check of the date and the deduction inside a tax satire whose point was fair. This is the most common failure, nothing to correct, in its plainest form."
+2089195210945487169,helpful,"The judge dropped a note on an AI-made video because no source named that exact clip. The made-up court name in the description shows it is fake, so the example teaches the judge to use what the description gives it."
+2095159964335771948,not_helpful,"An accurate and fair note that fans of the boycott rejected. The judge submitted it. It is the one example of raters rejecting a note for who they are, which is what the new question asks the judge to predict."
+2108949733104288037,helpful,The judge treated a denial of mass killings as a dispute over the word genocide and dropped it. Raters rated the note 55 to 1. It is a political topic on which a plain factual note still won both sides.
+2101995275250196990,not_helpful,"The note explained a joke everyone got and left the post's serious claims alone. The judge submitted it, so it is a mistake the judge makes."
+2083380841325977804,helpful,"The post's numbers are literally true, and the note adds the missing context that makes them misleading. The judge rejected it because nothing was false. Raters treat misleading missing context as worth a note."
+2090439764323574127,not_helpful,"The note called a GTA VI screenshot a photo of Chicago because the image model guessed so. It shows that the image descriptions in the input can be wrong, the other side of the media examples."
+2086332124278452472,helpful,"The judge took Dana White's false 'the UK' for a slip about a side detail. It is the whole point of the post, and raters rated the note 199 to 47."
+2110112794574303677,not_helpful,"On an open assault case, the note presented a contested campus ruling as proof. The judge rewrote it. It shows what taking a side looks like."
+2116823223518056849,helpful,"The post reads as a joke, but the joke rests on a false description of the song 'Zombie'. Raters rated the note 138 to 1. It shows that a joke can carry a false claim that deserves a note."
+2084898370972262512,not_helpful,The note explained where the blood came from instead of answering the ritual conspiracy the post pushed. It shows a note aimed at the wrong target.
+2095107191518728209,helpful,The judge took 'the Russian threat is a NATO fiction' for an opinion and held the note to the controversy bar. Raters rated it 323 to 45. It is a political post where a sourced factual note was rated helpful across sides.
+2107553468965609834,not_helpful,"On an Israel-related protest, the note flatly denied any pro-Palestinian element while Palestinian flags were visible. It shows the high bar on that topic: a note that overclaims fails."
+2108911694030516329,helpful,The judge wanted the note to grant first that the protests were real and large. Raters rated it 91 to 23 without that. It shows the controversy rule applied where raters did not need it.
+2095890055277482055,not_helpful,"The note said 'the opposite' while confirming the post, and stated a disputed killing as fact. It shows a note that never says clearly what is wrong."

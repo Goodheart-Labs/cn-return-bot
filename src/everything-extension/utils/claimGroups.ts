@@ -7,6 +7,14 @@ import { noteSetOf, type NoteSet } from "@cn/features/notes/noteSet";
 import { queryKeys } from "@cn/features/query/queryKeys";
 import type { NoteDisplay, NoteDisplaySettings } from "./settings";
 
+/** The notes the extension shows on a page. A note whose passage the author
+ *  has since changed is left out, because the page no longer says what the
+ *  note answers. Such a note stays on the website and on
+ *  commonnotes.net/corrections. */
+export async function fetchPageNotes(itemId: string): Promise<NoteRow[]> {
+  return (await fetchNotesForItem(itemId)).filter((note) => note.claim.updated_quote === null);
+}
+
 /** The query for one page's notes and the note-not-needed entries on their
  *  claims. The overlays read it from the shared query cache, so a vote or a
  *  new note updates every overlay on the page. */
@@ -14,7 +22,7 @@ export const itemNoteSetQuery = (itemId: string) =>
   queryOptions({
     queryKey: queryKeys.itemNoteSet(itemId),
     queryFn: async (): Promise<NoteSet> => {
-      const notes = await fetchNotesForItem(itemId);
+      const notes = await fetchPageNotes(itemId);
       return noteSetOf(notes, await fetchNnnForClaims([...new Set(notes.map((n) => n.claim_id))]));
     },
   });

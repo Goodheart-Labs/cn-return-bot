@@ -81,7 +81,7 @@ describe("runJob against a fake Responses API", () => {
     Object.assign(process.env, { OPENAI_API_KEY: "test", OPENAI_BASE_URL: `http://localhost:${server.port}/v1`, OPENAI_AGENTS_DISABLE_TRACING: "1" });
     const { runJob } = await import("./harness");
     const item = { id: "item-1", url: "https://example.com/p", title: "T", full_text: PASSAGE, published_at: "2026-11-01", project: { name: "C", slug: "c" } };
-    const record = await runJob({ kind: "post", item: item as never, asked: { requests: [], onlyThese: false }, picks: {} }, { model: "gpt-6.1-terra", effort: "xhigh", tier: "flex", provider: "openai" });
+    const record = await runJob({ item: item as never, asked: { requests: [], onlyThese: false }, picks: {} }, { model: "gpt-6.1-terra", effort: "xhigh", tier: "flex", provider: "openai" });
     server.stop();
 
     expect(record.failedRequests).toEqual([]);
@@ -120,7 +120,7 @@ describe("a refused flex request", () => {
     Object.assign(process.env, { OPENAI_API_KEY: "test", OPENAI_BASE_URL: `http://localhost:${server.port}/v1`, OPENAI_AGENTS_DISABLE_TRACING: "1" });
     const { runJob } = await import("./harness");
     const item = { id: "item-1", url: "https://example.com/p", title: "T", full_text: "Text.", published_at: "2026-11-01", project: { name: "C", slug: "c" } };
-    const record = await runJob({ kind: "post", item: item as never, asked: { requests: [], onlyThese: false }, picks: {} }, { model: "gpt-6.1-terra", effort: "low", tier: "flex", provider: "openai" });
+    const record = await runJob({ item: item as never, asked: { requests: [], onlyThese: false }, picks: {} }, { model: "gpt-6.1-terra", effort: "low", tier: "flex", provider: "openai" });
     server.stop();
     expect(tiers).toEqual(["flex", "default"]);
     expect(record.requests.map((r) => r.tier)).toEqual(["default"]);

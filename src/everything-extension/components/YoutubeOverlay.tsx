@@ -14,7 +14,8 @@ import { formatVideoTime } from "@cn/core/videoTime";
 import { ClaimNoteStack, NOTE_POPOVER_WIDTH } from "./ClaimNoteStack";
 import { OverlayLoginGate } from "./OverlayLoginGate";
 import { FloatingWindow, type Box } from "./FloatingWindow";
-import { useNoteDisplay } from "./NoteDisplayChoices";
+import { useDisplaySetting } from "./NoteDisplayChoices";
+import { NOTE_DISPLAY_SETTING } from "../utils/settings";
 import { ScrubberPins } from "./ScrubberPins";
 import { noteOpened, watchSeen } from "../utils/noteViews";
 
@@ -132,7 +133,7 @@ export function YoutubeOverlayApp({ itemId, projectSlug, video, player }: {
   // already holds them. A vote, a new note or a changed display choice flows
   // through here.
   const noteSet = useQuery(itemNoteSetQuery(itemId)).data;
-  const [display] = useNoteDisplay();
+  const [display] = useDisplaySetting(NOTE_DISPLAY_SETTING);
   const groups = useMemo(
     () => (noteSet && display ? timedGroups(claimGroups(noteSet, display)) : []),
     [noteSet, display],

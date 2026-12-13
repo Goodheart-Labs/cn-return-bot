@@ -9,7 +9,7 @@ import { createDraftingAdapter } from "./drafting";
 import { TweetLookupError } from "../api/fetchTweetById";
 import type { DraftContext, DraftResult, DraftingAdapter, SignalDraft, TweetInspection } from "./drafting";
 import type { IncomingMessage } from "./transport";
-import type { SubmissionResult } from "../pipeline/orchestration/submitNoteForTweet";
+import type { SubmissionResult } from "./submission";
 
 const draft: SignalDraft = { text: "The photograph was taken in 2020.", sources: ["https://example.com/archive"] };
 const revised: SignalDraft = { text: "The original photograph dates to May 2020.", sources: ["https://example.org/original", "https://example.com/archive"] };
@@ -25,8 +25,6 @@ function fixture(options: {
   draft?: (context: DraftContext) => Promise<DraftResult>;
   converse?: NonNullable<DraftingAdapter["converse"]>;
   submit?: (conversation: Conversation, callbacks?: SubmissionCallbacks) => Promise<SubmissionResult>;
-  registerSubmission?: (conversation: Conversation) => Promise<SubmissionResult | null>;
-  cancelSubmission?: (conversation: Conversation) => Promise<void>;
   addressedOnly?: boolean;
   mentionOnly?: boolean;
 } = {}) {
@@ -38,7 +36,6 @@ function fixture(options: {
   const inspections: string[] = [];
   const draftCalls: DraftContext[] = [];
   const submissions: Conversation[] = [];
-  const cancellations: Conversation[] = [];
   const errors: unknown[] = [];
   const logs: string[] = [];
   const bot = new SignalBot({
@@ -75,11 +72,6 @@ function fixture(options: {
       callbacks?.onSubmitting();
       return { status: "submitted", noteId: "987654321" };
     },
-    cancelSubmission: async conversation => {
-      cancellations.push(structuredClone(conversation));
-      await options.cancelSubmission?.(conversation);
-    },
-    registerSubmission: options.registerSubmission,
     dryRun: options.dryRun,
     addressedOnly: options.addressedOnly,
     mentionOnly: options.mentionOnly,
@@ -90,7 +82,7 @@ function fixture(options: {
     return { id: `human:${ts}`, sender: "human", timestamp: ts, text, ...(quoteId ? { quoteId } : {}) };
   }
   return {
-    bot, store, sent, inspections, draftCalls, submissions, cancellations, errors, logs, message,
+    bot, store, sent, inspections, draftCalls, submissions, errors, logs, message,
     failSending: () => { failSend = true; },
     restoreSending: () => { failSend = false; },
     send: async (text: string, quoteId?: string) => bot.handle(message(text, quoteId)),
@@ -524,14 +516,14 @@ describe("Signal draft conversations", () => {
     expect(f.sent.at(-1)!.text).toContain("reconcile");
   });
 
-  test("an explicit writing-limit rejection queues the exact approved draft", async () => {
-    const f = fixture({ submit: async () => ({ status: "daily_limit" }) });
+  test("a used-up writing quota queues the exact approved draft", async () => {
+    const f = fixture({ submit: async () => ({ status: "quota_used_up" }) });
     await f.send("https://x.com/example/status/12345");
     const current = structuredClone(f.current().draft);
     await f.send("yes post", f.latestDraft().id);
     expect(f.current().status).toBe("queued");
     expect(f.current().draft).toEqual(current);
-    expect(f.sent.at(-1)!.text).toContain("writing limit");
+    expect(f.sent.at(-1)!.text).toContain("writing quota is used up");
     expect(f.submissions).toHaveLength(1);
   });
 
@@ -612,73 +604,14 @@ describe("Signal draft conversations", () => {
     expect(f.store.queued()).toEqual([]);
   });
 
-  test("registers every approved successor before the head can submit and release shared priority", async () => {
-    let available = false;
-    const registered = new Set<number>();
-    const events: string[] = [];
-    const f = fixture({
-      registerSubmission: async conversation => {
-        events.push(`register:${conversation.id}`);
-        registered.add(conversation.id);
-        return null;
-      },
-      submit: async (conversation, callbacks) => {
-        if (!available) return { status: "daily_limit" };
-        events.push(`submit:${conversation.id}`);
-        expect(f.store.queued().every(item => registered.has(item.id))).toBe(true);
-        callbacks?.onSubmitting();
-        return { status: "submitted", noteId: `note-${conversation.id}` };
-      },
-      cancelSubmission: async conversation => {
-        registered.delete(conversation.id);
-        if (conversation.id === 1) expect(registered.has(2)).toBe(true);
-      },
-    });
-    await f.send("https://x.com/example/status/12345");
-    await f.send("https://x.com/example/status/67890");
-    await f.send("#1 yes post");
-    await f.send("#2 yes post");
-    expect([...registered]).toEqual([1, 2]);
-    events.length = 0;
-    available = true;
-    await f.bot.retryQueued();
-    expect(events).toEqual(["register:1", "register:2", "submit:1", "submit:2"]);
-    expect(registered.size).toBe(0);
-  });
-
-  test("registration failures block all submissions and cannot let a younger approval overtake", async () => {
-    let registrationAvailable = false;
-    const registered: number[] = [];
-    const f = fixture({ registerSubmission: async conversation => {
-      registered.push(conversation.id);
-      return registrationAvailable ? null : { status: "deferred", message: "Registration offline" };
-    } });
-    await f.send("https://x.com/example/status/12345");
-    await f.send("https://x.com/example/status/67890");
-    await f.send("#2 yes post");
-    await f.send("#1 yes post");
-    expect(registered).toEqual([2, 2]);
-    expect(f.submissions).toHaveLength(0);
-    registrationAvailable = true;
-    await f.bot.retryQueued();
-    expect(registered).toEqual([2, 2, 2, 1]);
-    expect(f.submissions.map(item => item.id)).toEqual([2, 1]);
-  });
-
-  test("queued status remains routable and a cancellation removes shared priority before clearing local approval", async () => {
-    const f = fixture({ submit: async () => ({ status: "daily_limit" }), cancelSubmission: async conversation => {
-      expect(conversation.status).toBe("cancelling");
-      expect(f.current().status).toBe("cancelling");
-      expect(f.current().approval).toEqual(conversation.approval);
-      expect(f.current().draft).toBeDefined();
-    } });
+  test("queued status remains routable and a cancellation clears the approval and draft", async () => {
+    const f = fixture({ submit: async () => ({ status: "quota_used_up" }) });
     await f.send("https://x.com/example/status/12345");
     await f.send("yes post");
     await f.send("status");
-    expect(f.sent.at(-1)?.text).toContain("approved and queued");
+    expect(f.sent.at(-1)?.text).toContain("approved and waits for room in X’s writing quota");
     expect(f.sent.at(-1)?.text).not.toContain("Reply ‘yes post’");
     await f.send("cancel");
-    expect(f.cancellations).toHaveLength(1);
     expect(f.current().status).toBe("open");
     expect(f.current().approval).toBeUndefined();
     expect(f.current().draft).toBeUndefined();
@@ -687,35 +620,9 @@ describe("Signal draft conversations", () => {
     expect(f.submissions).toHaveLength(1);
   });
 
-  test("a failed withdrawal survives restart and resumes cancellation instead of resurrecting approval", async () => {
-    const directory = mkdtempSync(join(tmpdir(), "signal-cancel-restart-"));
-    cleanups.push(() => rmSync(directory, { recursive: true, force: true }));
-    const path = join(directory, "state.sqlite");
-    const firstStore = new SignalStore(path, "same-scope");
-    const first = fixture({ store: firstStore, submit: async () => ({ status: "daily_limit" }),
-      cancelSubmission: async () => { throw new Error("Lost acknowledgement after removing priority"); } });
-    await first.send("https://x.com/example/status/12345");
-    await first.send("yes post");
-    await first.send("withdraw");
-    expect(first.current().status).toBe("cancelling");
-    expect(first.current().approval).toBeDefined();
-    firstStore.close();
-    const store = new SignalStore(path, "same-scope");
-    cleanups.push(() => store.close());
-    store.acquireWorker();
-    const resumed = fixture({ store });
-    await resumed.bot.retryQueued();
-    expect(resumed.cancellations).toHaveLength(1);
-    expect(resumed.submissions).toHaveLength(0);
-    expect(resumed.current().status).toBe("open");
-    expect(resumed.current().draft).toBeUndefined();
-    expect(resumed.current().approval).toBeUndefined();
-  });
-
   test("revising a queued draft withdraws its approval before drafting and requires approval again", async () => {
-    const f = fixture({ submit: async () => ({ status: "daily_limit" }), draft: async context => {
+    const f = fixture({ submit: async () => ({ status: "quota_used_up" }), draft: async context => {
       if (!context.currentDraft) return { reply: "First draft", draft };
-      expect(f.cancellations).toHaveLength(1);
       expect(f.current().status).toBe("open");
       expect(f.current().approval).toBeUndefined();
       expect(f.current().submissionRunId).toBeUndefined();
@@ -732,7 +639,7 @@ describe("Signal draft conversations", () => {
   });
 
   test("a changed queued draft is withdrawn instead of submitting under the earlier approval", async () => {
-    const f = fixture({ submit: async () => ({ status: "daily_limit" }) });
+    const f = fixture({ submit: async () => ({ status: "quota_used_up" }) });
     await f.send("https://x.com/example/status/12345");
     await f.send("yes post");
     const conversation = f.current();
@@ -740,21 +647,19 @@ describe("Signal draft conversations", () => {
     f.store.save(conversation);
     await f.bot.retryQueued();
     expect(f.submissions).toHaveLength(1);
-    expect(f.cancellations).toHaveLength(1);
     expect(f.current().status).toBe("open");
     expect(f.current().approval).toBeUndefined();
     expect(f.sent.at(-1)?.text).toContain("no longer matches");
   });
 
   test("a received cancellation wins even when a retry poll was scheduled first", async () => {
-    const f = fixture({ submit: async () => ({ status: "daily_limit" }) });
+    const f = fixture({ submit: async () => ({ status: "quota_used_up" }) });
     await f.send("https://x.com/example/status/12345");
     await f.send("yes post");
     const retry = f.bot.retryQueued();
     const cancel = f.send("cancel");
     await Promise.all([retry, cancel]);
     expect(f.submissions).toHaveLength(1);
-    expect(f.cancellations).toHaveLength(1);
     expect(f.current().status).toBe("open");
   });
 
@@ -782,7 +687,6 @@ describe("Signal draft conversations", () => {
     release();
     await Promise.all([approval, cancellation]);
     expect(xRequests).toBe(0);
-    expect(f.cancellations).toHaveLength(1);
     expect(f.current().status).toBe("open");
     expect(f.current().approval).toBeUndefined();
     expect(f.current().draft).toBeUndefined();
@@ -791,7 +695,7 @@ describe("Signal draft conversations", () => {
   test("lost queue and submission replies cannot lose approval or duplicate an accepted note", async () => {
     let available = false;
     const f = fixture({ submit: async (_conversation, callbacks) => {
-      if (!available) return { status: "daily_limit" };
+      if (!available) return { status: "quota_used_up" };
       callbacks?.onSubmitting();
       return { status: "submitted", noteId: "987654321" };
     } });
@@ -807,30 +711,6 @@ describe("Signal draft conversations", () => {
     const count = f.submissions.length;
     await f.bot.retryQueued();
     expect(f.submissions).toHaveLength(count);
-  });
-
-  test("an uncertain outcome retries shared priority cleanup without retrying X", async () => {
-    let cleanupAvailable = false;
-    const f = fixture({ submit: async (_conversation, callbacks) => {
-      callbacks?.onSubmitting();
-      throw new Error("connection reset after sending");
-    }, cancelSubmission: async () => {
-      if (!cleanupAvailable) throw new Error("Database offline");
-    } });
-    await f.send("https://x.com/example/status/12345");
-    await f.send("yes post");
-    expect(f.current().status).toBe("uncertain");
-    expect(f.current().sharedQueueCleared).toBe(false);
-    const sent = f.sent.length;
-    await f.bot.retryQueued();
-    cleanupAvailable = true;
-    await f.bot.retryQueued();
-    expect(f.current().sharedQueueCleared).toBe(true);
-    expect(f.submissions).toHaveLength(1);
-    expect(f.cancellations).toHaveLength(3);
-    await f.bot.retryQueued();
-    expect(f.cancellations).toHaveLength(3);
-    expect(f.sent).toHaveLength(sent);
   });
 
   test("dry-run approvals never call the X submission adapter", async () => {
@@ -858,8 +738,6 @@ describe("Signal draft conversations", () => {
     restarted.acquireWorker();
     const f = fixture({ store: restarted });
     await f.bot.resumePending();
-    expect(f.cancellations).toHaveLength(1);
-    expect(f.current().sharedQueueCleared).toBe(true);
     await f.send("yes post", "1799999000000");
     expect(f.current().status).toBe("uncertain");
     expect(f.submissions).toHaveLength(0);

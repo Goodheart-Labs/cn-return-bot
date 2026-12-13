@@ -50,10 +50,28 @@ function Media({ media }: { media: XMedia[] }) {
 
 const linkClass = "text-link hover:underline break-all";
 
+/** English translations of a card's texts that are not in English. */
+export interface XTranslations {
+  post?: string;
+  quoted?: string;
+  note?: string;
+}
+
+/** An English translation, shown under the text it translates. */
+export function Translation({ text }: { text: string | undefined }) {
+  if (!text) return null;
+  return (
+    <p className="border-l-2 border-line pl-3 text-sm text-fg-secondary whitespace-pre-wrap">
+      <span className="font-semibold text-fg-muted">Translation: </span>
+      {text}
+    </p>
+  );
+}
+
 /** The X post a note is on, the way X shows it: who wrote it and when, its
  *  text and media, and the post it quotes or replies to inside it. It plays
  *  the part the quoted passage plays on the website's note cards. */
-export function XPostCard({ post }: { post: Post }) {
+export function XPostCard({ post, translations }: { post: Post; translations?: XTranslations }) {
   const date = post.postedAt && new Date(post.postedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   return (
     <div className="space-y-2 [overflow-wrap:anywhere]">
@@ -68,11 +86,13 @@ export function XPostCard({ post }: { post: Post }) {
         </a>
       </div>
       {post.text && <LinkifiedText className="text-sm text-fg whitespace-pre-wrap" linkClassName={linkClass} text={post.text} />}
+      <Translation text={translations?.post} />
       <Media media={post.media} />
       {post.referenced && (post.referenced.text || post.referenced.media.length > 0) && (
         <div className="space-y-2 rounded-card border border-line bg-surface-muted p-3">
           <div className="text-xs font-semibold text-fg-muted">{REFERENCED_LABEL[post.referenced.kind ?? "quoted"]}</div>
           {post.referenced.text && <LinkifiedText className="text-sm text-fg-secondary whitespace-pre-wrap" linkClassName={linkClass} text={post.referenced.text} />}
+          <Translation text={translations?.quoted} />
           <Media media={post.referenced.media} />
         </div>
       )}

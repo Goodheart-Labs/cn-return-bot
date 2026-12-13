@@ -3,9 +3,11 @@
  * character toward the note limit.
  */
 
+const URL_PATTERN = /https?:\/\/\S+/g;
+
 /** Count note length treating URLs as 1 character each. */
 export function countNoteLength(note: string): number {
-  return note.replace(/https?:\/\/\S+/g, "X").length;
+  return note.replace(URL_PATTERN, "X").length;
 }
 
 /**

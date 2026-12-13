@@ -1,0 +1,83 @@
+note_id,primary,secondary,summary
+2091450284677439565,our_data_artifact,wording_rewrite,"Rewrote over &quot; codes in our stored text, and to say outright that the quote was made up"
+2094794490158399717,controversy_rule,,Rewrote an accurate note on the Dolly Parton airport post to grant the author's point first
+2094857715055251913,judge_right,,Caught a wrong date in the note's first sentence about the Patriots' male cheerleaders
+2095107191518728209,read_as_joke,controversy_rule,"Took 'the Russian threat is a NATO fiction' for an opinion, not a false claim"
+2098850707428561173,read_as_joke,,"Took the 'stolen' diamond for a moral opinion, though the post stated it as fact"
+2100691134938800258,controversy_rule,our_data_artifact,Added a concession about refunds and worried about &quot; codes in a good note
+2100767188013429060,our_data_artifact,wording_rewrite,Rewrote over &quot; codes and because the note never said the remark was real
+2100912742865527042,media,read_as_joke;source_strictness,Took an AI video of a KATSEYE member for a harmless reaction meme
+2101483535471423589,could_not_open_source,wording_rewrite,Could not open the YouTube source and doubted the words 'wedding reception'
+2102495996487827494,our_data_artifact,could_not_open_source;controversy_rule,"Rewrote over &quot; codes, a CNN link it could not open and the controversy rule"
+2102850660647498031,wording_rewrite,source_strictness,Wanted the note to say outright that the Porsche story is made up
+2103371229147103550,wording_rewrite,,"Wanted the note to say this quote is fake, not only that fake Russell quotes circulate"
+2103537416770318417,judge_fact_error,read_as_joke,"Wrongly guessed the clip came from Infinity War, not Endgame"
+2103657818951688522,media,read_as_joke;source_strictness,Took AI images of a made-up product for a joke gear tip
+2103680657817829382,wording_rewrite,could_not_open_source,"Rewrote over two wording details, one of them because Forbes would not load"
+2104254691060117652,judge_fact_error,could_not_open_source,Misread the date on the screenshot and could not open the Vice source
+2104405361931305459,controversy_rule,wording_rewrite,Read the careful word 'matches' as hedging and wanted an open concession
+2104435414924935674,controversy_rule,,Wanted the vaccine note to first grant the rare clotting link
+2104684436944257104,media,,Judged only the post's words and ignored the staged serval-and-rattlesnake video
+2105017199794487568,wording_rewrite,,Held back a correct note over the word 'backwards'
+2105251491145560520,controversy_rule,,Applied the controversy rule to a plain drug fact because the post was about a rape case
+2106715713549525022,judge_fact_error,,"Thought two details were unsupported, though the linked report states both"
+2107032655808155923,read_as_joke,judge_fact_error,"Took the claim that Nasu copied Harry Potter for a fan opinion, and got a date wrong"
+2107153350274031997,read_as_joke,,Took 'It's already here' on a plague post for vague doom-posting
+2107380530408812821,media,read_as_joke;source_strictness,Took an AI ocean clip for a meme about medieval sailors
+2108496285233770622,media,read_as_joke,"The false claim sat in the shared map, and the judge read the post as mockery"
+2108806040905031997,context_not_enough,,"Wanted 'Oreogate' proven false, while the note showed it was a paid ad passed off as news"
+2108911694030516329,controversy_rule,,Wanted the note to first grant that the Syracuse protests were real and large
+2108919828941574422,main_point_too_narrow,wording_rewrite,Took 'decompiled' for a side detail of an opinion post
+2108949733104288037,read_as_joke,controversy_rule,Treated a denial of mass killings of Chinese people as a dispute over the word genocide
+2109047662360314057,media,main_point_too_narrow,Missed that a 15-year-old map was shown as current
+2109259021140042218,media,read_as_joke,Took a made-up caption on a video for harmless clickbait
+2109576742188749226,read_as_joke,media;context_not_enough,Took the post's false hook for clickbait and waved off an old clip shown as news
+2109908793492635810,media,could_not_open_source,Waved off a reused old photo of flamingos as harmless
+2112278440636494296,controversy_rule,source_strictness,"Found the sources too weak to convince the author's side, though the note was right"
+2112347251095818406,controversy_rule,,Rewrote a sound note to pre-empt a separatist's objection about the poll
+2112671061670338945,judge_fact_error,,"Thought the note answered an older flaw, though it contradicted the post's claim directly"
+2112928474197352761,source_strictness,,Rewrote over detector results that its source reported for a different post
+2114890839319052402,judge_right,,Dropped a made-up celebrity rumour page from the sources
+2116589355829428323,our_data_artifact,,"Rewrote because a date in the note had passed by the time it judged, and over &quot; codes"
+2116823223518056849,read_as_joke,main_point_too_narrow,Took the post for a joke and the false description of 'Zombie' for a side detail
+2117261091927376064,could_not_open_source,,Could not open the CNN source and treated it as suspect
+2117352036891308244,judge_right,source_strictness,"Saw that the Fox source never mentions the 1,300 hours the note rests on"
+2117450052738469981,judge_right,context_not_enough,Saw that the note's counterexample does not refute the claim
+2117465368339874033,could_not_open_source,,Could not open the Mirror source and rewrote the same note
+2117768746274116012,read_as_joke,,Took the rumour that AO3 is gone forever for a panicked question
+2122130664824910100,judge_right,,Caught a false aside that Radcliffe is commonly misidentified as Jewish
+2122591473598071166,judge_right,source_strictness,Caught three wrong side details in a note whose main claim was right
+2123829210980430047,context_not_enough,source_strictness,"Wanted the lawsuit hoax proven false, and dropped the note instead of rewriting it"
+2125276154823077982,controversy_rule,,Treated a made-up video game rumour as a controversial topic
+2128738612661334347,main_point_too_narrow,media,Took the wrong date and caption on the video for pedantic details
+2083380841325977804,context_not_enough,,Found the Flock numbers literally true and saw the note's missing context as framing
+2083403487656784296,judge_right,source_strictness,Saw that the note's only source had no cashier wage data
+2083599330787918107,media,source_strictness;read_as_joke,Dismissed an AI clip of a cave bedroom shown as a real build
+2083757255854334202,read_as_joke,judge_fact_error,Took the post for a vague hint and doubted where the clip came from
+2083772536840499437,media,read_as_joke;source_strictness,Took 'Netanyahu is the President' for hyperbole and missed the doctored photo
+2084119997299757181,read_as_joke,context_not_enough;judge_fact_error,"Took 'Straight to jail for the officer' for a wish, not a claim"
+2084180702325534896,main_point_too_narrow,media,Took 'the US military allows the hijab' for the claim and missed the false 'now'
+2084278072916972001,media,main_point_too_narrow;source_strictness,Rejected a note on an AI Titanic clip because no source named that exact clip
+2084564795869810763,media,read_as_joke;source_strictness,Took an AI image of a famous woman for guess-who bait
+2084716477249212603,controversy_rule,source_strictness,Applied the controversy rule to a football stat and misread a source
+2086332124278452472,main_point_too_narrow,read_as_joke,Took Dana White's false 'the UK' for a slip about a side detail
+2086800348442742936,source_strictness,wording_rewrite,Held the note to an exact match with the Snopes article
+2087246156204273678,media,read_as_joke;source_strictness,Took an AI wedding photo seen by millions for a fan-account joke
+2087472074403008632,judge_right,,Caught a wrong timing claim: the writer read the post's UTC time as Eastern time
+2087729383335154089,read_as_joke,,Took a sneer at an EU slogan for a claim-free joke
+2087865574659633573,source_strictness,,Rewrote because the source did not mention a minor detail of the note
+2087896125239967936,media,judge_fact_error,Trusted details of the image description as proof that AI-made photos were real
+2088000970928345503,judge_right,source_strictness,Saw that the only source was written before the rally it was cited for
+2088930286205604244,media,source_strictness;read_as_joke,Rejected a note on an AI video because no source named that exact clip
+2089172289858183211,judge_right,our_data_artifact,"Saw that the Fox link does not back the claim, and rewrote with a better source"
+2089195210945487169,media,source_strictness;read_as_joke,"Rejected a note on an AI basketball video, though the made-up court name was in its description"
+2089452679621759360,read_as_joke,,Took a false family link stated as fact for a meme joke
+2089459257624174639,could_not_open_source,judge_fact_error,Could not open the fact-check and misread 'unnamed athlete'
+2089966312613200323,source_strictness,,Rewrote because the source did not use the word 'voted'
+2090357654330003486,judge_right,,Saw that the note's only link was a fact-check of a different story
+2093829153862889480,read_as_joke,source_strictness,Took a made-up Fox News report for a joke because of its laughing emojis
+2094832433426313603,source_strictness,,Rewrote because the links did not back two minor details
+2098215899568480728,source_strictness,wording_rewrite,Rewrote over a copied source and the word 'require'
+2100374596687986830,context_not_enough,,"Called the note pedantic, though Kraft never said the aid went to Gaza"
+2102486548688384365,judge_fact_error,controversy_rule,"Thought a quote was missing from NPR, though it is there word for word"
+2103234714307797239,could_not_open_source,wording_rewrite,"Could not open NPR, so it called a direct quote unsupported"

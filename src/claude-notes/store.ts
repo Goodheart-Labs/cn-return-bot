@@ -19,7 +19,6 @@ import type { SubtitleCue } from "../pipeline/media/youtubeCaptions";
 import type { NoteTallyFields } from "../everything-core/noteBelief";
 import { noteStatus } from "../everything-core/noteScore";
 import { backgroundNoteRefusal } from "../pipeline/ab-testing/abTests";
-import { CLAUDE_CODE_BOT } from "../pipeline/orchestration/claudeTweets";
 import { CLAUDE_NOTEWRITER } from "../notewriters/ids";
 import { shuffled, type JudgedNote, type JudgeExample, type Judgement } from "./judge";
 import type { RunUsage } from "./runner/runUsage";
@@ -156,6 +155,20 @@ export async function draftedPassages(itemId: string): Promise<string[]> {
   return [...new Set(rows.map((r) => r.passage).filter(Boolean))];
 }
 
+/** When the post was listed for an update recheck that no check has finished
+ *  yet (migration 221), or null. Finishing a post overwrites processed_at, so
+ *  any later check of the post is an ordinary one again. */
+export function openUpdateRecheck(item: { update_recheck_at: string | null; processed_at: string | null }): string | null {
+  const { update_recheck_at: marked, processed_at: finished } = item;
+  return marked && (!finished || Date.parse(finished) < Date.parse(marked)) ? marked : null;
+}
+
+/** The texts of the notes Claude already posted on this post, oldest first. */
+export async function postedNoteTexts(itemId: string): Promise<string[]> {
+  const rows = unwrap(await db().from("everything_claude_drafts").select("note").eq("item_id", itemId).eq("outcome", "note").order("created_at"));
+  return rows.map((r) => r.note).filter((note): note is string => Boolean(note));
+}
+
 /** The draft the post already has with this passage, outcome and note text,
  *  if any. An agent that saves the same file twice would otherwise post the
  *  same note twice. */
@@ -173,14 +186,20 @@ async function sameDraft(draft: NewDraft): Promise<DraftRow | null> {
   return data;
 }
 
-/** How many background notes of Claude's the post has. */
+/** How many background notes of Claude's the post has. During an update
+ *  recheck only that recheck's own count, so it may add its two to a post
+ *  whose first check already left two. */
 async function backgroundNotesOnPost(itemId: string): Promise<number> {
-  const { count, error } = await db()
+  const item = unwrap(await db().from("everything_items").select("update_recheck_at, processed_at").eq("id", itemId).single());
+  const since = openUpdateRecheck(item);
+  let query = db()
     .from("everything_claude_drafts")
     .select("id", { count: "exact", head: true })
     .eq("item_id", itemId)
     .eq("kind", "background")
     .eq("outcome", "note");
+  if (since) query = query.gte("created_at", since);
+  const { count, error } = await query;
   if (error) throw new Error(JSON.stringify(error));
   return count ?? 0;
 }
@@ -298,13 +317,15 @@ export async function readItem(itemId: string): Promise<QueueItem & {
   full_text: string | null;
   checked_scope: "page" | "paragraph" | null;
   first_checked_at: string | null;
+  processed_at: string | null;
+  update_recheck_at: string | null;
   caption_cues: SubtitleCue[] | null;
   project: { name: string; slug: string } | null;
 }> {
   return unwrap(
     await db()
       .from("everything_items")
-      .select("id, url, title, status, full_text, checked_scope, first_checked_at, caption_cues, published_at, created_at, project:everything_projects(name, slug)")
+      .select("id, url, title, status, full_text, checked_scope, first_checked_at, processed_at, update_recheck_at, caption_cues, published_at, created_at, project:everything_projects(name, slug)")
       .eq("id", itemId)
       .single(),
   ) as never;
@@ -361,6 +382,11 @@ export async function flagItem(itemId: string, reason: string): Promise<number> 
 /** The environment variable through which a post's Claude, and every command
  *  it runs, knows its run row. The draft command stores it on each draft. */
 export const RUN_ID_ENV = "CN_RUN_ID";
+
+/** The bot name on the pipeline runs of the Claude note writer. It is the
+ *  name of its arm in the X bot A/B test, from when the same writer also
+ *  checked X tweets (GOO-527). */
+export const CLAUDE_CODE_BOT = "claude-code";
 
 /** Writes the everything_pipeline_runs row of one post's Claude run, with the
  *  post's A/B picks, the way the pipeline writes one per claim. So the same

@@ -1,7 +1,6 @@
 /**
  * Shared helpers for writing pipeline results into dataset_runs/. The local
- * runner behind tryoutNotes, runOnVideos and runOnClaims uses them, and so does
- * the production runPipeline when it is started with --local.
+ * runner behind runOnVideos and runOnClaims uses them.
  */
 
 import * as fs from "fs";

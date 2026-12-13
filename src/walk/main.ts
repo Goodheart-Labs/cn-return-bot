@@ -56,6 +56,7 @@ import "dotenv/config";
 import { rankKnownCreators, type RankedCreator } from "../everything/creatorRanking";
 import { fetchItemOutcomesSince, fetchRetryableErrorItems, fetchYoutubeChannelStates, requeueErroredItem, setListRanks, tidyList } from "../everything/db";
 import { queueDemandedPages } from "../everything/demandQueue";
+import { queueUpdateRechecks } from "../everything/updateRecheck";
 import { AVATARS_PER_RUN, refreshStaleAvatars } from "../everything/projectAvatars";
 import { attemptLabel, FAILING_SOURCE_WINDOW_MS, failingSources, RETRY_WAIT_HOURS } from "../everything/retries";
 import { watchNotewriterSilence } from "../everything/silenceWarning";
@@ -263,6 +264,7 @@ async function tidy(): Promise<void> {
     { name: "creator pictures", run: () => refreshStaleAvatars(AVATARS_PER_RUN) },
     { name: "notewriter silence", run: () => watchNotewriterSilence() },
     { name: "pages readers opened", run: () => queueDemandedPages() },
+    { name: "posts still read long after their check", run: () => queueUpdateRechecks() },
     { name: "retries of unread posts", run: retryUnreadPosts },
   ]);
 }

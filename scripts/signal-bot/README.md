@@ -9,7 +9,9 @@ To use the same engine from a terminal instead of Signal, run
 `bun src/signal-bot/main.ts --console [--dry-run]` from a checkout with the
 X, OpenRouter, and (live) Supabase variables set. It reads one message per
 line, prints replies, keeps its own state file (`output/signal-bot-console*.sqlite`),
-and submits approved notes through the same shared X queue as the Signal worker.
+and submits approved notes like the Signal worker. Before each submission the bot
+asks X how many notes the account may still write; while the answer is 0, an
+approved note waits in the bot's state file and is retried every 30 seconds.
 Only one console worker can hold that state file at a time.
 
 With its own Signal account the bot answers only when addressed
@@ -41,7 +43,8 @@ and `bun src/signal-bot/main.ts --help`, including the selected requests group a
 `SIGNAL_ACCEPT_SELF_MESSAGES=true` when reusing the owner's account. Keep this
 file outside the source export, owned by root with mode `0600`. Compose reads
 it as raw environment values, without expanding dollar signs in credentials.
-Use the same X account and Supabase database as the scheduled pipeline.
+`X_ACCOUNT` picks the X account the notes go out from. Without it the bot
+uses `stilt`, which X paused on 2026-11-25, so every approved note would wait.
 `SIGNAL_NUMBER` uses E.164 format; select the notes group's ID from
 `GET /v1/groups/<number>` on the bridge.
 
@@ -54,8 +57,7 @@ The entrypoint holds a kernel file lock in the state directory for the worker's
 lifetime. Compose supplies an init process for signal handling and a fixed
 hostname for durable worker ownership checks.
 
-After the quota migration and regular-pipeline rollout are complete, build and
-start this independent project from the source export:
+Build and start this independent project from the source export:
 
 ```sh
 docker compose -f scripts/signal-bot/compose.yml build worker
@@ -72,8 +74,7 @@ configuration or environment, which contains credentials.
 Use `docker compose -f scripts/signal-bot/compose.yml stop worker` for a graceful
 stop. It allows ten minutes to finish accepted messages. A forced stop leaves
 pending messages for replay. For an uncertain X submission, stop the worker and
-check X's written notes before reconciling `note_submission_claims` and local
-SQLite state to the verified outcome, restoring any missing `notes` row.
-Preserve draft and approval records; a retry requires a new “yes post”. Never
-clear unresolved claims just to free capacity. Preserve the state directory
-during every upgrade.
+check X's written notes before reconciling the local SQLite state to the
+verified outcome, restoring any missing `notes` row. Preserve draft and approval
+records; a retry requires a new “yes post”. Preserve the state directory during
+every upgrade.

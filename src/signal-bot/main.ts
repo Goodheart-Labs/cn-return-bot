@@ -1,12 +1,12 @@
 import "dotenv/config";
 import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
+import { currentXAccount, X_ACCOUNT_KEY_PREFIX } from "../api/xAccount";
 import { createDraftingAdapter } from "./drafting";
 import { SignalBot } from "./engine";
 import { SignalStore } from "./store";
 import { createConsoleTransport } from "./console";
 import { NotesFeed } from "./feed";
-import { RunSummaries } from "./runSummary";
 import { startOperatorEndpoint } from "./operator";
 import { SignalTransport, loadSignalTransportConfig, sameGroup } from "./transport";
 
@@ -16,7 +16,7 @@ Usage: bun src/signal-bot/main.ts [--dry-run] [--console]
 
 Paste a tweet in the configured group for an access check and proposed note.
 Reply to a draft (or prefix a message with #conversation-number) to discuss it.
-‘yes post’ submits or queues the exact current version; ‘yes’ also works when replying
+‘yes post’ submits the exact current version, or queues it while X's writing quota is used up; ‘yes’ also works when replying
 directly to the current draft. ‘draft’ shows it again; ‘cancel’ withdraws it.
 Other messages get a plain-language answer about the bot and its conversations,
 unless SIGNAL_ADDRESSED_ONLY=true, when the bot stays silent except for tweet links,
@@ -30,21 +30,21 @@ Every reply starts with “Bot”, since the bot may post from the owner's own a
             pick a conversation; ‘yes post’ submits when one is open.
 --help      Show this help without connecting to any service.
 
-Required: X_API_KEY, X_API_KEY_SECRET, X_ACCESS_TOKEN, X_ACCESS_TOKEN_SECRET,
-OPENROUTER_API_KEY, and (without --console) SIGNAL_API_URL, SIGNAL_NUMBER, SIGNAL_GROUP_ID.
+X_ACCOUNT picks the X account the notes go out from (stilt or wsdm, see
+src/api/xAccount.ts), and with it the four keys: X_API_KEY, X_API_KEY_SECRET,
+X_ACCESS_TOKEN and X_ACCESS_TOKEN_SECRET for stilt, the same with X_WSDM_ for wsdm.
+Required: those keys, OPENROUTER_API_KEY, and (without --console) SIGNAL_API_URL,
+SIGNAL_NUMBER, SIGNAL_GROUP_ID.
 Optional X_READ_* credentials read tweets when the writer app cannot.
 Search uses Anthropic native web search through OpenRouter.
-Live submission also needs SUPABASE_URL and SUPABASE_SERVICE_KEY,
-and migration 100 applied before both this worker and the scheduled pipeline.
+Live submission also needs SUPABASE_URL and SUPABASE_SERVICE_KEY. An approved
+note waits while X's writing quota for the account is used up.
 
 SIGNAL_LISTEN_GROUP_IDS (comma-separated) surfaces other groups' messages in the log
 for the operator without answering them.
 State: SIGNAL_STATE_PATH (default output/signal-bot[-console][-dry-run].sqlite).
 Notes feed: SIGNAL_NOTES_FEED_GROUP_ID posts every note any pipeline submits to X
 (from the notes table, needs SUPABASE_URL) into that group, checking every minute.
-SIGNAL_RUN_SUMMARIES=true also posts one line-group per scheduled pipeline run there
-(tweets processed, where each stopped, notes posted, writing-limit state);
-SIGNAL_RUN_SUMMARY_LOOKBACK_MIN covers earlier runs on first start.
 Local operation: SIGNAL_OPERATOR_PORT=18081 opens a loopback endpoint (see operator.ts)
 that posts a line labelled SIGNAL_OPERATOR_LABEL (default "Claude") to the group and
 feeds it to the bot; SIGNAL_LOG_CONTENT=true
@@ -64,7 +64,8 @@ async function main(): Promise<void> {
   const dryRun = args.includes("--dry-run");
   const consoleMode = args.includes("--console");
   const config = consoleMode ? undefined : loadSignalTransportConfig();
-  const required = ["X_API_KEY", "X_API_KEY_SECRET", "X_ACCESS_TOKEN", "X_ACCESS_TOKEN_SECRET", "OPENROUTER_API_KEY"];
+  const keyPrefix = X_ACCOUNT_KEY_PREFIX[currentXAccount()];
+  const required = ["API_KEY", "API_KEY_SECRET", "ACCESS_TOKEN", "ACCESS_TOKEN_SECRET"].map((suffix) => `${keyPrefix}_${suffix}`).concat("OPENROUTER_API_KEY");
   if (!dryRun) required.push("SUPABASE_URL", "SUPABASE_SERVICE_KEY");
   const missing = required.filter((key) => !process.env[key]);
   if (missing.length) throw new Error(`Missing required configuration: ${missing.join(", ")}`);
@@ -82,18 +83,15 @@ async function main(): Promise<void> {
     let submit: ConstructorParameters<typeof SignalBot>[0]["submit"] = async () => {
       throw new Error("Dry-run submission must never be called.");
     };
-    let cancelSubmission: ConstructorParameters<typeof SignalBot>[0]["cancelSubmission"];
-    let registerSubmission: ConstructorParameters<typeof SignalBot>[0]["registerSubmission"];
     if (!dryRun) {
       const { SupabaseLogger } = await import("../api/supabaseClient");
-      const { createSignalSubmitter, createSignalRegistrar } = await import("./submission");
-      const logger = new SupabaseLogger();
-      // A missing migration or unreadable quota must stop startup before the
-      // worker receives approvals it cannot safely carry out.
-      await logger.getNoteSubmissionCapacity();
-      submit = createSignalSubmitter(logger);
-      registerSubmission = createSignalRegistrar(logger);
-      cancelSubmission = (conversation) => logger.cancelSignalSubmission(conversation.tweetId);
+      const { fetchWritingQuota } = await import("../api/fetchWritingQuota");
+      const { createSignalSubmitter } = await import("./submission");
+      // Keys that cannot read the quota must stop startup before the worker
+      // receives approvals it cannot carry out.
+      const quota = await fetchWritingQuota();
+      console.log(`[signal] X's writing quota: ${quota.remaining_quota} of ${quota.daily_writing_limit} left${quota.can_write_notes ? "" : ", and X does not let this account write"}.`);
+      submit = createSignalSubmitter(new SupabaseLogger());
     }
     const onError = (error: unknown) => console.error("[signal]", error instanceof Error ? error.message : "Operation failed");
     const log = (line: string) => console.log(`[signal] ${new Date().toISOString()} ${line}`);
@@ -119,8 +117,6 @@ async function main(): Promise<void> {
       send,
       pipelineNotes: notesForChat,
       submit,
-      cancelSubmission,
-      registerSubmission,
       dryRun,
       addressedOnly: process.env.SIGNAL_ADDRESSED_ONLY?.trim().toLowerCase() === "true",
       mentionOnly: process.env.SIGNAL_TRIGGER?.trim().toLowerCase() === "mention",
@@ -175,19 +171,9 @@ async function main(): Promise<void> {
         send: (text) => feedTransport.send(text),
         onError,
       });
-      const summaries = process.env.SIGNAL_RUN_SUMMARIES?.trim().toLowerCase() === "true" ? new RunSummaries({
-        store,
-        listRunsSince: (since, limit) => feedLogger.listPipelineRunsSince(since, limit),
-        capacity: () => feedLogger.getNoteSubmissionCapacity(),
-        send: (text) => feedTransport.send(text),
-        onError,
-        lookbackMs: Number(process.env.SIGNAL_RUN_SUMMARY_LOOKBACK_MIN?.trim() || 0) * 60_000,
-      }) : undefined;
       const pollFeed = async () => {
         const posted = await feed.poll();
         if (posted) log(`notes feed posted ${posted} note${posted === 1 ? "" : "s"}`);
-        const runs = await summaries?.poll();
-        if (runs) log(`posted ${runs} run summar${runs === 1 ? "y" : "ies"}`);
       };
       feedTimer = setInterval(() => { void pollFeed(); }, 60_000);
       void pollFeed();

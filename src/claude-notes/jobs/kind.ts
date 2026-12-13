@@ -2,7 +2,10 @@
  * (runner/scheduler.ts) does everything that is the same for all of them:
  * free slots, the budget gate, the deploy freeze, time limits, alerts, cost
  * rows, and picking up Claudes after a restart. A job kind says only which
- * work is waiting, how to prepare one job, and how to close it. */
+ * work is waiting, how to prepare one job, and how to close it.
+ *
+ * The scheduler keeps a job's work in a JSON file while the job is open
+ * (runner/jobFile.ts), so a kind's work must be plain data. */
 
 import type { recordClaudeRun } from "../store";
 import type { ClaudeRunTag } from "../usageShare";
@@ -49,9 +52,6 @@ export interface JobKind<Work> {
    *  Claudes may start. A kind whose call reserves work, the posts, returns at
    *  most `limit`. */
   waiting(limit: number): Promise<Work[]>;
-  /** Work whose Claude was at work when the runner last stopped, so a new
-   *  runner picks it up. Leave out for work that nothing records as begun. */
-  held?(): Promise<Work[]>;
   /** Writes what the Claude needs into its run folder and says how to run it.
    *  Null when the work needs no Claude after all, for example a skipped
    *  post; the kind has then closed it. Throws when the work cannot start, after

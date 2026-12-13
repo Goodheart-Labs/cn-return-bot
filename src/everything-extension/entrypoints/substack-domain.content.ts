@@ -13,7 +13,7 @@ import { SUBSTACK_DOMAIN_MESSAGE_TYPE } from "../utils/genericScript";
 export default defineContentScript({
   matches: ["<all_urls>"],
   // These hosts have their own scripts in the manifest (utils/staticSites.ts).
-  excludeMatches: ["*://*.substack.com/*", "*://*.youtube.com/*", "*://*.youtu.be/*"],
+  excludeMatches: ["*://*.substack.com/*", "*://*.youtube.com/*", "*://*.youtu.be/*", "*://x.com/*", "*://twitter.com/*", "*://mobile.twitter.com/*", "*://mobile.x.com/*"],
   runAt: "document_idle",
   main() {
     if (!readSubstackPublicationFromPage()) return;

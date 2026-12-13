@@ -22,11 +22,11 @@ export interface SyncState {
 
 export type SyncPlan = { kind: "full" } | { kind: "delta"; since: string };
 
-export function planSync(state: SyncState | null, hasCachedList: boolean, now: number): SyncPlan {
+export function planSync(state: SyncState | null, hasCachedList: boolean, now: number, fullEveryMs = FULL_SYNC_EVERY_MS): SyncPlan {
   if (!state || !hasCachedList) return { kind: "full" };
   // A clock moved backwards leaves times in the future; trust nothing then.
   if (state.fullAt > now || state.lastAt > now) return { kind: "full" };
-  if (now - state.fullAt >= FULL_SYNC_EVERY_MS) return { kind: "full" };
+  if (now - state.fullAt >= fullEveryMs) return { kind: "full" };
   return { kind: "delta", since: new Date(state.lastAt - DELTA_OVERLAP_MS).toISOString() };
 }
 

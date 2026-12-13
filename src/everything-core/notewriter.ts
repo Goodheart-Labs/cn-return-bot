@@ -135,6 +135,26 @@ export async function fetchXNotePage(request: QueryRequest, cursor: XNoteCursor 
   return data.map(toXNote);
 }
 
+/** x_notewriter_page returns at most this many notes per call. */
+const MAX_X_NOTE_PAGE_SIZE = 50;
+
+/** These X notes, in no particular order. A note id we never submitted is
+ *  left out. */
+export async function fetchXNotes(noteIds: readonly string[]): Promise<XNote[]> {
+  const chunks = Array.from({ length: Math.ceil(noteIds.length / MAX_X_NOTE_PAGE_SIZE) }, (_, i) => noteIds.slice(i * MAX_X_NOTE_PAGE_SIZE, (i + 1) * MAX_X_NOTE_PAGE_SIZE));
+  const pages = await Promise.all(
+    chunks.map(async (ids) => {
+      const { data, error } = await supabase.rpc("x_notewriter_page", {
+        p_request: requestArg({ filters: [{ column: "note_id", in: ids }], sorts: [] }),
+        p_limit: MAX_X_NOTE_PAGE_SIZE,
+      });
+      if (error) throw error;
+      return data.map(toXNote);
+    }),
+  );
+  return pages.flat();
+}
+
 export interface NoteSummary {
   notes: number;
   helpful: number;

@@ -29,6 +29,10 @@ export interface SubstackPost {
 
 const SUBSTACK_POST_PATH = /^\/p\/([\w-]+)\/?$/;
 
+/** Whether the address has the shape of a post, which Substack's post
+ *  endpoint can read on any host. */
+export const isSubstackPostUrl = (url: string): boolean => SUBSTACK_POST_PATH.test(new URL(url).pathname);
+
 /** A paid post or a podcast post answers without a body. */
 function isSubstackPostWithBody(json: unknown): json is SubstackPost {
   const post = json as Partial<SubstackPost> | null;

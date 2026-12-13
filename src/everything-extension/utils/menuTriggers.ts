@@ -15,3 +15,19 @@ export const YOUTUBE_MENU_TRIGGER =
 export const YOUTUBE_WATCH_MENU_TRIGGER = "ytd-watch-metadata #actions ytd-menu-renderer > :is(#button-shape, yt-icon-button#button)";
 export const YOUTUBE_CARD =
   "ytd-rich-item-renderer, ytd-video-renderer, ytd-compact-video-renderer, ytd-grid-video-renderer, ytd-playlist-video-renderer, ytd-playlist-panel-video-renderer, yt-lockup-view-model";
+
+/** The open menu of a menu button built with Base UI, the React component
+ *  library Substack and X use. The button names its menu in `aria-controls`.
+ *  When it does not, the menu may still name the button in `aria-labelledby`,
+ *  which holds a list of ids separated by spaces. Tidy Web reads both for
+ *  that reason. */
+export function menuNamedBy(trigger: HTMLElement): HTMLElement | null {
+  const id = trigger.getAttribute("aria-controls");
+  const controlled = id ? document.getElementById(id) : null;
+  if (controlled?.getAttribute("role") === "menu") return controlled;
+  return (
+    [...document.querySelectorAll<HTMLElement>('[role="menu"][aria-labelledby]')].find(
+      (menu) => !!trigger.id && menu.getAttribute("aria-labelledby")!.split(/\s+/).includes(trigger.id),
+    ) ?? null
+  );
+}

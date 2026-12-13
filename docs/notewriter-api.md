@@ -204,3 +204,7 @@ select notewriter_admin_switch('jackson-hurley', true);
 ### Health
 
 `everything_notewriter_health` holds every notewriter's numbers: last call, open reservations, and its done, skipped, failed and expired reservations and notes of the last 7 days. `notewriter_api_me` and the admin dashboard's Notewriters section read it. cn-walk tells Slack when one of our own notewriters has not called for 30 minutes. Outside notewriters' failures and silences show only in their own numbers.
+
+## X tweets
+
+The same notewriter key can also write Community Notes on X for one of our X accounts, today the WSDM Cup account. That API, its client and its guide live in Goodheart-Labs/wsdm-notewriter (`docs/x-tweet-api.md` there). Its database functions are migration 212 here.

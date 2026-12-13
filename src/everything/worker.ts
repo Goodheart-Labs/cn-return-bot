@@ -93,7 +93,7 @@ function pageOrThrow(url: string, read: PageRead): ReadPage {
 /** The article's text as the pipeline reads it. Text from the fetch ladder or
  *  Jina is markdown and becomes plain text. Text from a site's API is plain
  *  text already. */
-const articleText = (page: ReadPage) => (page.source.kind === "ladder" || page.source.kind === "jina" ? markdownToPlainText(page.text) : page.text);
+export const articleText = (page: ReadPage) => (page.source.kind === "ladder" || page.source.kind === "jina" ? markdownToPlainText(page.text) : page.text);
 
 /** What reading an item needs to know about it. */
 type ItemToRead = Pick<EverythingItem, "url" | "title" | "published_at" | "full_text">;

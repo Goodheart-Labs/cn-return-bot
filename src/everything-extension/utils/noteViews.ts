@@ -9,7 +9,7 @@ import { track } from "@cn/core/analytics";
  * since the last send, at most IDS_PER_EVENT of them, because event props are
  * capped at 2 KB. A note's views are the rows whose props.note_ids holds its id. */
 
-export type NoteSurface = "inline" | "youtube";
+export type NoteSurface = "inline" | "youtube" | "x";
 
 export const SEEN_AFTER_MS = 1000;
 const SEEN_RATIO = 0.5;

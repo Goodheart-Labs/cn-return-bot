@@ -31,7 +31,6 @@ export interface ClaudeQueue {
   setPace(pace: ClaudePace): Promise<void>;
   /** Reserves one more post when one is due and waiting. */
   next(): Promise<HeldReservation | null>;
-  held(): Promise<HeldReservation[]>;
   finish(reservation: string, options: { summary?: Json; skipReason?: string }): Promise<void>;
   /** Returns what became of the post, for the log. */
   fail(reservation: string, reason: string): Promise<string>;
@@ -51,7 +50,6 @@ const v1Queue: ClaudeQueue = {
     const answer = await v1.nextPost(CLAUDE_NOTEWRITER);
     return answer.kind === "post" ? { reservation: answer.assignment, itemId: answer.item.id, deadline: answer.deadline } : null;
   },
-  held: async () => (await v1.status(CLAUDE_NOTEWRITER)).open.map((open) => ({ reservation: open.assignment, itemId: open.item.id, deadline: open.deadline })),
   finish: async (reservation, options) => {
     await v1.finish(reservation, options);
   },
@@ -111,7 +109,6 @@ export function v2Queue(client: NotewriterClient): ClaudeQueue {
       if (post) writeV2State({ ...state, lastFeedAt: Date.now() });
       return post;
     },
-    held: async () => (await client.me()).open.map((open) => ({ reservation: open.reservation, itemId: open.post, deadline: open.deadline })),
     finish: async (reservation, options) => {
       await client.finish(reservation, options);
     },

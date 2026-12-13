@@ -30,8 +30,9 @@
  * post look about a quarter cheaper than it was.
  *
  * The formula is computed again every 5 minutes, so an estimate that was off
- * corrects itself as the reset comes closer. The X note writer is capped on
- * its own, at a fixed share of the week (src/claude-notes/xShare.ts).
+ * corrects itself as the reset comes closer. The X note writer, which now runs
+ * from the wsdm-notewriter repository, is capped on its own, at a fixed share
+ * of the week.
  *
  * The target history: Jim gave X 20% on 2026-10-27, raised the target from
  * 80% to 90% on 2026-11-05, and on 2026-11-10 lowered it to 60% and stopped
@@ -85,11 +86,6 @@ export const DEFAULT_USAGE_PER_POST_PERCENT = 0.1;
  *  2026-11-19 (GOO-787); while the note writer shared his own plan it was 1
  *  point above the target. */
 export const MAX_WEEKLY_USAGE_PERCENT = 95;
-
-/** The runner reads the usage every 5 minutes. A newest reading older than
- *  this means the runner is down, so the X run hands it no tweet
- *  (src/claude-notes/xShare.ts). */
-export const MAX_USAGE_READING_AGE_MS = 30 * 60_000;
 
 export interface UsageReading {
   at: Date;

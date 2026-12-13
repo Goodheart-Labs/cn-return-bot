@@ -13,6 +13,19 @@ const LIVE_REQUESTS_KEY = "cn:liveRequests";
  *  way the page's notes, if any, speak for themselves by then. */
 const LIVE_REQUEST_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
+/** A content script asks the background to check a page other than the one
+ *  its tab has open, such as a tweet in a timeline, and to follow the request
+ *  in its tab as for the open page. The answer is `{ ok }`, whether the
+ *  request was saved. */
+export const CHECK_PAGE_MESSAGE_TYPE = "cn-check-page";
+export interface CheckPageMessage {
+  type: typeof CHECK_PAGE_MESSAGE_TYPE;
+  /** `text` is the page's words as the content script read them, which the
+   *  check then uses instead of fetching the page. */
+  page: { url: string; title: string; text?: string };
+  creatorFeedUrl: string | null;
+}
+
 export interface LiveRequest {
   pageUrl: string;
   /** The client token submitNoteRequest generated and stored on the request

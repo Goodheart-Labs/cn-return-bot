@@ -1,4 +1,4 @@
--- Checks for migration 190. Run it after the migration. It changes nothing.
+-- Checks for migration 191. Run it after the migration. It changes nothing.
 -- Every value should be true.
 select
   field_query_condition('everything_review_field_row', '[{"column": "creator", "in": ["a"]}]')

@@ -14,6 +14,9 @@ import { hideProxyAddress, withResidentialProxy } from "../utils/residentialProx
 import type { YoutubeVideo } from "./youtubeDataApi";
 import { proxyArgs, runYtDlp } from "./ytDlpDownload";
 
+/** The parts of a video that reading its captions needs. */
+type CaptionVideo = Pick<YoutubeVideo, "videoId" | "url" | "audioLanguage">;
+
 /** How much of yt-dlp's complaint goes into an error message. */
 const MAX_REASON_LENGTH = 200;
 
@@ -104,7 +107,7 @@ const webPlayerArgs = (poToken: string): string[] => ["--extractor-args", `youtu
  *  an answer, and stderr is the only place that says so. A call we killed for
  *  taking too long is reported as a timeout, which YOUTUBE_UNREACHABLE_RE
  *  counts as not having reached YouTube. */
-async function dumpVideoJson(video: YoutubeVideo, proxyUrl: string | undefined): Promise<{ stdout: string; stderr: string }> {
+async function dumpVideoJson(video: CaptionVideo, proxyUrl: string | undefined): Promise<{ stdout: string; stderr: string }> {
   const args = [...proxyArgs(proxyUrl), ...webPlayerArgs(await fetchPoToken(video.videoId)), "--dump-single-json", "--skip-download", "--ignore-no-formats-error", video.url];
   const run = await runYtDlp(args, CAPTION_CALL_TIMEOUT_MS);
   // Node gives a text code such as ENOENT when yt-dlp could not be started at
@@ -190,7 +193,7 @@ type CaptionListing =
  *  page it did not need. A call that got no tracks and whose output says
  *  YouTube was not reached throws YoutubeUnreachableError, and the proxy
  *  wrapper runs it again on a fresh connection until its tries run out. */
-async function listCaptionTracks(video: YoutubeVideo, proxyUrl: string | undefined): Promise<CaptionListing> {
+async function listCaptionTracks(video: CaptionVideo, proxyUrl: string | undefined): Promise<CaptionListing> {
   const { stdout, stderr } = await dumpVideoJson(video, proxyUrl);
   const dump = stdout.trim() ? JSON.parse(stdout) : {};
   const tracks = dump ? captionTracksFromDump(dump) : [];
@@ -259,7 +262,7 @@ export type YoutubeCaptions =
  * file. The addresses carry the PO token, and after a refusal that token's
  * integrity token is dropped, so the next try lists again.
  */
-export async function fetchYoutubeCaptions(video: YoutubeVideo): Promise<YoutubeCaptions> {
+export async function fetchYoutubeCaptions(video: CaptionVideo): Promise<YoutubeCaptions> {
   let listing: CaptionListing | null = null;
   return withResidentialProxy(
     video.url,

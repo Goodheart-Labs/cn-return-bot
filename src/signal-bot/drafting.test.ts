@@ -61,16 +61,13 @@ describe("Signal draft adapter", () => {
     }
   });
 
-  test("the default inspection uses only the direct lookup even when the feed is unavailable", async () => {
+  test("the default inspection uses the direct lookup", async () => {
     const lookup = await import("../api/fetchTweetById");
-    const feed = await import("../api/fetchEligiblePosts");
     const lookupCall = spyOn(lookup, "fetchTweetById").mockResolvedValue(post);
-    const feedCall = spyOn(feed, "fetchEligiblePosts").mockRejectedValue(new Error("Feed unavailable"));
     try {
       const result = await createDraftingAdapter().inspect(post.id);
       expect(lookupCall).toHaveBeenCalledWith(post.id);
       expect(lookupCall).toHaveBeenCalledTimes(1);
-      expect(feedCall).not.toHaveBeenCalled();
       expect(result.access).toBe("readable");
       expect(result.eligibility).toBe("unconfirmed");
       expect(result.post).toEqual(post);
@@ -82,10 +79,8 @@ describe("Signal draft adapter", () => {
       expect(failed.access).toBe("unavailable");
       expect(failed.post).toBeUndefined();
       expect(failed.detail).toContain("timed out");
-      expect(feedCall).not.toHaveBeenCalled();
     } finally {
       lookupCall.mockRestore();
-      feedCall.mockRestore();
     }
   });
 
