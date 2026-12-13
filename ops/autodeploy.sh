@@ -40,12 +40,10 @@ UNITS=(cn-claim-check cn-extraction cn-intake cn-fetch cn-walk cn-site-checks)
 YT_DLP_UPGRADE_STAMP="/var/lib/cn-autodeploy/yt-dlp-upgraded"
 # What pipx installs: normally "yt-dlp", the newest release on PyPI. A change
 # to this line installs on the next idle tick, without waiting out the day.
-# 2026-12-07: release 2026.12.06 fails every caption read we make
-# (player_client=web) with "cannot access local variable 'new_player_ytcfg'".
-# yt-dlp fixed it on master (#18196) but has not released it, so this pins a
-# master commit with the fix. Set it back to "yt-dlp" once a release newer than
-# 2026.12.06 is on PyPI; .github/actions/setup-youtube-captions pins the same.
-YT_DLP_SPEC="git+https://github.com/yt-dlp/yt-dlp.git@8a9aca7067428e6f51179854f51da86d2c8dfab9"
+# It can pin a commit when a release is broken, as it did from 2026-12-07 to
+# 2026-12-13 while 2026.12.06 crashed on every caption read we make (GOO-916);
+# .github/actions/setup-youtube-captions must then pin the same.
+YT_DLP_SPEC="yt-dlp"
 YT_DLP_UPGRADE_EVERY_MINUTES=1440
 # How soon a trial runs again when it could not reach YouTube at all, and the
 # exit code with which check-yt-dlp says so (src/pipeline/media/checkYtDlp.ts).
