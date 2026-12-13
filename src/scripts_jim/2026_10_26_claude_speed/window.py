@@ -34,9 +34,23 @@ def to_timestamp(date):
 
 
 def transcripts(dir_prefix, since):
-    """Main-thread transcripts of the repos whose session folders start with dir_prefix, written to after since."""
+    """Main-thread transcripts of the repos whose session folders start with dir_prefix, written to after since.
+
+    Transcripts of `claude -p` runs are left out. An experiment that runs Claude as a
+    judge starts one such run per item, and their time is the experiment's work, not
+    development."""
     return [f for f in glob.glob(f"{ROOT}/-home-jim-dev-repos-{dir_prefix}*/*.jsonl")
-            if os.path.getmtime(f) >= since and os.path.basename(os.path.dirname(f)) != AUDIT_SESSION_DIR]
+            if os.path.getmtime(f) >= since and os.path.basename(os.path.dirname(f)) != AUDIT_SESSION_DIR
+            and not is_print_mode_run(f)]
+
+
+def is_print_mode_run(path):
+    """True when the transcript comes from `claude -p`, which Claude Code records as the entrypoint sdk-cli."""
+    with open(path) as f:
+        for line in f:
+            if '"entrypoint":' in line:
+                return '"entrypoint":"sdk-cli"' in line
+    return False
 
 
 def background_subagent_transcripts(dir_prefix, since):
