@@ -12,3 +12,17 @@ export function isSubstackPostPage(pageUrl: string): boolean {
     return false;
   }
 }
+
+const SUBSTACK_HOST = /(^|\.)substack\.com$/;
+
+/** Whether a page of a Substack creator can be a post. On substack.com and its
+ *  subdomains isCheckablePage already knows every post address, Substack notes
+ *  included, so any page there passes this check. A custom-domain Substack is
+ *  recognized only through its author feed, so there only a /p/ page passes. */
+export function isSubstackCreatorPostPage(pageUrl: string): boolean {
+  try {
+    return SUBSTACK_HOST.test(new URL(pageUrl).hostname) || isSubstackPostPage(pageUrl);
+  } catch {
+    return false;
+  }
+}

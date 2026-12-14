@@ -15,7 +15,7 @@ import { genericScriptId } from "../../utils/genericScript";
 import { resolveReaderCanonical } from "../../utils/readerCanonical";
 import { priorityActiveLabel, type CreatorTarget } from "../../utils/creatorTarget";
 import { buildPriorityAction, headline } from "../../utils/pageStatus";
-import { isSubstackPostPage } from "../../utils/pageShape";
+import { isSubstackCreatorPostPage } from "../../utils/pageShape";
 import { isCheckablePage } from "@cn/core/checkablePages";
 import { capturePageFromTab } from "../../utils/pageCapture";
 import { addRequestedPage, getRequestedPages, NOTE_DISPLAY_SETTING } from "../../utils/settings";
@@ -324,8 +324,7 @@ function PrimaryAction({ state, counts, jumped, access }: {
   const pageUrl = state.kind === "item" ? state.item.url : state.pageUrl;
   const checkable = isCheckablePage(pageUrl);
   const creator = authorFeed.kind === "none" ? null : authorFeed.creator;
-  const substackFeed = creator?.feedType === "substack";
-  const postShaped = !substackFeed || isSubstackPostPage(pageUrl);
+  const postShaped = creator?.feedType !== "substack" || isSubstackCreatorPostPage(pageUrl);
   const requestable = checkable && postShaped && (state.kind === "no_item" || !isWholePageChecked(state.item));
 
   const noun = state.kind === "item" && extractYoutubeVideoId(state.item.url) ? "video" : "page";
