@@ -55,7 +55,16 @@ function OneNote({ note, tally, status, startOpen }: { note: TweetNote; tally: N
           focusRing,
         )}
       >
-        <Name />
+        {/* A closed card still says where the note stands. An open card says
+            it under the note's text instead. */}
+        <span className="flex min-w-0 items-center gap-3">
+          <Name />
+          {!open && (
+            <span className="min-w-0 overflow-hidden">
+              <StatusBadge status={status} footnote />
+            </span>
+          )}
+        </span>
         <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-control text-fg-subtle group-hover:bg-surface-hover group-hover:text-fg-secondary group-active:bg-surface-active">
           <ChevronIcon size={16} aria-hidden className={open ? "-rotate-90" : "rotate-90"} />
         </span>
