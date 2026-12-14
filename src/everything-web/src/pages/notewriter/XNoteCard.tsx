@@ -114,7 +114,7 @@ export function XNoteCard({ note, tally, showReviewers = false, translations, ch
           {note.views > 0 && ` · ${formatViews(note.views)} views`}
         </span>
       </div>
-      <LinkifiedText className="text-sm text-fg whitespace-pre-wrap [overflow-wrap:anywhere]" linkClassName="text-link hover:underline break-all" text={note.noteText} />
+      <LinkifiedText className="text-sm text-fg whitespace-pre-wrap [overflow-wrap:anywhere]" linkClassName="text-link visited:text-link-visited hover:underline break-all" text={note.noteText} />
       {translations?.note && (
         <div className="mt-2">
           <Translation text={translations.note} />

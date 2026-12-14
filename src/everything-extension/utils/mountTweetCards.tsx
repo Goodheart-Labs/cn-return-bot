@@ -17,6 +17,23 @@ const SCAN_DEBOUNCE_MS = 250;
 // sooner than this.
 const RETRY_AFTER_MS = 30_000;
 
+/** How far the tweet's text column starts from the card's left edge, in
+ *  pixels: the leftmost of the tweet's own runs of text (its author's name and
+ *  its words) and its row of counts. In a timeline that is beside the avatar,
+ *  on a tweet's own page the words run under it, full width. Null when none
+ *  is laid out. */
+function textIndent(article: Element, host: Element): number | null {
+  let left = Infinity;
+  for (const el of article.querySelectorAll("[dir], [role='group']")) {
+    if (el.closest("article") !== article || host.contains(el)) continue;
+    const rect = el.getBoundingClientRect();
+    if (rect.width > 0) left = Math.min(left, rect.left);
+  }
+  if (left === Infinity) return null;
+  const indent = Math.round(left - host.getBoundingClientRect().left);
+  return indent >= 0 ? indent : null;
+}
+
 interface Card {
   tweetId: string;
   /** Null while the shadow root is being made. */
@@ -65,7 +82,11 @@ export async function mountTweetCards(ctx: ContentScriptContext, hasNote: (tweet
       onMount(container, _shadow, host) {
         container.classList.add("cn-theme-root");
         const article = articleOf.get(tweetId);
-        if (article) container.classList.toggle("dark", isPageDark(article));
+        if (article) {
+          container.classList.toggle("dark", isPageDark(article));
+          const indent = textIndent(article, host);
+          if (indent !== null) container.style.setProperty("--cn-tweet-indent", `${indent}px`);
+        }
         card.mounted ??= { host, container, root: createRoot(container), remount: () => ui.mount(), remove: () => ui.remove() };
       },
       onRemove() {

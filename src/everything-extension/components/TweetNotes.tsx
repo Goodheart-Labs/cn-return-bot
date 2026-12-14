@@ -44,9 +44,11 @@ function OneNote({ note, tally, status, startOpen }: { note: TweetNote; tally: N
             <ChevronIcon size={16} aria-hidden className="-rotate-90" />
           </IconButton>
         ) : (
+          // As tall as the arrow button that replaces it, so the line with
+          // our name does not move when the note opens or closes.
           <button
             type="button"
-            className={buttonVariants({ variant: "link" }) + " text-sm"}
+            className={buttonVariants({ variant: "link" }) + " h-6 text-sm"}
             onClick={() => {
               setOpen(true);
               noteOpened("x", [note.noteId]);
@@ -58,7 +60,7 @@ function OneNote({ note, tally, status, startOpen }: { note: TweetNote; tally: N
       </div>
       {open && (
         <>
-          <LinkifiedText className="mt-2 text-sm text-fg whitespace-pre-wrap [overflow-wrap:anywhere]" linkClassName="text-link hover:underline break-all" text={note.note} />
+          <LinkifiedText className="mt-2 text-sm text-fg whitespace-pre-wrap [overflow-wrap:anywhere]" linkClassName="text-link visited:text-link-visited hover:underline break-all" text={note.note} />
           <div className="mt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
             <StatusBadge status={status} footnote />
             <span className="shrink-0 text-xs text-fg-muted">Written by AI</span>
@@ -111,7 +113,10 @@ export function TweetNotes({ notes, display, xDisplay }: { notes: TweetNote[]; d
   return (
     <EventShield>
       <OverlayLoginGate open={loginOpen} onOpenChange={setLoginOpen}>
-        <div className="flex flex-col gap-2 px-4 pb-3 pt-2 font-sans">
+        {/* The left edge follows the tweet's text column, which
+            mountTweetCards measures: beside the avatar in a timeline, full
+            width on a tweet's own page. */}
+        <div className="flex flex-col gap-2 pb-3 pr-4 pt-2 font-sans" style={{ paddingLeft: "var(--cn-tweet-indent, 16px)" }}>
           {shown.map(({ note, tally, status, shownAs }) => (
             <OneNote key={note.noteId} note={note} tally={tally} status={status} startOpen={shownAs === "open"} />
           ))}
