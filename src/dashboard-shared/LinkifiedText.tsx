@@ -26,16 +26,18 @@ function splitTrailingPunctuation(matched: string): { url: string; trailing: str
 
 // Where a long web address may wrap, as the Chicago Manual of Style has it:
 // after a slash, and before a dot, a hyphen and the other punctuation that
-// separates its parts. Never inside "://", and never inside a word, which
-// break-all did, so "commonnotes.net" could end a line as "commonno".
-const URL_BREAK = /(?<=[^:/]\/)(?!\/)|(?=[.?#&=_~%-])/;
+// separates its parts. Only in the path, though: a line that ends in
+// "https://en" and goes on with ".wikipedia.org" is harder to read than one
+// that moves the whole name down. Never inside a word either, which break-all
+// did, so "commonnotes.net" could end a line as "commonno".
+const URL_BREAK = /(?<=\/)|(?=[.?#&=_~%-])/;
 
 /** The address with a <wbr> at each place it may wrap. A <wbr> is not copied
  *  with the text, so a copied address stays whole. */
 function breakableUrl(url: string): ReactNode[] {
-  const [, scheme = "", rest = url] = url.match(/^(https?:\/\/)(.*)$/s) ?? [];
-  const parts = rest.split(URL_BREAK);
-  return parts.flatMap((part, i) => (i === 0 ? [scheme + part] : [<wbr key={i} />, part]));
+  const [, site = "", path = url] = url.match(/^(https?:\/\/[^/]*\/?)(.*)$/s) ?? [];
+  const parts = path.split(URL_BREAK).filter(Boolean);
+  return [site, ...parts.flatMap((part, i) => (i === 0 && !site ? [part] : [<wbr key={i} />, part]))];
 }
 
 // Renders text with every http and https URL turned into a clickable link. Each
