@@ -1,3 +1,4 @@
+import { RiExternalLinkFill } from "@remixicon/react";
 import { useEffect, useMemo, useState } from "react";
 import { TweetCard } from "../../../dashboard-shared/TweetCard";
 import { OurNoteCard } from "../../../dashboard-shared/OurNoteCard";
@@ -31,7 +32,7 @@ function SimilarTweetCard({ item }: { item: SimilarTweet }) {
           rel="noopener noreferrer"
           className="text-xs text-blue-500 hover:underline ml-auto"
         >
-          Open tweet ↗
+          Open tweet<RiExternalLinkFill size="1em" aria-hidden className="ml-1 inline-block align-[-0.125em]" />
         </a>
       </div>
       {item.tweet ? (
@@ -120,7 +121,7 @@ export function SimilarityPanel() {
             rel="noopener noreferrer"
             className="text-xs text-blue-500 hover:underline"
           >
-            Open source tweet ↗
+            Open source tweet<RiExternalLinkFill size="1em" aria-hidden className="ml-1 inline-block align-[-0.125em]" />
           </a>
         </div>
 

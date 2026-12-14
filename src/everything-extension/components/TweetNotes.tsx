@@ -7,8 +7,8 @@ import { RatingPanel, ratingQuestion, StatusBadge } from "@cn/features/notes/Not
 import { useMyVotes, useVoteOnTweetNote } from "@cn/features/notes/useVotes";
 import { VoteRatings } from "@cn/features/notes/VoteRatings";
 import { queryKeys } from "@cn/features/query/queryKeys";
-import { buttonVariants } from "@cn/ui/Button";
-import { IconButton } from "@cn/ui/IconButton";
+import { cn } from "@cn/ui/cn";
+import { focusRing } from "@cn/ui/focusRing";
 import { ChevronIcon, NoteStackIcon } from "@cn/ui/icons";
 import { LinkifiedText } from "../../dashboard-shared/LinkifiedText";
 import { noteOpened, watchSeen } from "../utils/noteViews";
@@ -37,30 +37,32 @@ function OneNote({ note, tally, status, startOpen }: { note: TweetNote; tally: N
   const vote = useVoteOnTweetNote();
   return (
     <div ref={(el) => watchSeen(el, "x", [note.noteId])} className="rounded-card border border-line bg-surface px-4 py-3">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <Name />
-        {open ? (
-          <IconButton label="Hide note" onClick={() => setOpen(false)}>
-            <ChevronIcon size={16} aria-hidden className="-rotate-90" />
-          </IconButton>
-        ) : (
-          // As tall as the arrow button that replaces it, so the line with
-          // our name does not move when the note opens or closes.
-          <button
-            type="button"
-            className={buttonVariants({ variant: "link" }) + " h-6 text-sm"}
-            onClick={() => {
-              setOpen(true);
-              noteOpened("x", [note.noteId]);
-            }}
-          >
-            Show note
-          </button>
+      {/* The whole line with our name is the toggle, and it reaches out over
+          the card's padding, to its edges: all of a closed card, the top of
+          an open one. The arrow is the same in both states and only turns,
+          so nothing on the line moves. */}
+      <button
+        type="button"
+        aria-expanded={open}
+        title={open ? "Hide note" : "Show note"}
+        onClick={() => {
+          if (!open) noteOpened("x", [note.noteId]);
+          setOpen(!open);
+        }}
+        className={cn(
+          "group -mx-4 -mt-3 flex w-[calc(100%+2rem)] items-center justify-between gap-3 rounded-card px-4 pt-3 text-left",
+          !open && "-mb-3 pb-3",
+          focusRing,
         )}
-      </div>
+      >
+        <Name />
+        <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-control text-fg-subtle group-hover:bg-surface-hover group-hover:text-fg-secondary group-active:bg-surface-active">
+          <ChevronIcon size={16} aria-hidden className={open ? "-rotate-90" : "rotate-90"} />
+        </span>
+      </button>
       {open && (
         <>
-          <LinkifiedText className="mt-2 text-sm text-fg whitespace-pre-wrap [overflow-wrap:anywhere]" linkClassName="text-link visited:text-link-visited hover:underline break-all" text={note.note} />
+          <LinkifiedText className="mt-2 text-sm text-fg whitespace-pre-wrap [overflow-wrap:anywhere]" linkClassName="text-link visited:text-link-visited hover:underline [overflow-wrap:anywhere]" text={note.note} />
           <div className="mt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
             <StatusBadge status={status} footnote />
             <span className="shrink-0 text-xs text-fg-muted">Written by AI</span>

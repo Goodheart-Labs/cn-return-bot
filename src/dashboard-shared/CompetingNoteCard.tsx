@@ -1,3 +1,4 @@
+import { RiExternalLinkFill } from "@remixicon/react";
 import { LinkifiedText } from "./LinkifiedText";
 import { communityNoteUrl } from "./communityNoteUrl";
 
@@ -36,7 +37,7 @@ export function CompetingNoteCard({
           rel="noopener noreferrer"
           className="text-xs text-blue-500 hover:underline ml-auto"
         >
-          View note ↗
+          View note<RiExternalLinkFill size="1em" aria-hidden className="ml-1 inline-block align-[-0.125em]" />
         </a>
       </div>
       <LinkifiedText className="text-gray-700 whitespace-pre-wrap" text={noteText ?? "No text"} />

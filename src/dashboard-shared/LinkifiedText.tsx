@@ -24,11 +24,27 @@ function splitTrailingPunctuation(matched: string): { url: string; trailing: str
   return { url, trailing };
 }
 
+// Where a long web address may wrap, as the Chicago Manual of Style has it:
+// after a slash, and before a dot, a hyphen and the other punctuation that
+// separates its parts. Never inside "://", and never inside a word, which
+// break-all did, so "commonnotes.net" could end a line as "commonno".
+const URL_BREAK = /(?<=[^:/]\/)(?!\/)|(?=[.?#&=_~%-])/;
+
+/** The address with a <wbr> at each place it may wrap. A <wbr> is not copied
+ *  with the text, so a copied address stays whole. */
+function breakableUrl(url: string): ReactNode[] {
+  const [, scheme = "", rest = url] = url.match(/^(https?:\/\/)(.*)$/s) ?? [];
+  const parts = rest.split(URL_BREAK);
+  return parts.flatMap((part, i) => (i === 0 ? [scheme + part] : [<wbr key={i} />, part]));
+}
+
 // Renders text with every http and https URL turned into a clickable link. Each
-// URL becomes its own anchor. Two links that sit next to each other are never
-// merged into one.
+// URL becomes its own anchor and is shown whole, with hints where it may wrap.
+// A link class should end in [overflow-wrap:anywhere], so that a part too long
+// for the line still breaks rather than overflow. Two links that sit next to
+// each other are never merged into one.
 // A caller on another design system passes its own `linkClassName`.
-export function LinkifiedText({ text, className, linkClassName = "text-blue-600 dark:text-blue-400 hover:underline break-all" }: {
+export function LinkifiedText({ text, className, linkClassName = "text-blue-600 dark:text-blue-400 hover:underline [overflow-wrap:anywhere]" }: {
   text: string;
   className?: string;
   linkClassName?: string;
@@ -50,7 +66,7 @@ export function LinkifiedText({ text, className, linkClassName = "text-blue-600 
         rel="noopener noreferrer"
         className={linkClassName}
       >
-        {url}
+        {breakableUrl(url)}
       </a>,
     );
     if (trailing) nodes.push(trailing);

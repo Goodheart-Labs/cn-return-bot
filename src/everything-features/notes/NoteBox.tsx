@@ -143,7 +143,7 @@ export function NoteBox({ note, status, sourcesOpen, question, children }: {
     <div>
       <LinkifiedText
         className="text-sm text-fg whitespace-pre-wrap"
-        linkClassName="text-link visited:text-link-visited hover:underline break-all"
+        linkClassName="text-link visited:text-link-visited hover:underline [overflow-wrap:anywhere]"
         text={noteText(note)}
       />
       {note.has_source_details && <SourceDetails open={!!sourcesOpen} noteId={note.id} />}

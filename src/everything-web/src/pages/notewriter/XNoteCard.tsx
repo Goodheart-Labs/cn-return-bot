@@ -1,3 +1,4 @@
+import { ExternalLinkIcon } from "@cn/ui/icons";
 import { useState, type ReactNode } from "react";
 import type { XNote } from "@cn/core/notewriter";
 import type { NoteTally } from "@cn/core/notes";
@@ -114,7 +115,7 @@ export function XNoteCard({ note, tally, showReviewers = false, translations, ch
           {note.views > 0 && ` · ${formatViews(note.views)} views`}
         </span>
       </div>
-      <LinkifiedText className="text-sm text-fg whitespace-pre-wrap [overflow-wrap:anywhere]" linkClassName="text-link visited:text-link-visited hover:underline break-all" text={note.noteText} />
+      <LinkifiedText className="text-sm text-fg whitespace-pre-wrap [overflow-wrap:anywhere]" linkClassName="text-link visited:text-link-visited hover:underline [overflow-wrap:anywhere]" text={note.noteText} />
       {translations?.note && (
         <div className="mt-2">
           <Translation text={translations.note} />
@@ -130,7 +131,7 @@ export function XNoteCard({ note, tally, showReviewers = false, translations, ch
         question={
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <a href={communityNoteUrl(note.noteId)} target="_blank" rel="noreferrer" className="font-semibold text-link hover:underline">
-              On X ↗
+              On X<ExternalLinkIcon size="1em" aria-hidden className="ml-1 inline-block align-[-0.125em]" />
             </a>
             <StatusBadge status={note.status} />
           </span>
