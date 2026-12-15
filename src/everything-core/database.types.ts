@@ -4221,6 +4221,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      everything_page_checkable: {
+        Args: { page_url: string }
+        Returns: boolean
+      }
       everything_passages_overlap: {
         Args: { a: string; b: string }
         Returns: boolean

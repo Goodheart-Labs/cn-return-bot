@@ -6,7 +6,7 @@ import { isWholePageChecked } from "@cn/core/wholePageChecked";
 import { fetchPrioritizedCreatorUrls } from "@cn/core/creators";
 import { submitNoteRequest } from "@cn/core/noteRequests";
 import { canonicalizePageUrl } from "@cn/core/pageUrls";
-import { isCheckablePage } from "@cn/core/checkablePages";
+import { fetchPageCheckable } from "@cn/core/checkablePages";
 import { signInWithTwitterInPopup } from "@cn/core/auth";
 import { answerRelayMessage } from "@cn/core/sessionRelayHost";
 import { track } from "@cn/core/analytics";
@@ -227,7 +227,18 @@ async function requestNoteOnSelection(tab: { id?: number; url?: string; title?: 
   // fetch, the same way the notes flow resolves it.
   const postUrl = await readerCanonical(href);
   const pageUrl = postUrl ? canonicalizePageUrl(postUrl, null) : canonicalizePageUrl(href, captured?.canonical ?? null);
-  if (!isCheckablePage(pageUrl)) {
+  // The rule lives in the database. When it cannot be asked, the request
+  // could not be sent either, so the click fails the same way a failed
+  // request does.
+  let checkable: boolean;
+  try {
+    checkable = await fetchPageCheckable(pageUrl);
+  } catch (err) {
+    console.warn("[common-notes] checkable lookup failed:", err);
+    flashBadge(tab.id, "!");
+    return;
+  }
+  if (!checkable) {
     await showRequestInfo(tab, "We can only check a post, article or video, not this page.");
     return;
   }

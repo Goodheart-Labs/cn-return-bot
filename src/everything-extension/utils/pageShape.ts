@@ -1,6 +1,6 @@
 /** What kind of page a URL points at. Which pages can be checked at all is
- *  decided by isCheckablePage in @cn/core/checkablePages. The creator question
- *  lives in creatorTarget.ts. */
+ *  decided by the database (fetchPageCheckable in @cn/core/checkablePages).
+ *  The creator question lives in creatorTarget.ts. */
 
 /** Substack post pages live under /p/, on subdomains and custom domains alike.
  *  The "we have not checked this yet" overlay only makes sense on a post, not
@@ -16,8 +16,8 @@ export function isSubstackPostPage(pageUrl: string): boolean {
 const SUBSTACK_HOST = /(^|\.)substack\.com$/;
 
 /** Whether a page of a Substack creator can be a post. On substack.com and its
- *  subdomains isCheckablePage already knows every post address, Substack notes
- *  included, so any page there passes this check. A custom-domain Substack is
+ *  subdomains the database's rule already knows every post address, Substack
+ *  notes included, so any page there passes this check. A custom-domain Substack is
  *  recognized only through its author feed, so there only a /p/ page passes. */
 export function isSubstackCreatorPostPage(pageUrl: string): boolean {
   try {

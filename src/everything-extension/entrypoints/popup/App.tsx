@@ -16,7 +16,7 @@ import { resolveReaderCanonical } from "../../utils/readerCanonical";
 import { priorityActiveLabel, type CreatorTarget } from "../../utils/creatorTarget";
 import { buildPriorityAction, headline } from "../../utils/pageStatus";
 import { isSubstackCreatorPostPage } from "../../utils/pageShape";
-import { isCheckablePage } from "@cn/core/checkablePages";
+import { fetchPageCheckable } from "@cn/core/checkablePages";
 import { capturePageFromTab } from "../../utils/pageCapture";
 import { addRequestedPage, getRequestedPages, NOTE_DISPLAY_SETTING } from "../../utils/settings";
 import { ActionButton, type StatusAction } from "../../components/ActionButton";
@@ -31,7 +31,9 @@ type PageState =
   | { kind: "loading" }
   | { kind: "unsupported" } // The page is not http or https.
   | { kind: "load_failed" } // The backend could not be reached.
-  | { kind: "no_item"; origin: string; pageUrl: string }
+  // Whether the page can be checked at all. A page with an item always can,
+  // because the database refuses items for any other page.
+  | { kind: "no_item"; origin: string; pageUrl: string; checkable: boolean }
   | { kind: "item"; origin: string; item: PageItem; notes: NoteRow[] };
 
 async function activeTab() {
@@ -49,8 +51,8 @@ async function loadPageState(): Promise<PageState> {
   const origin = new URL(url).origin;
   const pageUrl = normalizePageUrl((await resolveReaderCanonical(url)) ?? url);
   try {
-    const item = await fetchItemForUrl(pageUrl);
-    if (!item) return { kind: "no_item", origin, pageUrl };
+    const [item, checkable] = await Promise.all([fetchItemForUrl(pageUrl), fetchPageCheckable(pageUrl)]);
+    if (!item) return { kind: "no_item", origin, pageUrl, checkable };
     return { kind: "item", origin, item, notes: await fetchPageNotes(item.id) };
   } catch {
     return { kind: "load_failed" };
@@ -318,11 +320,11 @@ function PrimaryAction({ state, counts, jumped, access }: {
   // was checked, still gets the offer. A custom-domain Substack is recognized
   // only through its author feed, so its homepage and archive pages are held
   // to the post rule here.
-  // A front page, feed, search or chat can never be checked (isCheckablePage
+  // A front page, feed, search or chat can never be checked (migration 224
   // explains the rule), so it gets neither a status line nor the request
   // button. The creator button still shows, for example on a YouTube channel.
   const pageUrl = state.kind === "item" ? state.item.url : state.pageUrl;
-  const checkable = isCheckablePage(pageUrl);
+  const checkable = state.kind === "item" || state.checkable;
   const creator = authorFeed.kind === "none" ? null : authorFeed.creator;
   const postShaped = creator?.feedType !== "substack" || isSubstackCreatorPostPage(pageUrl);
   const requestable = checkable && postShaped && (state.kind === "no_item" || !isWholePageChecked(state.item));
