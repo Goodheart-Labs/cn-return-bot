@@ -1,4 +1,5 @@
--- Common Notes checks only pages that are one fixed piece of writing (GOO-971).
+-- Common Notes refuses to check front pages, feeds, profiles, searches and
+-- chats on the sites whose addresses it knows, and a few hosts entirely (GOO-971).
 --
 -- Readers could request a check of any page through the extension's
 -- right-click menu, which had no rule about the page. So the database holds

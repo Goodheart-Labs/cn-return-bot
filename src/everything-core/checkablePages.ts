@@ -1,15 +1,16 @@
 import { extractYoutubeVideoId } from "./pageUrls";
 
-/* Which pages Common Notes can check at all. A check needs one fixed piece of
- * writing: a post, a video, an article. Front pages, feeds, inboxes, profiles,
- * searches and chats change with every visit or belong to one reader. A check
- * of such a page is wasted, and its item row made the extension draw a
- * "checked" badge on every link to it, such as YouTube's own logo.
+/* Which pages Common Notes refuses to check. Front pages, feeds, inboxes,
+ * profiles, searches and chats change with every visit or belong to one
+ * reader. A check of such a page is wasted, and its item row made the
+ * extension draw a "checked" badge on every link to it, such as YouTube's own
+ * logo. But the rule can only refuse such pages where it recognizes them.
  *
- * On the platforms whose addresses we know, only a post or video page passes.
- * A few hosts never pass at all. Every other site passes, because we cannot
- * tell its posts from its front page by the address alone, and many single
- * page sites, such as ai-2027.com, are checkable at their root.
+ * On YouTube, X, substack.com and the three forums we know the addresses of
+ * posts and videos, so only those pass there. A few hosts never pass at all.
+ * Every other site passes with every page, its front page included, because
+ * we cannot tell its posts from its front page by the address alone, and many
+ * single page sites, such as ai-2027.com, are checkable at their root.
  *
  * The database has a copy of this rule, `everything_page_checkable`, last
  * changed in migration 223. It refuses note requests and items for other

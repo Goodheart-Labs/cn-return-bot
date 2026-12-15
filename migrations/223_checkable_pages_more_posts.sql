@@ -1,7 +1,8 @@
 -- More pages count as checkable (GOO-971, after migration 222).
 --
--- Migration 222 refused note requests and items for pages that are not one
--- fixed piece of writing. Its rule also refused three kinds of page that are:
+-- Migration 222 refused note requests and items for pages it recognizes as
+-- front pages, feeds, profiles, searches or chats. Its rule also refused three
+-- kinds of page that are posts:
 -- the posts of LessWrong's book collections (/rationality/, /codex/ and
 -- /hpmor/), long-form X Articles (/<handle>/article/<id> and
 -- /i/article/<id>), and Google Docs, which the Google block caught. This
