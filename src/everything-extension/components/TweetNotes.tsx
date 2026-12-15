@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { fetchNoteTallies, type NoteTally } from "@cn/core/notes";
 import { noteStatus, noteTallyVisible, type NoteStatus } from "@cn/core/noteScore";
@@ -103,24 +103,28 @@ function displayOf(note: TweetNote, status: NoteStatus, display: NoteDisplaySett
 
 /** Every note we have on one tweet, each in its own card. A note whose
  *  display is "hide" stays away, an "open" one starts open, and a collapsed
- *  one waits behind one line with our name. */
-export function TweetNotes({ notes, display, xDisplay }: { notes: TweetNote[]; display: NoteDisplaySettings; xDisplay: XNoteDisplaySettings }) {
+ *  one waits behind one line with our name. `onEmpty` hears whether there is
+ *  any card to see, before the browser paints. */
+export function TweetNotes({ notes, display, xDisplay, onEmpty }: { notes: TweetNote[]; display: NoteDisplaySettings; xDisplay: XNoteDisplaySettings; onEmpty: (empty: boolean) => void }) {
   const [loginOpen, setLoginOpen] = useState(false);
   const ids = notes.map((note) => note.noteId);
   const tallies = useQuery({ queryKey: queryKeys.noteTalliesOf(ids), queryFn: () => fetchNoteTallies(ids) });
   // The votes decide whether a Common Notes note starts open, so the cards
   // wait for them instead of opening or closing under the reader a moment
   // later.
-  if (!tallies.data) return null;
-  const tallyOf = new Map(tallies.data.map((tally) => [tally.id, tally]));
-  const shown = notes
+  const tallyOf = new Map(tallies.data?.map((tally) => [tally.id, tally]));
+  const shown = (tallies.data ? notes : [])
     .map((note) => {
       const tally = tallyOf.get(note.noteId);
       const status = tally ? noteStatus(tally) : ("needs_ratings" as const);
       return { note, tally, status, shownAs: displayOf(note, status, display, xDisplay) };
     })
     .filter(({ shownAs }) => shownAs !== "hide");
-  if (!shown.length) return null;
+  const empty = !shown.length;
+  useLayoutEffect(() => {
+    onEmpty(empty);
+  }, [empty, onEmpty]);
+  if (empty) return null;
   return (
     <EventShield>
       <OverlayLoginGate open={loginOpen} onOpenChange={setLoginOpen}>

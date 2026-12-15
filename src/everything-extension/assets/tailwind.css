@@ -94,3 +94,8 @@
 :host(common-notes-tweet[data-in-column]) {
   --cn-tweet-inline: 0px;
 }
+/* With no card to show, the element must not count as a row: X's column keeps
+ * a gap between its rows, however small they are. */
+:host(common-notes-tweet[data-empty]) {
+  display: none !important;
+}

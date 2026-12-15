@@ -130,7 +130,8 @@ function commonAncestor(a: Element, b: Element): Element | null {
  *  On a tweet's own page the time it was posted follows the words, as a link
  *  to the tweet itself, and X's note box sits just above that line. In a
  *  timeline that link is in the header, above the words, and X's note box
- *  sits just above the row of counts. Null when neither is found, for
+ *  sits just above the row of counts. That row is the tweet's last group: a
+ *  video player is a group too, and comes before it. Null when neither is found, for
  *  example in a tweet without words; the card then goes at the tweet's end. */
 export function cardSpot(article: Element, tweetId: string): Element | null {
   const own = (el: Element) => el.closest(TWEET_ARTICLE) === article;
@@ -143,7 +144,7 @@ export function cardSpot(article: Element, tweetId: string): Element | null {
   for (const el of article.querySelectorAll("[dir], a[href], [role='group']")) {
     if (el === words) afterWords = true;
     else if (!own(el)) continue;
-    else if (el.matches("[role='group']")) counts ??= el;
+    else if (el.matches("[role='group']")) counts = el;
     else if (afterWords && !postedAt && el.matches("a[href]") && (el.getAttribute("href") ?? "").replace(/[?#].*$/, "").endsWith(`/status/${tweetId}`)) postedAt = el;
   }
   const below = postedAt ?? counts;

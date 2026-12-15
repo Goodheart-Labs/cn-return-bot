@@ -20,7 +20,7 @@ const RETRY_AFTER_MS = 30_000;
 interface Card {
   tweetId: string;
   /** Null while the shadow root is being made. */
-  mounted: { host: HTMLElement; container: HTMLElement; root: Root; remount: () => void; remove: () => void } | null;
+  mounted: { host: HTMLElement; container: HTMLElement; root: Root; remount: () => void; remove: () => void; onEmpty: (empty: boolean) => void } | null;
 }
 
 /** Draws our notes under every tweet on the page that has one, for as long as
@@ -45,7 +45,7 @@ export async function mountTweetCards(ctx: ContentScriptContext, hasNote: (tweet
     card.mounted?.root.render(
       <QueryClientProvider client={queryClient}>
         <PillPaletteFromSettings>
-          <TweetNotes notes={notesOf.get(card.tweetId) ?? []} display={display} xDisplay={xDisplay} />
+          <TweetNotes notes={notesOf.get(card.tweetId) ?? []} display={display} xDisplay={xDisplay} onEmpty={card.mounted.onEmpty} />
         </PillPaletteFromSettings>
       </QueryClientProvider>,
     );
@@ -72,7 +72,7 @@ export async function mountTweetCards(ctx: ContentScriptContext, hasNote: (tweet
         container.classList.add("cn-theme-root");
         const article = articleOf.get(tweetId);
         if (article) container.classList.toggle("dark", isPageDark(article));
-        card.mounted ??= { host, container, root: createRoot(container), remount: () => ui.mount(), remove: () => ui.remove() };
+        card.mounted ??= { host, container, root: createRoot(container), remount: () => ui.mount(), remove: () => ui.remove(), onEmpty: (empty) => void host.toggleAttribute("data-empty", empty) };
       },
       onRemove() {
         card.mounted?.root.unmount();

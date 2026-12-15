@@ -109,6 +109,11 @@ describe("where our card goes in a saved tweet", () => {
     expect(spot.parentElement!.querySelector("[data-post-avatar]")).toBeNull();
   });
 
+  test("a timeline tweet with a video: above the counts, not above the player", () => {
+    const article = body(`<article><div><a href="/alice"><img alt="@alice"></a><a href="/alice/status/222">3h</a></div><div><div dir="auto">Look at this</div><div id="media"><div role="group" aria-label="Video"></div></div><div id="counts"><div role="group"></div></div></div></article>`).querySelector("article")!;
+    expect(cardSpot(article, "222")?.id).toBe("counts");
+  });
+
   test("a tweet without words has no spot, and the card goes at its end", () => {
     const article = body(`<article><a href="/alice"><img alt="@alice"></a><a href="/alice/status/222">3h</a><div role="group"></div></article>`).querySelector("article")!;
     expect(cardSpot(article, "222")).toBeNull();
