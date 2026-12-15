@@ -33,7 +33,7 @@ export interface PaperNote extends NewNote {
 
 /** Words that accuse someone. The groups that found the matches make no claim
  *  about how they came about, so our notes may not either. */
-const ACCUSES = /\b(fraud\w*|fabricat\w*|fak(e|ed|es|ing)|falsif\w*|misconduct|made[- ]up|invented|cheat\w*|dishonest\w*|forge[dr]?\w*|doctored|fudg\w+|manipulat\w+|plagiari\w+|lied|lying)\b/i;
+const ACCUSES = /\b(fraud\w*|fabricat\w*|fak(e|ed|es|ing)|falsif\w*|misconduct|made[- ]up|invented|cheat\w*|dishonest\w*|forge|forged|forgery|forging|doctored|fudg\w+|manipulat\w+|plagiari\w+|lied|lying)\b/i;
 
 const squeeze = (text: string) => text.toLowerCase().replace(/\s+/g, " ").trim();
 
@@ -72,16 +72,12 @@ if (import.meta.main) {
   if (!file || (flag && flag !== "--live")) throw new Error("Usage: bun run src/notewriters/paperNotes.ts <notes.json> [--live]");
   const live = flag === "--live";
   for (const note of JSON.parse(readFileSync(file, "utf8")) as PaperNote[]) {
-    const why = refusal(note);
-    if (why) console.log(`LEFT OUT ${note.url}: ${why}`);
-    else if (!live) console.log(`passes the checks ${note.url}`);
-    else {
-      try {
-        console.log(`${await post(note)} ${note.url}`);
-      } catch (error) {
-        console.log(`FAILED ${note.url}: ${error instanceof Error ? error.message : error}`);
-        process.exitCode = 1;
-      }
+    try {
+      const why = refusal(note);
+      console.log(`${why ? `LEFT OUT, ${why}` : live ? await post(note) : "passes the checks"} ${note.url}`);
+    } catch (error) {
+      console.log(`FAILED ${note.url}: ${error instanceof Error ? error.message : error}`);
+      process.exitCode = 1;
     }
   }
 }
