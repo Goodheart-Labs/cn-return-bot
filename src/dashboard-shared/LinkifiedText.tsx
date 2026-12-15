@@ -32,16 +32,30 @@ function splitTrailingPunctuation(matched: string): { url: string; trailing: str
 // did, so "commonnotes.net" could end a line as "commonno".
 const URL_BREAK = /(?<=\/)|(?=[.?#&=_~%-])/;
 
+/** A path with its letters as the reader writes them, the way a browser's
+ *  address bar shows it: "%D8%AF%D8%A8%D9%8A" becomes "دبي". Escaped ASCII
+ *  such as %20 and %2F stays, because it would change where the address seems
+ *  to end or split, and so do invisible characters and broken escapes. */
+function readablePath(path: string): string {
+  return path.replace(/(?:%[89a-f][0-9a-f])+/gi, (escaped) => {
+    try {
+      return [...decodeURIComponent(escaped)].map((char) => (/[\p{L}\p{M}\p{N}\p{P}]/u.test(char) ? char : encodeURIComponent(char))).join("");
+    } catch {
+      return escaped;
+    }
+  });
+}
+
 /** The address with a <wbr> at each place it may wrap. A <wbr> is not copied
  *  with the text, so a copied address stays whole. */
 function breakableUrl(url: string): ReactNode[] {
   const [, site = "", path = url] = url.match(/^(https?:\/\/[^/]*\/?)(.*)$/s) ?? [];
-  const parts = path.split(URL_BREAK).filter(Boolean);
+  const parts = readablePath(path).split(URL_BREAK).filter(Boolean);
   return [site, ...parts.flatMap((part, i) => (i === 0 && !site ? [part] : [<wbr key={i} />, part]))];
 }
 
 // Renders text with every http and https URL turned into a clickable link. Each
-// URL becomes its own anchor and is shown whole, with hints where it may wrap.
+// URL becomes its own anchor and is shown whole, with readable letters and hints where it may wrap.
 // A link class should end in [overflow-wrap:anywhere], so that a part too long
 // for the line still breaks rather than overflow. Two links that sit next to
 // each other are never merged into one.
