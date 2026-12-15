@@ -1,0 +1,38 @@
+-- The extension asks this database whether a page can be checked (GOO-971).
+--
+-- Until now the extension carried a TypeScript copy of everything_page_checkable
+-- and a test kept the two copies in step. A change to the rule then reached
+-- readers only with the next store release of the extension, days later. The
+-- popup and the right-click request already send the page's address to the
+-- database, so asking this function costs no privacy. The extension now calls
+-- it through the API (fetchPageCheckable in src/everything-core/checkablePages.ts),
+-- and this function is the only copy of the rule. Only the function's comment
+-- changes here.
+--
+-- The rule. A check of a front page, feed, inbox, profile, search or chat is
+-- wasted: such a page changes with every visit or belongs to one reader. Its
+-- item row also made the extension draw a "checked" badge on every link to it,
+-- such as YouTube's own logo. The rule can refuse such pages only where it
+-- recognizes them.
+-- - On YouTube, X, substack.com, *.substack.com and the three forums we know
+--   what the address of a post or video looks like, so only those pass there.
+-- - A few hosts never pass: commonnotes.net, the reader's own machine, chat
+--   apps, search engines (every Google domain and app except a Google Doc) and
+--   extension stores. On claude.ai only a published artifact passes.
+-- - Every other site passes with every page, its front page included, because
+--   we cannot tell its posts from its front page by the address alone, and
+--   many single page sites, such as ai-2027.com, are checkable at their root.
+-- The address shapes and the reason for each are in migrations 222 and 223.
+--
+-- To change the rule, create or replace the function in a new migration and
+-- give it a verify file with example addresses and the expected answers, as
+-- 223_checkable_pages_more_posts.verify.sql does. A stricter rule also has to
+-- remove the stored rows it refuses, or the check constraints of migration 222
+-- no longer hold for them.
+--
+-- ORDER: any time. The function itself does not change, and anon can already
+-- call it.
+-- UNDO: nothing to undo.
+
+comment on function everything_page_checkable(text) is
+  'Whether Common Notes can check the page at this address: a post, article or video page on the platforms whose addresses we know, a Google Doc, never our own site, local machines, chats, search engines or extension stores, and any page elsewhere. The only copy of the rule: the extension asks it through the API, and the check constraints on everything_items and everything_note_requests use it (migrations 222 to 224).';

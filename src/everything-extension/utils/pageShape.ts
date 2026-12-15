@@ -1,9 +1,6 @@
-/** What kind of page a URL points at. These answer the note-request button's
- *  question ("is there anything here worth asking us to check?"), not the
- *  creator question, which lives in creatorTarget.ts. */
-
-import { extractYoutubeVideoId } from "@cn/core/pageUrls";
-import { forumOrigin, isForumPostPage } from "./creatorTarget";
+/** What kind of page a URL points at. Which pages can be checked at all is
+ *  decided by the database (fetchPageCheckable in @cn/core/checkablePages).
+ *  The creator question lives in creatorTarget.ts. */
 
 /** Substack post pages live under /p/, on subdomains and custom domains alike.
  *  The "we have not checked this yet" overlay only makes sense on a post, not
@@ -16,20 +13,15 @@ export function isSubstackPostPage(pageUrl: string): boolean {
   }
 }
 
-/** Whether requesting a check makes sense for this URL. On the platforms
- *  whose URL shapes we know, only an actual post or video is checkable:
- *  youtube.com must be a watch page, a substack.com host must be a /p/ post
- *  (so messages, inboxes and profiles offer nothing), a forum host must be a
- *  /posts/ page. Any other site keeps the offer, because we cannot know its
- *  URL shapes and a wrong guess would hide the feature. The search-engine
- *  exclusion lives separately in the popup. */
-export function requestMakesSenseForUrl(pageUrl: string): boolean {
+const SUBSTACK_HOST = /(^|\.)substack\.com$/;
+
+/** Whether a page of a Substack creator can be a post. On substack.com and its
+ *  subdomains the database's rule already knows every post address, Substack
+ *  notes included, so any page there passes this check. A custom-domain Substack is
+ *  recognized only through its author feed, so there only a /p/ page passes. */
+export function isSubstackCreatorPostPage(pageUrl: string): boolean {
   try {
-    const url = new URL(pageUrl);
-    if (/(^|\.)youtube\.com$/.test(url.hostname)) return !!extractYoutubeVideoId(pageUrl);
-    if (/(^|\.)substack\.com$/.test(url.hostname)) return isSubstackPostPage(pageUrl);
-    if (forumOrigin(pageUrl)) return isForumPostPage(pageUrl);
-    return true;
+    return SUBSTACK_HOST.test(new URL(pageUrl).hostname) || isSubstackPostPage(pageUrl);
   } catch {
     return false;
   }

@@ -794,6 +794,7 @@ export type Database = {
           started_at: string | null
           status: string
           title: string | null
+          update_recheck_at: string | null
           url: string
         }
         Insert: {
@@ -829,6 +830,7 @@ export type Database = {
           started_at?: string | null
           status?: string
           title?: string | null
+          update_recheck_at?: string | null
           url: string
         }
         Update: {
@@ -864,6 +866,7 @@ export type Database = {
           started_at?: string | null
           status?: string
           title?: string | null
+          update_recheck_at?: string | null
           url?: string
         }
         Relationships: [
@@ -4218,6 +4221,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      everything_page_checkable: {
+        Args: { page_url: string }
+        Returns: boolean
+      }
       everything_passages_overlap: {
         Args: { a: string; b: string }
         Returns: boolean
@@ -4504,6 +4511,14 @@ export type Database = {
         Returns: Json
       }
       everything_tweet_id: { Args: { p_url: string }; Returns: string }
+      everything_update_recheck_pages: {
+        Args: { p_days: number; p_limit?: number; p_readers: number }
+        Returns: {
+          id: string
+          readers: number
+          url: string
+        }[]
+      }
       everything_update_x_post: {
         Args: {
           p_draft_id: string

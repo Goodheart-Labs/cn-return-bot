@@ -28,7 +28,7 @@ import { getRequestedPages } from "./settings";
 export interface MenuPage {
   url: string;
   title: string;
-  noun: "video" | "post";
+  noun: "video" | "post" | "note";
   /** True when the menu belongs to the page the reader has open, such as the
    *  menu under the playing video. Such a check goes through the background,
    *  which reads the page's text and follows the check with the progress
