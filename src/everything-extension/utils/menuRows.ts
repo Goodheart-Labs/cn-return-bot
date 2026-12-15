@@ -95,7 +95,7 @@ const NATIVE_ROW_SELECTOR = '[role="menuitem"]';
 // A click on a menu button that opens no menu within this time leaves
 // nothing behind.
 const MENU_OPEN_WAIT_MS = 1500;
-const FAILURE_HEADLINE = "Could not start the check. Please try again.";
+export const FAILURE_HEADLINE = "Could not start the check. Please try again.";
 
 /** The rows for one page. A row is left out when it would ask for work we
  *  already do: a page we read in full, a page the reader already asked for,
@@ -122,7 +122,7 @@ async function rowsFor(subject: MenuSubject): Promise<MenuRow[]> {
  *  full there. Another page sends the words the site's file read off it, if
  *  any, and otherwise the pipeline fetches the page itself. Either way the
  *  progress card in this tab is the confirmation. */
-async function checkPage(page: MenuPage, creator: CreatorTarget | null): Promise<string | null> {
+export async function checkPage(page: MenuPage, creator: CreatorTarget | null): Promise<string | null> {
   if (page.current) {
     // The background runs the right-click menu's "Check this page" for the
     // tab the message came from.

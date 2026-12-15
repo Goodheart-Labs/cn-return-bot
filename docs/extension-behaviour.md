@@ -100,6 +100,8 @@ The card must not pass for something X drew. It uses our colours and type, says 
 
 A tweet without a note gets the row "Check this post" in its own More menu (see Three-dot menus).
 
+It also gets a small button with our note marker in its header, just left of X's More button, that asks for the same check with one press. The row alone was hard to find: in the first 40 hours of 0.7.0, 3 of 411 devices pressed it, while the tweets they asked about drew nearly every view the cards on x.com had. The button is grey like X's own header icons, with a grey tint under the pointer, and its tooltip says "Check this post with Common Notes". It is left off a tweet that has a note, a tweet we read and found nothing on, and a tweet you already asked about. It counts against the same 5 checks a day as the row. X draws a tweet anew every few seconds, so a button X dropped is put back when the page is next read. (`utils/tweetCheckButtons.ts`, `utils/mountTweetCheckButtons.ts`)
+
 X renames its classes and test ids often, so the extension reads none of them. A tweet is an `<article>`, and it names itself through the link to its own page, `/<handle>/status/<id>`. `utils/tweets.test.ts` runs this against tweets saved from x.com; when X changes its markup, save the pages again and make that test pass. (`utils/tweets.ts`)
 
 ## Listing badges
