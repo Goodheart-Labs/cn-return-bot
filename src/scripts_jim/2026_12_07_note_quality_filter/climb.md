@@ -115,3 +115,18 @@ Jim ran only v8 on the test set, 3 samples per note, after the climb ended. It p
 Threshold chosen on training, checked on validation: the threshold on X's score with the best training J is 0.337. On training it passes 54% of helpful and 14% of unhelpful notes (5 of 37), J 0.41. On validation it passes 55% of helpful and 44% of unhelpful notes (4 of 9), J 0.11. Thresholds with almost the same training J, such as 0.12, give a validation J of -0.02, so the validation result depends heavily on a few of its 9 unhelpful notes.
 
 The same threshold of 0.337 on the test set, which Jim asked for after v8's test run: of the 66 test notes with a score, it passes 60% of helpful and 46% of unhelpful notes (6 of 13), J 0.14, and X's score has an AUC of 0.64 there. On the same 66 notes v8 passes 64% of helpful and 23% of unhelpful notes, J 0.41, AUC 0.75. The average of the two rankings reaches 0.73, so adding X's score does not help v8 on the test notes.
+
+## Fable as the judge (GOO-974)
+
+v8's setup with Claude Fable 5.2 in place of Claude Opus 5.5: the same prompt (`data/judge_prompt_v6.md`), the writer's full input, no tools and high effort. The run is `v8-fable`, with the same sample counts as v8's Opus answers: 2 per note on validation and 3 on test.
+
+| Set | Judge | Pass helpful | Pass unhelpful | J | Precision | AUC |
+|---|---|---|---|---|---|---|
+| Validation (66 helpful, 14 unhelpful) | Opus | 67% | 43% | 0.25 | 88% | 0.72 |
+| Validation | Fable | 87% | 43% | 0.44 | 91% | 0.82 |
+| Test (67 helpful, 13 unhelpful) | Opus | 71% | 23% | 0.48 | 94% | 0.78 |
+| Test | Fable | 84% | 26% | 0.58 | 94% | 0.77 |
+
+Fable passes many more helpful notes and about the same share of unhelpful ones. The 90% interval of Fable's J minus Opus's J is +0.02 to +0.38 on validation and +0.02 to +0.18 on test, so the gain is above zero on both sets. Its probability separates the notes better than Opus's on validation and as well on test.
+
+A Fable judgement costs about $0.62 against Opus's $0.32, and takes 10 s against 15 s. Thinking took the same number of tokens on the pilot note (about 380 each), so the cost doubles only because Fable's tokens cost twice as much. The whole run, 400 judgements and one pilot, cost $251 of API-equivalent cost on Jim's main account. The first judgement of a run costs about $2.80, because it writes the shared prompt into the cache. A later sample of the same note cost as much as its first, so the note's own input is not served from the cache across Claude Code sessions.
