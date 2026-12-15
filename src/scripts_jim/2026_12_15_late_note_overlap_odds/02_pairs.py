@@ -56,7 +56,7 @@ def add_pair_features(pairs: pl.DataFrame, ai_authors: set[str]) -> pl.DataFrame
     a_helpful_before_b = (
         (pl.col("firstNonNMRStatus_a") == HELPFUL)
         & (pl.col("timestampMillisOfFirstNonNMRStatus_a") <= pl.col("createdAtMillis_b"))
-    )
+    ).fill_null(False)
     post_created_ms = (pl.col("tweetId").cast(pl.Int64) // (1 << SNOWFLAKE_TIME_SHIFT)) + SNOWFLAKE_EPOCH_MS
     return pairs.with_columns(
         gap_hours.alias("gap_hours"),

@@ -15,10 +15,13 @@ from pathlib import Path
 import polars as pl
 
 DATA_DIR = Path.home() / "dev/data/goo-973"
-SAMPLE_FILE = DATA_DIR / "judge_sample.parquet"
-OUT_FILE = DATA_DIR / "judgements.jsonl"
+# A run names its input and output by a prefix: "judge" reads judge_sample.parquet and writes
+# judge_verdicts.jsonl. Every input row needs tweetId, summary_a and summary_b.
+RUN_PREFIX = sys.argv[1] if len(sys.argv) > 1 else "judge"
+SAMPLE_FILE = DATA_DIR / f"{RUN_PREFIX}_sample.parquet"
+OUT_FILE = DATA_DIR / f"{RUN_PREFIX}_verdicts.jsonl"
 PAIRS_PER_CALL = 20
-PARALLEL_CALLS = 6
+PARALLEL_CALLS = 16
 CALL_TIMEOUT_SECONDS = 600
 
 SYSTEM_PROMPT = """You compare pairs of Community Notes written on the same X post. Note A was written first, note B later.
@@ -63,8 +66,6 @@ def main() -> None:
     if OUT_FILE.exists():
         done = {json.loads(line)["tweetId"] for line in OUT_FILE.read_text().splitlines() if line.strip()}
     rows = [r for r in pl.read_parquet(SAMPLE_FILE).to_dicts() if r["tweetId"] not in done]
-    limit = int(sys.argv[1]) if len(sys.argv) > 1 else len(rows)
-    rows = rows[:limit]
     batches = [rows[i : i + PAIRS_PER_CALL] for i in range(0, len(rows), PAIRS_PER_CALL)]
     print(f"{len(rows)} pairs in {len(batches)} calls", file=sys.stderr)
     with ThreadPoolExecutor(PARALLEL_CALLS) as pool, OUT_FILE.open("a") as out:
