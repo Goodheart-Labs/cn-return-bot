@@ -206,7 +206,10 @@ def main() -> None:
     model_file.write_text(run_model)
     examples = example_tweets(prompt)
     notes = [row for row in select_notes(args, rows) if row["tweet_id"] not in examples]
-    jobs = [(row["note_id"], sample) for row in notes for sample in range(1, args.samples + 1)]
+    # Every note's first sample runs before any second sample. Claude Code
+    # caches the prompt for an hour, so a later sample of a note reads the
+    # note's input from the cache instead of paying for it again.
+    jobs = [(row["note_id"], sample) for sample in range(1, args.samples + 1) for row in notes]
     todo = [(note_id, sample) for note_id, sample in jobs if not answer_path(run_dir, note_id, sample).exists()]
     print(f"{len(notes)} notes, {len(jobs)} judgements, {len(todo)} still to make")
     if todo:
