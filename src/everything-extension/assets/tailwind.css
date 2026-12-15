@@ -83,3 +83,14 @@
   right: 16px !important;
   z-index: 2147483001 !important;
 }
+
+/* The card under a tweet. It is a block, so it takes the width of the column
+ * it sits in. In X's text column (data-in-column, set by mountTweetCards) it
+ * needs no side padding of its own: the column already lines it up with the
+ * tweet's words. */
+:host(common-notes-tweet) {
+  display: block !important;
+}
+:host(common-notes-tweet[data-in-column]) {
+  --cn-tweet-inline: 0px;
+}

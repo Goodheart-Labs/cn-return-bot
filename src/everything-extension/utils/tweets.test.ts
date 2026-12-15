@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "fs";
 import { parseHTML } from "linkedom";
-import { tweetAround, tweetOf, tweetsIn } from "./tweets";
+import { cardSpot, tweetAround, tweetOf, tweetsIn } from "./tweets";
 
 // The two fixtures are the tweets of real pages of x.com, saved on 2026-12-09
 // in headless Chromium without an account: a tweet's own page with two
@@ -87,5 +87,30 @@ describe("a tweet that links more than one tweet", () => {
     expect(tweetsIn(nested, "https://x.com/home").map((tweet) => tweet.tweetId)).toEqual(["222", "111"]);
     const words = body('<article><a href="/alice">A</a><a href="/alice/status/222">2h</a><div dir="auto">Outer</div><article><a href="/bob/status/111">1h</a><div dir="auto">Inner</div></article></article>');
     expect(tweetsIn(words, "https://x.com/home").map((tweet) => tweet.text)).toEqual(["Outer", "Inner"]);
+  });
+});
+
+describe("where our card goes in a saved tweet", () => {
+  test("a tweet's own page: just above the line with the time it was posted", () => {
+    const document = page("x-status-page.html");
+    const [tweet] = tweetsIn(document, "https://x.com/Seanald_Connery/status/2130448337816142177");
+    const spot = cardSpot(tweet!.article, tweet!.tweetId)!;
+    expect(spot.querySelector('a[href$="/status/2130448337816142177"]')).not.toBeNull();
+    expect(spot.textContent).not.toContain(tweet!.text.slice(0, 20));
+    expect(spot.querySelector("[role='group']")).toBeNull();
+  });
+
+  test("a timeline: just above the row of counts, in the text column", () => {
+    const document = page("x-profile-page.html");
+    const [tweet] = tweetsIn(document, "https://x.com/NASA");
+    const spot = cardSpot(tweet!.article, tweet!.tweetId)!;
+    expect(spot.querySelector("[role='group']")).not.toBeNull();
+    expect(spot.querySelector("[dir][lang]")).toBeNull();
+    expect(spot.parentElement!.querySelector("[data-post-avatar]")).toBeNull();
+  });
+
+  test("a tweet without words has no spot, and the card goes at its end", () => {
+    const article = body(`<article><a href="/alice"><img alt="@alice"></a><a href="/alice/status/222">3h</a><div role="group"></div></article>`).querySelector("article")!;
+    expect(cardSpot(article, "222")).toBeNull();
   });
 });

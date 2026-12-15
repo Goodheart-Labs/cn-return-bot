@@ -8,7 +8,7 @@ import { TweetNotes } from "../components/TweetNotes";
 import { createOverlayUi } from "./overlayUi";
 import { isPageDark, observePageTheme } from "./pageTheme";
 import { getNoteDisplay, onNoteDisplayChanged, X_NOTE_DISPLAY_SETTING } from "./settings";
-import { tweetsIn } from "./tweets";
+import { cardSpot, tweetsIn } from "./tweets";
 
 // X adds and removes tweets as the reader scrolls, and reuses their elements,
 // so the page is read again after every change, a little later.
@@ -16,23 +16,6 @@ const SCAN_DEBOUNCE_MS = 250;
 // A failed lookup is tried again when the tweet is next on the page, but not
 // sooner than this.
 const RETRY_AFTER_MS = 30_000;
-
-/** How far the tweet's text column starts from the card's left edge, in
- *  pixels: the leftmost of the tweet's own runs of text (its author's name and
- *  its words) and its row of counts. In a timeline that is beside the avatar,
- *  on a tweet's own page the words run under it, full width. Null when none
- *  is laid out. */
-function textIndent(article: Element, host: Element): number | null {
-  let left = Infinity;
-  for (const el of article.querySelectorAll("[dir], [role='group']")) {
-    if (el.closest("article") !== article || host.contains(el)) continue;
-    const rect = el.getBoundingClientRect();
-    if (rect.width > 0) left = Math.min(left, rect.left);
-  }
-  if (left === Infinity) return null;
-  const indent = Math.round(left - host.getBoundingClientRect().left);
-  return indent >= 0 ? indent : null;
-}
 
 interface Card {
   tweetId: string;
@@ -70,23 +53,25 @@ export async function mountTweetCards(ctx: ContentScriptContext, hasNote: (tweet
   async function mount(tweetId: string) {
     const card: Card = { tweetId, mounted: null };
     cards.set(tweetId, card);
-    // Inside the tweet's own element, at its end. X sizes a timeline row by
+    // Inside the tweet's own element, where X puts its own notes (cardSpot),
+    // or at its end when that place is not found. X sizes a timeline row by
     // its tweet, so the row grows with the card and nothing overlaps.
     const ui = await createOverlayUi(ctx, {
       name: "common-notes-tweet",
       position: "inline",
       anchor: () => articleOf.get(tweetId),
-      append: "last",
+      append(article, host) {
+        const spot = cardSpot(article, tweetId);
+        host.toggleAttribute("data-in-column", !!spot);
+        if (spot) spot.before(host);
+        else article.append(host);
+      },
       // Runs again each time the card is moved into a tweet X drew anew. The
       // container and its React root stay the same, with the card in them.
       onMount(container, _shadow, host) {
         container.classList.add("cn-theme-root");
         const article = articleOf.get(tweetId);
-        if (article) {
-          container.classList.toggle("dark", isPageDark(article));
-          const indent = textIndent(article, host);
-          if (indent !== null) container.style.setProperty("--cn-tweet-indent", `${indent}px`);
-        }
+        if (article) container.classList.toggle("dark", isPageDark(article));
         card.mounted ??= { host, container, root: createRoot(container), remount: () => ui.mount(), remove: () => ui.remove() };
       },
       onRemove() {
@@ -143,7 +128,7 @@ export async function mountTweetCards(ctx: ContentScriptContext, hasNote: (tweet
       const card = cards.get(tweetId);
       if (!card) {
         if (notes.length) void mount(tweetId);
-      } else if (card.mounted && card.mounted.host.parentElement !== article) {
+      } else if (card.mounted && !article.contains(card.mounted.host)) {
         // X drew the tweet again, or our element went with the old drawing.
         card.mounted.remount();
       }

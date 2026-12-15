@@ -124,10 +124,9 @@ export function TweetNotes({ notes, display, xDisplay }: { notes: TweetNote[]; d
   return (
     <EventShield>
       <OverlayLoginGate open={loginOpen} onOpenChange={setLoginOpen}>
-        {/* The left edge follows the tweet's text column, which
-            mountTweetCards measures: beside the avatar in a timeline, full
-            width on a tweet's own page. */}
-        <div className="flex flex-col gap-2 pb-3 pr-4 pt-2 font-sans" style={{ paddingLeft: "var(--cn-tweet-indent, 16px)" }}>
+        {/* In X's text column the card takes the column's width, as X's own
+            note box does. At the tweet's end it keeps 16px from each side. */}
+        <div className="flex flex-col gap-2 pb-3 pt-1 font-sans" style={{ paddingInline: "var(--cn-tweet-inline, 16px)" }}>
           {shown.map(({ note, tally, status, shownAs }) => (
             <OneNote key={note.noteId} note={note} tally={tally} status={status} startOpen={shownAs === "open"} />
           ))}
