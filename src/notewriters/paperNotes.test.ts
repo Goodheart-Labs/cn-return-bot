@@ -16,5 +16,8 @@ test("each rule refuses a note that breaks it", () => {
   expect(refusal({ ...good, passage: "Angle histogram of protein directions" })).toContain("not in the page");
   expect(refusal({ ...good, note: "These angles were fabricated." })).toContain("fabricated");
   expect(refusal({ ...good, note: "The data are fake." })).toContain("fake");
+  expect(refusal({ ...good, approved: "no" as unknown as boolean })).toContain("approved");
+  expect(refusal({ ...good, passage: " ".repeat(30) })).toContain("20 to 3000");
+  expect(refusal({ ...good, sources: [{ ...good.sources[0]!, explanation: "The authors doctored it." }] })).toContain("doctored");
   expect(refusal({ ...good, sources: [] })).toContain("source");
 });
