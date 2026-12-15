@@ -61,3 +61,23 @@ describe("a post that is checked again", () => {
     expect(prompt({ requests, onlyThese: true, alreadyChecked: ["GDP fell 3%"] })).not.toContain("## Passages already checked");
   });
 });
+
+describe("an update recheck", () => {
+  const update = { published: "2026-11-19", checked: "2026-11-20", notes: ["The bill passed in 2025."] };
+  const prompt = (asked: any, picks: Record<string, string> = { claude_cn_background: "on" }) => postPrompt({ item, dir: "/d", runDir: "/r", picks, asked });
+  test("asks what has happened since publication and lists the post's notes", () => {
+    const p = prompt({ requests: [], onlyThese: false, update });
+    expect(p).toContain("## What has happened since");
+    expect(p).toContain("published on 2026-11-19 and checked on 2026-11-20");
+    expect(p).toContain('begins "Since this was posted:"');
+    expect(p).toContain('- "The bill passed in 2025."');
+  });
+  test("any other check has no such section", () => {
+    expect(prompt({ requests: [], onlyThese: false })).not.toContain("What has happened since");
+  });
+  test("it is left out without the background kind, and when readers' passages are the whole job", () => {
+    expect(prompt({ requests: [], onlyThese: false, update }, {})).not.toContain("What has happened since");
+    const requests = [{ passage: "GDP fell 3%", reason: null }];
+    expect(prompt({ requests, onlyThese: true, update })).not.toContain("What has happened since");
+  });
+});

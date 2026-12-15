@@ -1110,6 +1110,44 @@ export async function relistDemandedItem(id: string): Promise<boolean> {
   return rows.length > 0;
 }
 
+/** A checked post readers still open long after its check (migration 221). */
+export interface UpdateRecheckPage {
+  id: string;
+  url: string;
+  readers: number;
+}
+
+export async function fetchUpdateRecheckPages(readers: number, days: number, limit: number): Promise<UpdateRecheckPage[]> {
+  return throwOnError(
+    await getSupabaseClient().rpc("everything_update_recheck_pages", { p_readers: readers, p_days: days, p_limit: limit }),
+  ) as UpdateRecheckPage[];
+}
+
+/** How many posts were taken for an update recheck since `since`. */
+export async function countUpdateRechecksSince(since: Date): Promise<number> {
+  const { count, error } = await getSupabaseClient()
+    .from("everything_items")
+    .select("id", { count: "exact", head: true })
+    .gt("update_recheck_at", since.toISOString());
+  if (error) throw new Error(error.message);
+  return count ?? 0;
+}
+
+/** Marks a finished post as taken for an update recheck, once; returns whether
+ *  this call took it. The mark tells the Claude note writer what to ask. */
+export async function markUpdateRecheck(id: string): Promise<boolean> {
+  const rows = throwOnError(
+    await getSupabaseClient()
+      .from("everything_items")
+      .update({ update_recheck_at: new Date().toISOString() })
+      .eq("id", id)
+      .eq("status", "done")
+      .is("update_recheck_at", null)
+      .select("id"),
+  ) as { id: string }[];
+  return rows.length > 0;
+}
+
 export async function recordDemandQueued(row: { page_url: string; kind: string; readers: number; queued: boolean }): Promise<void> {
   throwOnError(await getSupabaseClient().from("everything_demand_queued").insert(row));
 }
