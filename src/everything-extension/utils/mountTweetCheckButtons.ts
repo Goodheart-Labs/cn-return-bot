@@ -16,6 +16,8 @@ const STYLE_ID = "common-notes-check-tweet-style";
 // X's own header buttons are grey icons with a round tint under the pointer.
 // Ours gets the tint of our rows in X's menu (menuRows.ts), and our note
 // marker is what tells it from X's own.
+// The block margin is the one X gives its More button: without it the button
+// makes the header, and so every tweet, 8px taller.
 const STYLE = `
 ${BUTTON_SELECTOR} {
   all: unset;
@@ -24,6 +26,7 @@ ${BUTTON_SELECTOR} {
   place-items: center;
   width: 28px;
   height: 28px;
+  margin-block: -8px;
   margin-inline-end: 4px;
   border-radius: 9999px;
   color: #71767b;
