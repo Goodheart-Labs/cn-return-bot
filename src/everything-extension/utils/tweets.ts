@@ -135,7 +135,8 @@ function commonAncestor(a: Element, b: Element): Element | null {
  *  example in a tweet without words; the card then goes at the tweet's end. */
 export function cardSpot(article: Element, tweetId: string): Element | null {
   const own = (el: Element) => el.closest(TWEET_ARTICLE) === article;
-  const words = wordRuns(article)[0];
+  const runs = wordRuns(article);
+  const words = runs[0];
   if (!words) return null;
   // One query lists the words, the links and the counts in page order.
   let afterWords = false;
@@ -145,6 +146,8 @@ export function cardSpot(article: Element, tweetId: string): Element | null {
     if (el === words) afterWords = true;
     else if (!own(el)) continue;
     else if (el.matches("[role='group']")) counts = el;
+    // X links a time such as 9:00 in the words to the tweet itself.
+    else if (runs.some((run) => run.contains(el))) continue;
     else if (afterWords && !postedAt && el.matches("a[href]") && (el.getAttribute("href") ?? "").replace(/[?#].*$/, "").endsWith(`/status/${tweetId}`)) postedAt = el;
   }
   const below = postedAt ?? counts;

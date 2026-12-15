@@ -32,6 +32,9 @@ export type AnchoredGroup = ClaimGroup & { range: Range };
 const BADGE_GAP = 4; // Pixels between the end of the passage and the badge.
 const POPOVER_GAP = 8; // Pixels between the passage and the opened popover.
 const VIEWPORT_MARGIN = 8; // The popover stays this many pixels from the edges.
+/** The width the page is drawn in. window.innerWidth also counts the scroll bar,
+ *  which would cover the edge of a card placed by it. */
+const viewportWidth = () => document.documentElement.clientWidth;
 
 // The margin note style: the marker sits this far into the whitespace right of
 // the article column, and an open card takes the marker's place, starting at
@@ -365,7 +368,7 @@ export function InlineNotesApp({ groups, item, container, inlineContainer, noteS
       ? Math.min(containerRect.right, Math.max(...groups.map((g) => passageBlockRight(g.range, container))))
       : containerRect.right;
     const marginLeft = columnRight + MARGIN_MARKER_GAP;
-    const availableMargin = window.innerWidth - marginLeft - VIEWPORT_MARGIN;
+    const availableMargin = viewportWidth() - marginLeft - VIEWPORT_MARGIN;
     const clipper = marginClipper(container, marginLeft + MARKER_SIZE);
     const fallbackReason =
       noteStyle !== "margin"
@@ -398,7 +401,7 @@ export function InlineNotesApp({ groups, item, container, inlineContainer, noteS
       // so a viewport edge at M becomes M - origin.left here.
       const popLeft = Math.max(
         VIEWPORT_MARGIN - origin.left,
-        Math.min(rect.left, window.innerWidth - NOTE_POPOVER_WIDTH - VIEWPORT_MARGIN - origin.left),
+        Math.min(rect.left, viewportWidth() - NOTE_POPOVER_WIDTH - VIEWPORT_MARGIN - origin.left),
       );
       return {
         group,
@@ -412,7 +415,7 @@ export function InlineNotesApp({ groups, item, container, inlineContainer, noteS
         popoverStyle: {
           top: rect.bottom + POPOVER_GAP,
           left: popLeft,
-          width: Math.min(NOTE_POPOVER_WIDTH, window.innerWidth - VIEWPORT_MARGIN * 2),
+          width: Math.min(NOTE_POPOVER_WIDTH, viewportWidth() - VIEWPORT_MARGIN * 2),
         } satisfies React.CSSProperties,
       };
     });

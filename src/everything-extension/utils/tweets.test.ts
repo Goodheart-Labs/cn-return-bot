@@ -114,6 +114,11 @@ describe("where our card goes in a saved tweet", () => {
     expect(cardSpot(article, "222")?.id).toBe("counts");
   });
 
+  test("a time in the words, which X links to the tweet itself, is not the line with the time it was posted", () => {
+    const article = body(`<article><a href="/alice"><img alt="@alice"></a><div><div dir="auto" lang="en">Tomorrow at <span><a href="/alice/status/222?t=540">9:00</a></span> AM</div><div id="posted"><a href="/alice/status/222">6:43 PM</a></div><div role="group"></div></div></article>`).querySelector("article")!;
+    expect(cardSpot(article, "222")?.id).toBe("posted");
+  });
+
   test("a tweet without words has no spot, and the card goes at its end", () => {
     const article = body(`<article><a href="/alice"><img alt="@alice"></a><a href="/alice/status/222">3h</a><div role="group"></div></article>`).querySelector("article")!;
     expect(cardSpot(article, "222")).toBeNull();
