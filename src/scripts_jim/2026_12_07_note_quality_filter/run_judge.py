@@ -1,7 +1,7 @@
 """Run the note judge on rated notes of the split (GOO-912).
 
-The judge is one Claude Code run per note (`claude -p`, Opus at high effort,
-every tool) with a prompt file as its instructions, judge_prompt.md unless
+The judge is one Claude Code run per note (`claude -p` at high effort, every
+tool, on Opus unless --model names another model) with a prompt file as its instructions, judge_prompt.md unless
 --prompt names another. It reads the post and the note with its links, and
 decides: submit the note, rewrite it (and gives the new note), or submit
 nothing. It never sees the raters' verdict. With --full-input it reads
@@ -12,7 +12,8 @@ descriptions the pipeline had.
 Each answer lands in data/judge/<run>/<note id>.json, and with --samples N the
 further samples in <note id>.<k>.json. An answer that already exists is
 skipped, so an interrupted run continues where it stopped. A run keeps the
-prompt it started with and refuses another. A note whose post is one of the
+prompt and model it started with and refuses others. A run without a
+model.txt ran on Opus: every run before GOO-974 did. A note whose post is one of the
 prompt's few-shot examples is never judged.
 
 Every judge runs on the account in JUDGE_ACCOUNT and in a
@@ -26,6 +27,7 @@ validation notes.
   uv run src/scripts_jim/2026_12_07_note_quality_filter/run_judge.py --run v1 --split train --label not_helpful
   uv run src/scripts_jim/2026_12_07_note_quality_filter/run_judge.py --run v1 --split train --label helpful --sample 100
   uv run src/scripts_jim/2026_12_07_note_quality_filter/run_judge.py --run v2 --prompt src/scripts_jim/2026_12_07_note_quality_filter/data/judge_prompt_v2.md --full-input --split val
+  uv run src/scripts_jim/2026_12_07_note_quality_filter/run_judge.py --run v8-fable --model claude-fable-5-2 --prompt src/scripts_jim/2026_12_07_note_quality_filter/data/judge_prompt_v6.md --full-input --no-tools --split val --samples 2
 """
 
 import argparse
@@ -53,6 +55,8 @@ WORK_DIR = Path.home() / "dev/data/goo-912/judge_work"
 JUDGE_ACCOUNT = "main"
 ALLOWED_NOTE_LIST_SPLITS = {"train", "val"}
 DEFAULT_PROMPT = HERE / "judge_prompt.md"
+# The model of every run before GOO-974, which named it by Claude Code's alias.
+DEFAULT_MODEL = "opus"
 FULL_INPUTS = HERE / "data" / "judge_inputs"
 PARALLEL_JUDGES = 15
 SAMPLE_SEED = 912
@@ -144,7 +148,7 @@ def judge(note_id: str, sample: int, text: str, run_dir: Path, claude_options: l
     (work_dir / "input.md").write_text(text)
     started = time.time()
     completed = subprocess.run(
-        ["claude", "-p", "--output-format", "json", "--model", "opus", "--effort", "high",
+        ["claude", "-p", "--output-format", "json", "--effort", "high",
          "--append-system-prompt-file", str(prompt), "--json-schema", json.dumps(SCHEMA),
          "--permission-mode", "bypassPermissions", *claude_options],
         input=text, cwd=work_dir, env=claude_env(), capture_output=True, text=True, timeout=JUDGE_MAX_SECONDS,
@@ -181,6 +185,7 @@ def main() -> None:
     parser.add_argument("--full-input", action="store_true", help="Give the judge everything the note writer read")
     parser.add_argument("--sample", type=int, help="Judge only this many of the notes, always the same random ones")
     parser.add_argument("--samples", type=int, default=1, help="How many times to judge each note")
+    parser.add_argument("--model", default=DEFAULT_MODEL, help="The judge's model, as Claude Code's --model takes it")
     parser.add_argument("--no-tools", action="store_true", help="Judge from the input alone, without searching or opening pages")
     args = parser.parse_args()
     if bool(args.notes) == bool(args.split):
@@ -194,6 +199,11 @@ def main() -> None:
     if (run_dir / "prompt.md").exists() and (run_dir / "prompt.md").read_text() != prompt:
         raise SystemExit(f"Run {args.run} was started with another prompt. Pick a new run name.")
     (run_dir / "prompt.md").write_text(prompt)
+    model_file = run_dir / "model.txt"
+    run_model = model_file.read_text().strip() if model_file.exists() else DEFAULT_MODEL if any(run_dir.glob("*.json")) else args.model
+    if run_model != args.model:
+        raise SystemExit(f"Run {args.run} judges with {run_model}. Pick a new run name for {args.model}.")
+    model_file.write_text(run_model)
     examples = example_tweets(prompt)
     notes = [row for row in select_notes(args, rows) if row["tweet_id"] not in examples]
     jobs = [(row["note_id"], sample) for row in notes for sample in range(1, args.samples + 1)]
@@ -205,7 +215,7 @@ def main() -> None:
             {note_id: (FULL_INPUTS / f"{note_id}.md").read_text() for note_id in todo_ids}
             if args.full_input else fetch_inputs([row for row in notes if row["note_id"] in todo_ids])
         )
-        claude_options = ["--settings", image_guard_settings()] + (["--tools", ""] if args.no_tools else [])
+        claude_options = ["--model", args.model, "--settings", image_guard_settings()] + (["--tools", ""] if args.no_tools else [])
 
         def judge_and_save(job: tuple[str, int]) -> None:
             note_id, sample = job

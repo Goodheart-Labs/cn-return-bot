@@ -1,0 +1,598 @@
+# Helpful X notes on political or divisive topics
+
+594 of 1314 notes rated helpful, as classified by Haiku on 2026-12-11.
+
+- 2026-12-05 (wsdm) racially charged subway assault, calls to racial mobilization: https://x.com/i/birdwatch/n/2129098514600783940
+- 2026-11-24 (stilt) measles vaccine safety: https://x.com/i/birdwatch/n/2125331518419603679
+- 2026-11-24 (stilt) climate activism and Rothschild funding conspiracy: https://x.com/i/birdwatch/n/2125230899365064765
+- 2026-11-21 (stilt) EU Digital Services Act fine on X and Elon Musk: https://x.com/i/birdwatch/n/2124116557827633337
+- 2026-11-20 (stilt) Taliban ban on girls' secondary education in Afghanistan: https://x.com/i/birdwatch/n/2123814733857849665
+- 2026-11-18 (stilt) Trump waving flags at Manila airport: https://x.com/i/birdwatch/n/2122872824176218207
+- 2026-11-17 (stilt) Trump Air Force One fake video: https://x.com/i/birdwatch/n/2122591473598071166
+- 2026-11-16 (stilt) Israel and Gaza, fabricated celebrity quote: https://x.com/i/birdwatch/n/2122130664824910100
+- 2026-11-15 (stilt) Trump on ICE at airports, immigration and Minnesota: https://x.com/i/birdwatch/n/2121919058727534663
+- 2026-11-13 (stilt) race and streamer controversy: https://x.com/i/birdwatch/n/2121096972052419012
+- 2026-11-12 (stilt) fake police traffic stop video involving a Black judge: https://x.com/i/birdwatch/n/2120945945760137573
+- 2026-11-10 (stilt) DC Studios leadership and James Gunn firing: https://x.com/i/birdwatch/n/2120041282005295182
+- 2026-11-10 (stilt) Apple Live Listen remote control and transcripts privacy: https://x.com/i/birdwatch/n/2120258639847923829
+- 2026-11-09 (stilt) Trump fabricated Truth Social post screenshot: https://x.com/i/birdwatch/n/2119692304554319920
+- 2026-11-08 (stilt) fake AI Vogue cover of Democratic politicians: https://x.com/i/birdwatch/n/2119548209408151899
+- 2026-11-08 (stilt) Bloomington AI ordinance and government regulation: https://x.com/i/birdwatch/n/2119533371064037455
+- 2026-11-08 (stilt) US Senate security clearance claim about Abdul El Sayed: https://x.com/i/birdwatch/n/2119518022419562611
+- 2026-11-07 (stilt) Krakow shooting, Polish migration policy, immigration claims: https://x.com/i/birdwatch/n/2119125865036410951
+- 2026-11-07 (stilt) UK law banning pornography depicting incest, strangulation: https://x.com/i/birdwatch/n/2119050134122094971
+- 2026-11-07 (stilt) AI-generated fake Epstein photos involving Trump and Clinton: https://x.com/i/birdwatch/n/2119133414746112389
+- 2026-11-07 (stilt) terrorism label in shooting report: https://x.com/i/birdwatch/n/2119103198392729937
+- 2026-11-06 (stilt) celebrity casting and race in music video: https://x.com/i/birdwatch/n/2118801352830620101
+- 2026-11-05 (stilt) Senate candidate 9/11 claim fact-check: https://x.com/i/birdwatch/n/2118348354765611270
+- 2026-11-03 (stilt) British royals and Prime Minister Andy Burnham remarks on slavery apology: https://x.com/i/birdwatch/n/2117465368339874033
+- 2026-11-03 (stilt) misidentified 1987 suicide of Pennsylvania treasurer: https://x.com/i/birdwatch/n/2117442008885473513
+- 2026-11-02 (stilt) Trump Vietnam War claims: https://x.com/i/birdwatch/n/2117185550427763071
+- 2026-11-02 (stilt) gender bias about a pilot after a crash: https://x.com/i/birdwatch/n/2117193088309383392
+- 2026-11-01 (stilt) 2016 Pulse nightclub shooting and Noor Salman acquittal: https://x.com/i/birdwatch/n/2117035147253919979
+- 2026-11-01 (stilt) Irish republican paramilitary violence and British colonialism in song meaning: https://x.com/i/birdwatch/n/2116823223518056849
+- 2026-10-31 (stilt) US presidents IQ rankings: https://x.com/i/birdwatch/n/2116612350971113810
+- 2026-10-31 (stilt) government internet shutdown conspiracy: https://x.com/i/birdwatch/n/2116589355829428323
+- 2026-10-30 (stilt) Netanyahu death hoax, Israeli election and coalition talks: https://x.com/i/birdwatch/n/2116242927798108517
+- 2026-10-30 (stilt) election mail ballots and voting security: https://x.com/i/birdwatch/n/2116076233889067232
+- 2026-10-29 (stilt) Trump rally stabbing claim: https://x.com/i/birdwatch/n/2115834036530585909
+- 2026-10-27 (stilt) WWE Saudi Arabia events and Khashoggi: https://x.com/i/birdwatch/n/2114883303400431637
+- 2026-10-27 (stilt) transgender pregnancy claim about Sam Smith: https://x.com/i/birdwatch/n/2114890839319052402
+- 2026-10-27 (stilt) Minnesota fraud case AI-generated video: https://x.com/i/birdwatch/n/2115207367201550749
+- 2026-10-26 (stilt) Brazil election and Trump claim about Bolsonaro: https://x.com/i/birdwatch/n/2114780780660666387
+- 2026-10-25 (stilt) Pentagon military base self-sufficiency plan: https://x.com/i/birdwatch/n/2114492990723097002
+- 2026-10-25 (stilt) Trump quote about immigrants, fact-check of rally remarks: https://x.com/i/birdwatch/n/2114385122581430616
+- 2026-10-23 (stilt) race, vitiligo, and skin tanning claims: https://x.com/i/birdwatch/n/2113645386640269445
+- 2026-10-22 (stilt) 2018 Indiana election voting machine calibration: https://x.com/i/birdwatch/n/2113185431676453048
+- 2026-10-22 (stilt) celebrity age gap and pedophilia accusations: https://x.com/i/birdwatch/n/2113064248217919957
+- 2026-10-22 (stilt) religion, Noah's Ark, AI-generated fake video: https://x.com/i/birdwatch/n/2113064241683186118
+- 2026-10-22 (stilt) average IQ by US state: https://x.com/i/birdwatch/n/2113109537066467545
+- 2026-10-22 (stilt) Ohio Senate candidate Amy Acton, childhood abuse allegations, political attack ad: https://x.com/i/birdwatch/n/2113395982587089344
+- 2026-10-21 (stilt) Noah's Ark AI-generated video hoax: https://x.com/i/birdwatch/n/2112928474197352761
+- 2026-10-21 (stilt) Poland Independence March protest claims: https://x.com/i/birdwatch/n/2113056741147701521
+- 2026-10-20 (stilt) Amy Acton sexual assault allegation, Ohio governor race: https://x.com/i/birdwatch/n/2112596019640738135
+- 2026-10-20 (stilt) Trump anti-fraud whistleblower reward program: https://x.com/i/birdwatch/n/2112640940175409552
+- 2026-10-20 (stilt) Ohio governor candidate Amy Acton's family record: https://x.com/i/birdwatch/n/2112610834748776761
+- 2026-10-20 (stilt) Alberta separation referendum poll results: https://x.com/i/birdwatch/n/2112347251095818406
+- 2026-10-19 (stilt) Tiger Shroff firing incident, Maharashtra government response: https://x.com/i/birdwatch/n/2112286629956321693
+- 2026-10-19 (stilt) French riots and claimed armed rioters: https://x.com/i/birdwatch/n/2112278440636494296
+- 2026-10-15 (stilt) sexual assault consent law: https://x.com/i/birdwatch/n/2110798856191406470
+- 2026-10-14 (stilt) celebrity abuse allegations, Depp-Heard trial: https://x.com/i/birdwatch/n/2110353775487852545
+- 2026-10-14 (stilt) WWII French collaborator punishment and gender double standard: https://x.com/i/birdwatch/n/2110376916675092785
+- 2026-10-13 (stilt) Israel-Saudi strike on Yemen, Sanaa: https://x.com/i/birdwatch/n/2110059735668117740
+- 2026-10-12 (stilt) Russia missile strikes on Kyiv, US intelligence sharing with Ukraine: https://x.com/i/birdwatch/n/2109773154151243794
+- 2026-10-11 (stilt) Russia-Ukraine war, AI-generated fake video: https://x.com/i/birdwatch/n/2109243748953505967
+- 2026-10-11 (stilt) allegations about sexuality among Catholic clergy: https://x.com/i/birdwatch/n/2109085111018733648
+- 2026-10-10 (stilt) Trump campaign protest in Syracuse: https://x.com/i/birdwatch/n/2108911694030516329
+- 2026-10-10 (stilt) celebrity family drama and fabricated posts about North West and Ken Carson: https://x.com/i/birdwatch/n/2108738316744974815
+- 2026-10-10 (stilt) Holocaust history and antisemitic post: https://x.com/i/birdwatch/n/2108730914851225897
+- 2026-10-10 (stilt) Trump claim about Greenland acquisition: https://x.com/i/birdwatch/n/2108747928567246952
+- 2026-10-10 (stilt) WWII Japanese atrocities against Chinese, Nanjing Massacre genocide claim: https://x.com/i/birdwatch/n/2108949733104288037
+- 2026-10-09 (stilt) Mohammed Zubair alleged assault, misinformation about Alt News founder: https://x.com/i/birdwatch/n/2108657214403596507
+- 2026-10-09 (stilt) celebrity home fence dispute, neighbor opposition: https://x.com/i/birdwatch/n/2108360477537615937
+- 2026-10-09 (stilt) OnlyFans, women's sexuality, claimed foreign psyop, gender and social conformity: https://x.com/i/birdwatch/n/2108708263785087360
+- 2026-10-09 (stilt) Ellen DeGeneres citizenship, Antifa claims, debunked viral post: https://x.com/i/birdwatch/n/2108360484684726338
+- 2026-10-08 (stilt) fabricated Biden body double story: https://x.com/i/birdwatch/n/2108322527864840264
+- 2026-10-08 (stilt) Trump and Iran voicemails over Strait of Hormuz gas prices: https://x.com/i/birdwatch/n/2108270045939867789
+- 2026-10-08 (stilt) trans athletes in women's sport: https://x.com/i/birdwatch/n/2108180058145701949
+- 2026-10-07 (stilt) AI-generated image falsely linking Trump and Epstein: https://x.com/i/birdwatch/n/2107772258747892092
+- 2026-10-06 (stilt) Nidal Hasan execution and Fort Hood shooting: https://x.com/i/birdwatch/n/2107478638199239147
+- 2026-10-06 (stilt) Messi farewell celebration, recycled crowd footage misinformation: https://x.com/i/birdwatch/n/2107515354326987130
+- 2026-10-05 (stilt) NFL player national anthem religion claim: https://x.com/i/birdwatch/n/2107098021968118258
+- 2026-10-04 (stilt) Israel-Gaza war, Gaza border aid, misattributed video: https://x.com/i/birdwatch/n/2106701101357756729
+- 2026-10-04 (stilt) Pro-Palestine protest in Amsterdam, Israel and Netanyahu: https://x.com/i/birdwatch/n/2106844317780168757
+- 2026-10-04 (stilt) France pension-reform protest, misdated footage: https://x.com/i/birdwatch/n/2106715713549525022
+- 2026-10-04 (stilt) French pension-reform protests, misattributed footage: https://x.com/i/birdwatch/n/2106579977080827924
+- 2026-10-03 (stilt) French riots, recirculated old video, Macron: https://x.com/i/birdwatch/n/2106489464650596458
+- 2026-10-03 (stilt) national debt and Trump administration fiscal record: https://x.com/i/birdwatch/n/2106209921700151716
+- 2026-10-02 (stilt) kratom regulation and federal scheduling: https://x.com/i/birdwatch/n/2106126265191121285
+- 2026-10-02 (stilt) Gaza mass wedding claim, debunked hoax: https://x.com/i/birdwatch/n/2105990701003534596
+- 2026-10-02 (stilt) RAF Fairford arrests and Iranian immunity claim: https://x.com/i/birdwatch/n/2106005963195162766
+- 2026-10-02 (stilt) RFK Jr. fabricated quote on infertility: https://x.com/i/birdwatch/n/2106164286787924452
+- 2026-10-01 (stilt) Flydubai flight diversion and false flag claim: https://x.com/i/birdwatch/n/2105673569300824484
+- 2026-10-01 (stilt) viral video misattributed to Dublin immigration crime: https://x.com/i/birdwatch/n/2105560515925713293
+- 2026-09-30 (stilt) Cornell sexual assault lawsuit identity claim: https://x.com/i/birdwatch/n/2105153615036113275
+- 2026-09-30 (stilt) Mumbai slums and India's economic development: https://x.com/i/birdwatch/n/2105122994288796139
+- 2026-09-30 (stilt) violent revenge against rapist, criminal justice, sexual assault: https://x.com/i/birdwatch/n/2105087258206605773
+- 2026-09-30 (stilt) religion and identity of a public figure: https://x.com/i/birdwatch/n/2105092822223466769
+- 2026-09-29 (stilt) Sen. Warren autopen allegations: https://x.com/i/birdwatch/n/2104828363986841748
+- 2026-09-29 (stilt) intersex classification and sex/gender identity claims: https://x.com/i/birdwatch/n/2104896363062591944
+- 2026-09-29 (stilt) celebrity satire about race and diversity in film: https://x.com/i/birdwatch/n/2105002562248138894
+- 2026-09-28 (stilt) celebrity divorce hoax, misattributed ICE deportation clip: https://x.com/i/birdwatch/n/2104382761876275539
+- 2026-09-28 (stilt) COVID-19 vaccine safety and clotting claims: https://x.com/i/birdwatch/n/2104435414924935674
+- 2026-09-28 (stilt) Islam and religious conflict claims: https://x.com/i/birdwatch/n/2104632144857313312
+- 2026-09-28 (stilt) police use of force, Manchester Airport incident: https://x.com/i/birdwatch/n/2104715362348716203
+- 2026-09-28 (stilt) US immigration, border crossings, deportations: https://x.com/i/birdwatch/n/2104405361931305459
+- 2026-09-27 (stilt) WoW developer controversy and pedophile smear claim: https://x.com/i/birdwatch/n/2104254691060117652
+- 2026-09-27 (stilt) UK political protest and counter-protest over Restore Britain canvassers: https://x.com/i/birdwatch/n/2104208846579232849
+- 2026-09-27 (stilt) Liz Cheney and Jamie Raskin fabricated affair and divorce story: https://x.com/i/birdwatch/n/2104065791679168638
+- 2026-09-26 (stilt) China map labeling of Israel and Palestine: https://x.com/i/birdwatch/n/2103952441356018030
+- 2026-09-26 (stilt) racial and sexual orientation remarks about celebrity: https://x.com/i/birdwatch/n/2103672624882897200
+- 2026-09-26 (stilt) racism accusation in boxing rivalry: https://x.com/i/birdwatch/n/2103952457353003187
+- 2026-09-26 (stilt) altered viral photo of Musk at Trump-Xi dinner: https://x.com/i/birdwatch/n/2103680657817829382
+- 2026-09-26 (stilt) AI-generated images of Trump with aliens: https://x.com/i/birdwatch/n/2103740309721272482
+- 2026-09-26 (stilt) juvenile justice, trying minors as adults: https://x.com/i/birdwatch/n/2103846819180773604
+- 2026-09-24 (stilt) Meloni, Netanyahu, Israel-Palestine, AI-generated video: https://x.com/i/birdwatch/n/2102956278410572119
+- 2026-09-24 (stilt) Iran threats to Persian Gulf undersea cables: https://x.com/i/birdwatch/n/2102970527639810495
+- 2026-09-23 (stilt) cancer rate comparison claim: https://x.com/i/birdwatch/n/2102683888409604514
+- 2026-09-22 (stilt) sexual assault charges, gender discourse: https://x.com/i/birdwatch/n/2102495996487827494
+- 2026-09-22 (stilt) Nolan Wells death and second autopsy claims: https://x.com/i/birdwatch/n/2102496023734030473
+- 2026-09-20 (stilt) religion, child marriage claims, misleading video: https://x.com/i/birdwatch/n/2101483535471423589
+- 2026-09-18 (stilt) Woody Harrelson criticism of Trump, outdated clip: https://x.com/i/birdwatch/n/2100767188013429060
+- 2026-09-17 (stilt) satirical fake news about Ed Sheeran and leftist ticket refunds: https://x.com/i/birdwatch/n/2100691134938800258
+- 2026-09-17 (stilt) Gaza humanitarian aid donations: https://x.com/i/birdwatch/n/2100374596687986830
+- 2026-09-15 (stilt) 9/11 attack conspiracy claims: https://x.com/i/birdwatch/n/2099958965987573927
+- 2026-09-15 (stilt) historical dictators and Spanish Inquisition death toll: https://x.com/i/birdwatch/n/2099981989948309771
+- 2026-09-13 (stilt) 9/11 satire in Family Guy: https://x.com/i/birdwatch/n/2099146308703432832
+- 2026-09-12 (stilt) colonial history, Cullinan Diamond provenance: https://x.com/i/birdwatch/n/2098850707428561173
+- 2026-09-12 (stilt) 9/11 attacks conspiracy claims: https://x.com/i/birdwatch/n/2098669680936529971
+- 2026-09-12 (stilt) religion and animal abuse claim: https://x.com/i/birdwatch/n/2098873423690936734
+- 2026-09-11 (stilt) Syria war, Assad regime airstrikes, HTS rebels: https://x.com/i/birdwatch/n/2098429080408363082
+- 2026-09-10 (stilt) antisemitic mockery of Orthodox Jewish practice: https://x.com/i/birdwatch/n/2097900595718058124
+- 2026-09-07 (stilt) criminal court case misidentification, sports figure mix-up: https://x.com/i/birdwatch/n/2097090059271016942
+- 2026-09-07 (stilt) age of consent and child sexual abuse law in Argentina: https://x.com/i/birdwatch/n/2097097193312182744
+- 2026-09-07 (stilt) Madison Beer BLM protest photo controversy: https://x.com/i/birdwatch/n/2096833090194985466
+- 2026-09-06 (stilt) China vs US technology claims, misattributed video: https://x.com/i/birdwatch/n/2096419485846798397
+- 2026-09-06 (stilt) colonial legacy and Portuguese surname origins: https://x.com/i/birdwatch/n/2096463088279331200
+- 2026-09-06 (stilt) armed attack on Ohio gubernatorial candidate Amy Acton: https://x.com/i/birdwatch/n/2096720767488766167
+- 2026-09-05 (stilt) German state election postal ballot fabrication video: https://x.com/i/birdwatch/n/2096229117444157880
+- 2026-09-04 (stilt) Trump meeting with Hasidic rabbis at White House: https://x.com/i/birdwatch/n/2095673512195194944
+- 2026-09-04 (stilt) Trump on Canada trade tariffs: https://x.com/i/birdwatch/n/2095673522727125361
+- 2026-09-03 (stilt) jury tampering allegation in Lindsay Clancy trial: https://x.com/i/birdwatch/n/2095627180378108231
+- 2026-09-03 (stilt) Sheinbaum and Milei manipulated photos, Jewish identity claims: https://x.com/i/birdwatch/n/2095522639385358424
+- 2026-09-02 (stilt) celebrity dispute, Shaquille O'Neal and Sophie Rain: https://x.com/i/birdwatch/n/2095278287496839452
+- 2026-09-02 (stilt) Russia threat, NATO defense spending, Trump: https://x.com/i/birdwatch/n/2095107191518728209
+- 2026-09-02 (stilt) US politics, Israel arms policy, Van Jones and El-Sayed remarks: https://x.com/i/birdwatch/n/2095210920649572744
+- 2026-09-02 (stilt) Israel-Gaza war, aid truck incident: https://x.com/i/birdwatch/n/2095112542234317142
+- 2026-09-01 (stilt) Pakistan PM and SCO summit photo cropping: https://x.com/i/birdwatch/n/2094729693664530895
+- 2026-09-01 (stilt) ICE and police arrests at protest: https://x.com/i/birdwatch/n/2094707065981698160
+- 2026-09-01 (stilt) Russia-Ukraine war, claimed civilian exodus from Kyiv: https://x.com/i/birdwatch/n/2094766015569678343
+- 2026-09-01 (stilt) gender and NFL cheerleading: https://x.com/i/birdwatch/n/2094857715055251913
+- 2026-09-01 (stilt) caste system and occupational surnames: https://x.com/i/birdwatch/n/2094840023828873298
+- 2026-09-01 (stilt) airports named after Black figures, racial history: https://x.com/i/birdwatch/n/2094794490158399717
+- 2026-09-01 (stilt) climate change debate, AI-generated hailstorm video: https://x.com/i/birdwatch/n/2094644738624455154
+- 2026-08-31 (stilt) Marjorie Taylor Greene bribery claim: https://x.com/i/birdwatch/n/2094546533832183828
+- 2026-08-31 (stilt) viral misinformation about Irish shooting and civil unrest: https://x.com/i/birdwatch/n/2094411292467482687
+- 2026-08-31 (stilt) Trump Truth Social fabricated AI screenshot: https://x.com/i/birdwatch/n/2094411287270679017
+- 2026-08-30 (stilt) Border Patrol checkpoint video misattributed as police stop: https://x.com/i/birdwatch/n/2094078640673927449
+- 2026-08-30 (stilt) US obesity rate claims and Kennedy health statistics: https://x.com/i/birdwatch/n/2093899257870774398
+- 2026-08-29 (stilt) Canada US Welland Canal ship rename hoax: https://x.com/i/birdwatch/n/2093829153862889480
+- 2026-08-29 (stilt) Trump immunity and Epstein case claim: https://x.com/i/birdwatch/n/2093835488494796975
+- 2026-08-29 (stilt) police use of force and race: https://x.com/i/birdwatch/n/2093669651813138658
+- 2026-08-29 (stilt) Ohio State professor tackling cameraman, Epstein questions: https://x.com/i/birdwatch/n/2093759994298581016
+- 2026-08-28 (stilt) Nepal flood cause, AI-generated footage, climate narrative: https://x.com/i/birdwatch/n/2093234853718135000
+- 2026-08-28 (stilt) Good Friday Agreement and Irish border poll: https://x.com/i/birdwatch/n/2093467811230470149
+- 2026-08-28 (stilt) China dam collapse claim, Nepal border: https://x.com/i/birdwatch/n/2093367073518878976
+- 2026-08-28 (stilt) church arson arrest, claimed ethnicity and religion of suspect: https://x.com/i/birdwatch/n/2093141402427539515
+- 2026-08-28 (stilt) Laura Loomer, Milo Yiannopoulos, Marjorie Taylor Greene, immigration: https://x.com/i/birdwatch/n/2093481519364837718
+- 2026-08-28 (stilt) cartel drone trafficking claim, El Paso airport: https://x.com/i/birdwatch/n/2093155682191315219
+- 2026-08-27 (stilt) NFL quarterbacks' party registration: https://x.com/i/birdwatch/n/2093074363012481182
+- 2026-08-27 (stilt) misinformation about religious conversion and abduction claims: https://x.com/i/birdwatch/n/2093117536153858543
+- 2026-08-26 (stilt) celebrity death and Covid vaccine conspiracy claim: https://x.com/i/birdwatch/n/2092431175197376896
+- 2026-08-26 (stilt) fake council letter about refugees and child safety: https://x.com/i/birdwatch/n/2092546633711951977
+- 2026-08-25 (stilt) US-Canada trade and tariffs: https://x.com/i/birdwatch/n/2092139863592124611
+- 2026-08-23 (stilt) US immigration enforcement and NYC mayor, fabricated quotes: https://x.com/i/birdwatch/n/2091611248802894283
+- 2026-08-23 (stilt) Apollo moon landing conspiracy theory, alien claims: https://x.com/i/birdwatch/n/2091436647552544999
+- 2026-08-20 (stilt) child abuse charges and daycare death: https://x.com/i/birdwatch/n/2090501446680940718
+- 2026-08-20 (stilt) bullfighting history and animal cruelty, Iberian Peninsula, Marcus Aurelius, ceasefire hashtag: https://x.com/i/birdwatch/n/2090251133474226662
+- 2026-08-20 (stilt) juvenile criminal justice and sentencing: https://x.com/i/birdwatch/n/2090357654330003486
+- 2026-08-19 (stilt) prescription drug costs and healthcare access: https://x.com/i/birdwatch/n/2090200903395500340
+- 2026-08-19 (stilt) celebrity endorsement of Trump, altered image: https://x.com/i/birdwatch/n/2090184940193259550
+- 2026-08-19 (stilt) viral DoorDash driver arrest, unlawful surveillance, sexual misconduct allegations: https://x.com/i/birdwatch/n/2090047930027724961
+- 2026-08-19 (stilt) mammography screening ban claim and medical policy: https://x.com/i/birdwatch/n/2090153372150059347
+- 2026-08-18 (stilt) culture-war jab over misidentified GTA 6 footage: https://x.com/i/birdwatch/n/2089799988133974522
+- 2026-08-17 (stilt) Michael Jackson, Jeffrey Epstein, Macaulay Culkin claim: https://x.com/i/birdwatch/n/2089172278579708209
+- 2026-08-17 (stilt) immigration enforcement and NYC politics: https://x.com/i/birdwatch/n/2089172289858183211
+- 2026-08-17 (stilt) Trump and Biden military deployment, USS Nimitz: https://x.com/i/birdwatch/n/2089429651244371995
+- 2026-08-17 (stilt) Zuckerberg comments on Musk and Twitter management: https://x.com/i/birdwatch/n/2089201971450249302
+- 2026-08-17 (stilt) ICE immigration enforcement claim: https://x.com/i/birdwatch/n/2089346082975453432
+- 2026-08-17 (stilt) Israel-Palestine land ownership dispute: https://x.com/i/birdwatch/n/2089452666405490709
+- 2026-08-16 (stilt) Texas cannabis referendum claim, democracy in America: https://x.com/i/birdwatch/n/2088868422616588439
+- 2026-08-16 (stilt) Epstein conspiracy claim, Satanic ritual video, misinformation: https://x.com/i/birdwatch/n/2088930297303765419
+- 2026-08-16 (stilt) Tate brothers jail commissary accounts: https://x.com/i/birdwatch/n/2089088796893790607
+- 2026-08-15 (stilt) UK drought support for farmers: https://x.com/i/birdwatch/n/2088559058957561954
+- 2026-08-15 (stilt) police shooting of Michael Brown, Ferguson, racial justice: https://x.com/i/birdwatch/n/2088687343439929486
+- 2026-08-15 (stilt) Andrew Tate supporters rally over extradition: https://x.com/i/birdwatch/n/2088530052619043287
+- 2026-08-15 (stilt) Israel-Gaza war protest: https://x.com/i/birdwatch/n/2088484124528885841
+- 2026-08-15 (stilt) gun regulation and suppressor background checks: https://x.com/i/birdwatch/n/2088423343682978151
+- 2026-08-15 (stilt) UK government emergency alert cost: https://x.com/i/birdwatch/n/2088581026138456402
+- 2026-08-14 (stilt) H-1B visa fraud allegation and misidentified Instagram video: https://x.com/i/birdwatch/n/2088153980153073894
+- 2026-08-14 (stilt) women's suffrage history in Europe: https://x.com/i/birdwatch/n/2088061091113046346
+- 2026-08-14 (stilt) transgender athletes and sports fitness: https://x.com/i/birdwatch/n/2088272949338153385
+- 2026-08-14 (stilt) 2026 Senate race polling and seat flips: https://x.com/i/birdwatch/n/2088341038402552180
+- 2026-08-14 (stilt) Italy-India diplomatic row, Meloni and Gandhi: https://x.com/i/birdwatch/n/2088174890365096187
+- 2026-08-14 (stilt) religious affiliation claim about St. Jude hospital: https://x.com/i/birdwatch/n/2088130586598596968
+- 2026-08-13 (stilt) EU packaging regulation for takeaway containers: https://x.com/i/birdwatch/n/2087729383335154089
+- 2026-08-13 (stilt) Andrew Tate jail protest crowd size: https://x.com/i/birdwatch/n/2088000970928345503
+- 2026-08-13 (stilt) Israel genocide case at ICJ: https://x.com/i/birdwatch/n/2087781478201442747
+- 2026-08-13 (stilt) Kushner Albania resort asset freeze: https://x.com/i/birdwatch/n/2087962840695009307
+- 2026-08-13 (stilt) Bears stadium deal and Indiana government: https://x.com/i/birdwatch/n/2087699889270747160
+- 2026-08-12 (stilt) Trump endorsement, fabricated McConaughey quote: https://x.com/i/birdwatch/n/2087623280903745618
+- 2026-08-12 (stilt) Netanyahu and UAE officials, Israel-UAE relations: https://x.com/i/birdwatch/n/2087449592359190945
+- 2026-08-12 (stilt) Wisconsin Democratic governor primary election results: https://x.com/i/birdwatch/n/2087472074403008632
+- 2026-08-12 (stilt) COVID vaccine miscarriage claim by Ted Cruz: https://x.com/i/birdwatch/n/2087586365508915485
+- 2026-08-11 (stilt) veteran PTSD service dog viral post, AI-generated claim: https://x.com/i/birdwatch/n/2087283622399095072
+- 2026-08-11 (stilt) abortion law and Fox News coverage: https://x.com/i/birdwatch/n/2087306715935195186
+- 2026-08-10 (stilt) celebrity denies Trump support claim: https://x.com/i/birdwatch/n/2086762185943056769
+- 2026-08-10 (stilt) Florida property tax cut ballot measure: https://x.com/i/birdwatch/n/2086664756841292122
+- 2026-08-10 (stilt) US childhood vaccine schedule comparison: https://x.com/i/birdwatch/n/2086936348758270426
+- 2026-08-10 (stilt) celebrity fabricated quote on gender and parenting: https://x.com/i/birdwatch/n/2086800348442742936
+- 2026-08-10 (stilt) celebrity reaction to Chris Brown, Rihanna: https://x.com/i/birdwatch/n/2086831337453834722
+- 2026-08-10 (stilt) UK police stop, baseball bat law, arrest: https://x.com/i/birdwatch/n/2086680457882620079
+- 2026-08-10 (stilt) COVID-19 vaccine pregnancy miscarriage claims: https://x.com/i/birdwatch/n/2086913096489332938
+- 2026-08-10 (stilt) celebrity divorce rumor; Trump deportations of immigrants: https://x.com/i/birdwatch/n/2086754019544838212
+- 2026-08-10 (stilt) India pharma conspiracy claim, PMO and Cipla: https://x.com/i/birdwatch/n/2086672653998322160
+- 2026-08-09 (stilt) smallpox vaccine history and anti-vaccine claims: https://x.com/i/birdwatch/n/2086250869108916546
+- 2026-08-09 (stilt) Israel-Gaza war, disarmament and surrender demands: https://x.com/i/birdwatch/n/2086581780694401277
+- 2026-08-09 (stilt) race and white privilege claims in a sports ejection: https://x.com/i/birdwatch/n/2086513455008252323
+- 2026-08-09 (stilt) Middle East conflict, Iran strikes, Yemen blockade: https://x.com/i/birdwatch/n/2086286180220641425
+- 2026-08-08 (stilt) transgender athlete eligibility in WNBA: https://x.com/i/birdwatch/n/2085917063869325577
+- 2026-08-08 (stilt) Israel-Iran military conflict claims: https://x.com/i/birdwatch/n/2085909432635216289
+- 2026-08-08 (stilt) Trump and Meloni quotes on Iran nuclear weapons: https://x.com/i/birdwatch/n/2085970005770805460
+- 2026-08-08 (stilt) gender, race and LGBTQ+ academic research: https://x.com/i/birdwatch/n/2085969992835572205
+- 2026-08-07 (stilt) Trump gas price claim in Iowa: https://x.com/i/birdwatch/n/2085547900990607635
+- 2026-08-07 (stilt) fabricated quote in racism accusation: https://x.com/i/birdwatch/n/2085539664547467494
+- 2026-08-07 (stilt) AI-fabricated migrant video, UK immigration: https://x.com/i/birdwatch/n/2085722847541153797
+- 2026-08-06 (stilt) immigration deportations, Trump administration, celebrity cheating claim: https://x.com/i/birdwatch/n/2085497951174971688
+- 2026-08-06 (stilt) Steinbeck misattributed quote on socialism and class: https://x.com/i/birdwatch/n/2085351180947886110
+- 2026-08-05 (stilt) US sanctions on Iran and possible Iran deal: https://x.com/i/birdwatch/n/2085011130003669240
+- 2026-08-04 (stilt) San Francisco city enforcement and permits: https://x.com/i/birdwatch/n/2084738447005352209
+- 2026-08-04 (stilt) UK politics: Rupert Lowe and Kemi Badenoch: https://x.com/i/birdwatch/n/2084626926132732233
+- 2026-08-04 (stilt) satirical town ritual mocking politicians: https://x.com/i/birdwatch/n/2084564790702489893
+- 2026-08-04 (stilt) Xi Jinping remarks on US and Israel nuclear weapons: https://x.com/i/birdwatch/n/2084731116297039984
+- 2026-08-03 (stilt) Idaho Falls shooting, armed bystander claims: https://x.com/i/birdwatch/n/2084209893645430962
+- 2026-08-03 (stilt) police shooting and officer accountability: https://x.com/i/birdwatch/n/2084119997299757181
+- 2026-08-03 (stilt) military uniform policy on religious headwear: https://x.com/i/birdwatch/n/2084180702325534896
+- 2026-08-02 (stilt) Netanyahu and Trump meeting, Camp David cabinet gathering: https://x.com/i/birdwatch/n/2083772536840499437
+- 2026-08-01 (stilt) police license plate camera surveillance: https://x.com/i/birdwatch/n/2083380841325977804
+- 2026-08-01 (stilt) self-checkout labor costs and pricing claims: https://x.com/i/birdwatch/n/2083403487656784296
+- 2026-08-01 (stilt) Rubio, US travel ban on Spain, misattributed video: https://x.com/i/birdwatch/n/2083395442406994394
+- 2026-08-01 (stilt) Christian religious expression in Iran: https://x.com/i/birdwatch/n/2083454973216473414
+- 2026-08-01 (stilt) US strikes on Iran, misleading war footage: https://x.com/i/birdwatch/n/2083403497727259003
+- 2026-07-31 (stilt) Ceuta sovereignty dispute between Spain and Morocco: https://x.com/i/birdwatch/n/2083032982688784433
+- 2026-07-31 (stilt) religious violence, Bible and Quran burning, Muslim-Christian tensions: https://x.com/i/birdwatch/n/2083070427513885124
+- 2026-07-31 (stilt) COVID-era hospital visitation restrictions: https://x.com/i/birdwatch/n/2083094540857016609
+- 2026-07-30 (stilt) Musk and Altman feud, fabricated exchange: https://x.com/i/birdwatch/n/2082625292883886112
+- 2026-07-30 (stilt) Sophie Cunningham comments on transgender athletes in women's sports: https://x.com/i/birdwatch/n/2082730843156500937
+- 2026-07-29 (stilt) AI regulation and surveillance concerns: https://x.com/i/birdwatch/n/2082476873867784670
+- 2026-07-29 (stilt) Supreme Court parental notification gender identity: https://x.com/i/birdwatch/n/2082367632636805585
+- 2026-07-29 (stilt) US Department of War, military AI use, government leak: https://x.com/i/birdwatch/n/2082443160840450107
+- 2026-07-28 (stilt) UK politics, Farage and Burnham meeting: https://x.com/i/birdwatch/n/2082232456103481495
+- 2026-07-28 (stilt) Bernie Sanders Chinese bank account claim: https://x.com/i/birdwatch/n/2082232468703158413
+- 2026-07-28 (stilt) US Senate primary, sexism accusation, Fetterman and Stevens: https://x.com/i/birdwatch/n/2081899757383889219
+- 2026-07-28 (stilt) French navy shots near UK MP Chris Philp: https://x.com/i/birdwatch/n/2082143722062622879
+- 2026-07-28 (stilt) Israel-Gaza war protest self-immolation: https://x.com/i/birdwatch/n/2082194992987091147
+- 2026-07-28 (stilt) Albanian government and PM Edi Rama, protests, claims about cash transport at Tirana airport: https://x.com/i/birdwatch/n/2081908120402719184
+- 2026-07-28 (stilt) UK politics, social care tax policy, Reform UK, Andy Burnham, Kemi Badenoch: https://x.com/i/birdwatch/n/2082239645316939911
+- 2026-07-28 (stilt) racial slur allegation in World Cup player fight: https://x.com/i/birdwatch/n/2082096719446040656
+- 2026-07-27 (stilt) Telangana statehood and Telugu language: https://x.com/i/birdwatch/n/2081741737458909422
+- 2026-07-27 (stilt) celebrity endorsement of Mamdani, AI-generated video: https://x.com/i/birdwatch/n/2081854846093627570
+- 2026-07-26 (stilt) NHS prescribing football tickets for depression: https://x.com/i/birdwatch/n/2081318909437673983
+- 2026-07-25 (stilt) Trump third term 2028 run, 22nd Amendment: https://x.com/i/birdwatch/n/2080897123806011610
+- 2026-07-23 (stilt) Endangered Species Act manatee protections: https://x.com/i/birdwatch/n/2080420582429184168
+- 2026-07-22 (stilt) UK bus fare cap policy: https://x.com/i/birdwatch/n/2080059008132509836
+- 2026-07-21 (stilt) Messi and Scaloni tactical dispute, Argentina World Cup final: https://x.com/i/birdwatch/n/2079680558645280781
+- 2026-07-19 (stilt) Lindsey Graham death hoax, misleading photos: https://x.com/i/birdwatch/n/2078834400423280692
+- 2026-07-19 (stilt) Iran-US conflict, AI-generated war video: https://x.com/i/birdwatch/n/2078910021807771820
+- 2026-07-18 (stilt) police traffic stop, misidentified FBI claim, firearms: https://x.com/i/birdwatch/n/2078349964628164789
+- 2026-07-18 (stilt) UK foreign aid spending policy: https://x.com/i/birdwatch/n/2078547607971041496
+- 2026-07-18 (stilt) US military use of UK bases against Iran: https://x.com/i/birdwatch/n/2078298242329059748
+- 2026-07-17 (stilt) religion vs Pride culture-war AI video: https://x.com/i/birdwatch/n/2078245746856570941
+- 2026-07-15 (stilt) House bill passage and SAVE America Act: https://x.com/i/birdwatch/n/2077535457546486013
+- 2026-07-13 (stilt) surveillance cameras, ULEZ protest video misattributed to Flock: https://x.com/i/birdwatch/n/2076780674543992974
+- 2026-07-12 (stilt) climate change alarmism and ozone hole claims: https://x.com/i/birdwatch/n/2076439276867248499
+- 2026-07-11 (stilt) violent crime suspect identification, UVU shooting conspiracy claim: https://x.com/i/birdwatch/n/2075755423840219307
+- 2026-07-09 (stilt) police violence and religious headscarf claim: https://x.com/i/birdwatch/n/2075293473704755624
+- 2026-07-09 (stilt) UK benefits and heatwave relief scheme: https://x.com/i/birdwatch/n/2075158421179949398
+- 2026-07-08 (stilt) federal mandate for in-car driver impairment monitoring: https://x.com/i/birdwatch/n/2074826364453298633
+- 2026-07-08 (stilt) child rape case, capital punishment calls, misinformation about victim: https://x.com/i/birdwatch/n/2074766521109266550
+- 2026-07-07 (stilt) celebrity allegations linked to Sean Combs: https://x.com/i/birdwatch/n/2074510587053375533
+- 2026-07-07 (stilt) culture-war framing of a false sentencing claim: https://x.com/i/birdwatch/n/2074592468658696571
+- 2026-07-07 (stilt) Russia Finland Winter War history: https://x.com/i/birdwatch/n/2074510566702686516
+- 2026-07-06 (stilt) US senator and political figures, Mark Kelly and Gabby Giffords: https://x.com/i/birdwatch/n/2074243866325139501
+- 2026-07-06 (stilt) Trump involvement in FIFA red card reversal: https://x.com/i/birdwatch/n/2074156053529313482
+- 2026-07-06 (stilt) Canadian TFSA taxation and CRA jurisdiction: https://x.com/i/birdwatch/n/2073957286746132977
+- 2026-07-05 (stilt) World Cup red card suspension and FIFA decision: https://x.com/i/birdwatch/n/2073873898073182553
+- 2026-07-04 (stilt) H-1B immigration and Trump claims about a museum exhibit: https://x.com/i/birdwatch/n/2073209936197124290
+- 2026-07-04 (stilt) US-Japan military bases and occupation, Iran, nationalist claims about US influence: https://x.com/i/birdwatch/n/2073247394049708135
+- 2026-07-04 (stilt) Iran war AI-fabricated funeral video: https://x.com/i/birdwatch/n/2073436294047281576
+- 2026-07-04 (stilt) wealth inequality and labor exploitation: https://x.com/i/birdwatch/n/2073316249707454541
+- 2026-07-03 (stilt) celebrity charity donation, police and military support: https://x.com/i/birdwatch/n/2073134770796859415
+- 2026-07-03 (stilt) Taylor Swift wedding security costs, taxpayer spending: https://x.com/i/birdwatch/n/2073134752568357037
+- 2026-07-02 (stilt) religion and Taliban depiction in film: https://x.com/i/birdwatch/n/2072826258300518646
+- 2026-07-02 (stilt) domestic violence allegation, court record dismissal, online harassment: https://x.com/i/birdwatch/n/2072538959725654018
+- 2026-07-02 (stilt) WWII spy story and misattributed Marlene Dietrich photo: https://x.com/i/birdwatch/n/2072673320336539677
+- 2026-07-01 (stilt) Strait of Hormuz shipping incident, Iran-US tensions: https://x.com/i/birdwatch/n/2072365285403943263
+- 2026-07-01 (stilt) communal violence claims in India, rape allegation, viral misinformation: https://x.com/i/birdwatch/n/2072381031622038004
+- 2026-07-01 (stilt) transgender athletes Supreme Court ruling: https://x.com/i/birdwatch/n/2072418368750018701
+- 2026-06-30 (stilt) police surveillance cameras and data sharing: https://x.com/i/birdwatch/n/2071910059525710230
+- 2026-06-30 (stilt) age verification legislation for kids online: https://x.com/i/birdwatch/n/2071750136477225414
+- 2026-06-30 (stilt) Supreme Court justice Alito death claim: https://x.com/i/birdwatch/n/2072011999152664758
+- 2026-06-29 (stilt) false quote about Vanessa Kerry and New World Order: https://x.com/i/birdwatch/n/2071742364226379858
+- 2026-06-29 (stilt) Israel-Palestine tensions, alleged assault in Spain: https://x.com/i/birdwatch/n/2071545665243545833
+- 2026-06-29 (stilt) Ukraine-Poland historical massacres, Volhynia: https://x.com/i/birdwatch/n/2071703636535918596
+- 2026-06-29 (stilt) Trump, eviction of stroke victim, AI-generated fake news image: https://x.com/i/birdwatch/n/2071703620547149910
+- 2026-06-28 (stilt) Holocaust denial, Auschwitz death toll: https://x.com/i/birdwatch/n/2071178213594714278
+- 2026-06-27 (stilt) Texas Senate and governor election polling: https://x.com/i/birdwatch/n/2070737250657177853
+- 2026-06-27 (stilt) Trump travel to China claim: https://x.com/i/birdwatch/n/2070717737559531734
+- 2026-06-26 (stilt) Polish-German-Ukrainian relations, Merz and Tusk statements: https://x.com/i/birdwatch/n/2070440046633631859
+- 2026-06-26 (stilt) climate change belief and earthquake frequency: https://x.com/i/birdwatch/n/2070565535155134612
+- 2026-06-25 (stilt) pastor assault video, Zionism and Israel claims: https://x.com/i/birdwatch/n/2070249995991715933
+- 2026-06-25 (stilt) footballer's handshake snub, fabricated quote: https://x.com/i/birdwatch/n/2070074637438910662
+- 2026-06-24 (stilt) politician doxxing allegation, Byron Donalds phone number: https://x.com/i/birdwatch/n/2069629327818498541
+- 2026-06-24 (stilt) Trump family and White House claims: https://x.com/i/birdwatch/n/2069899379092140129
+- 2026-06-22 (stilt) Comey indictment, FBI and Trump DOJ prosecution: https://x.com/i/birdwatch/n/2069071664264986825
+- 2026-06-21 (stilt) civil rights history and desegregation misattributed video: https://x.com/i/birdwatch/n/2068790006148222996
+- 2026-06-21 (stilt) Trump praise and Clint Eastwood misattribution: https://x.com/i/birdwatch/n/2068810913671512148
+- 2026-06-20 (stilt) AI data centers, water use, Jeff Bezos, Sam Altman: https://x.com/i/birdwatch/n/2068328991904161919
+- 2026-06-20 (stilt) AI-generated image of Trump and Brigitte Macron: https://x.com/i/birdwatch/n/2068131680032788576
+- 2026-06-20 (stilt) Trump administration, National Park Service, Harriet Tubman photos: https://x.com/i/birdwatch/n/2068146167704170949
+- 2026-06-20 (stilt) racial policing, law enforcement, staged video: https://x.com/i/birdwatch/n/2068268507947520113
+- 2026-06-20 (stilt) racial slur allegation in streamer video: https://x.com/i/birdwatch/n/2068146178609328576
+- 2026-06-19 (stilt) 5G towers and weather control conspiracy: https://x.com/i/birdwatch/n/2068036884052234647
+- 2026-06-19 (stilt) UK government policy on cousin marriage, Keir Starmer, immigration and religion-related claims: https://x.com/i/birdwatch/n/2068036897608188209
+- 2026-06-19 (stilt) Israel-Iran military conflict, fake war footage: https://x.com/i/birdwatch/n/2068036872408854780
+- 2026-06-19 (stilt) viral hoax about a military dog hero: https://x.com/i/birdwatch/n/2068077739777867877
+- 2026-06-17 (stilt) US-Iran nuclear deal and Trump: https://x.com/i/birdwatch/n/2067370435357167720
+- 2026-06-16 (stilt) US-Israel military claim, B-52 crash: https://x.com/i/birdwatch/n/2066672648822624441
+- 2026-06-16 (stilt) sports TV viewership statistics: https://x.com/i/birdwatch/n/2067031437908615566
+- 2026-06-16 (stilt) UK government social media restrictions for under-18s: https://x.com/i/birdwatch/n/2066800717206024681
+- 2026-06-15 (stilt) US White House AI adviser credentials: https://x.com/i/birdwatch/n/2066427059694383612
+- 2026-06-15 (stilt) Eric Trump and UFC White House fight screenshots: https://x.com/i/birdwatch/n/2066349036093726875
+- 2026-06-15 (stilt) US-Iran payments and Trump foreign policy: https://x.com/i/birdwatch/n/2066638847002505570
+- 2026-06-15 (stilt) US Democratic politicians, Fetterman and Buttigieg, fabricated quote: https://x.com/i/birdwatch/n/2066638861976178689
+- 2026-06-14 (stilt) Israel Iran military conflict claim: https://x.com/i/birdwatch/n/2066150974989770864
+- 2026-06-14 (stilt) NYC mayor Mamdani World Cup ticket claims: https://x.com/i/birdwatch/n/2066298890752835629
+- 2026-06-13 (stilt) NBA players and national anthem patriotism: https://x.com/i/birdwatch/n/2065848417272705088
+- 2026-06-13 (stilt) refugee claim about World Cup performer: https://x.com/i/birdwatch/n/2065667030527652130
+- 2026-06-13 (stilt) Trump, UN Security Council war crimes claim: https://x.com/i/birdwatch/n/2065840417736921274
+- 2026-06-13 (stilt) NBA Finals fan assault near MSG: https://x.com/i/birdwatch/n/2065848413501948320
+- 2026-06-12 (stilt) Karmelo Anthony trial, grave desecration post: https://x.com/i/birdwatch/n/2065434135959638215
+- 2026-06-12 (stilt) Indian military drone procurement and government promotion: https://x.com/i/birdwatch/n/2065357384466215179
+- 2026-06-12 (stilt) LGBTQ community and pedophilia hoax: https://x.com/i/birdwatch/n/2065260356684194276
+- 2026-06-11 (stilt) Georgian government protests over EU accession talks: https://x.com/i/birdwatch/n/2064942652743696479
+- 2026-06-11 (stilt) Israel flag desecration laws and Toronto pro-Israel march: https://x.com/i/birdwatch/n/2065022016248299999
+- 2026-06-11 (stilt) Karmelo Anthony trial jury race: https://x.com/i/birdwatch/n/2065209480967537111
+- 2026-06-10 (stilt) NYC mayor Mamdani and Knicks watch party permits: https://x.com/i/birdwatch/n/2064822748564656146
+- 2026-06-10 (stilt) crowdfunded legal defense in Karmelo Anthony murder case: https://x.com/i/birdwatch/n/2064526997443801594
+- 2026-06-10 (stilt) US visa and ESTA rules for UK travelers: https://x.com/i/birdwatch/n/2064762940490928486
+- 2026-06-10 (stilt) Holocaust and WWII history: https://x.com/i/birdwatch/n/2064598982874071402
+- 2026-06-09 (stilt) Belfast attack, violence and misinformation about victim: https://x.com/i/birdwatch/n/2064315413790380098
+- 2026-06-09 (stilt) Trump beef imports and screwworm outbreak: https://x.com/i/birdwatch/n/2064416743259283724
+- 2026-06-09 (stilt) Russia-Ukraine war, military strikes claim: https://x.com/i/birdwatch/n/2064194267124265336
+- 2026-06-09 (stilt) 2028 presidential ticket claim, Kamala Harris and AOC: https://x.com/i/birdwatch/n/2064360967761502279
+- 2026-06-09 (stilt) prostitution rates and laws in Europe: https://x.com/i/birdwatch/n/2064194273663197639
+- 2026-06-08 (stilt) Obama 2012 interview walkout claim, Benghazi: https://x.com/i/birdwatch/n/2064056007827898774
+- 2026-06-08 (stilt) Henry Nowak memorial vigils and UK racism protests: https://x.com/i/birdwatch/n/2063934039526867243
+- 2026-06-08 (stilt) Oregon water rights and government regulation: https://x.com/i/birdwatch/n/2064086725866012999
+- 2026-06-08 (stilt) election ballots dumpster claim: https://x.com/i/birdwatch/n/2064108887851086262
+- 2026-06-07 (stilt) colonial legacy and Somalia vs. Europe comparison: https://x.com/i/birdwatch/n/2063658079640559668
+- 2026-06-07 (stilt) teen shooting in home invasion, gun use: https://x.com/i/birdwatch/n/2063690291769475487
+- 2026-06-06 (stilt) DOJ subpoenas to Minnesota officials: https://x.com/i/birdwatch/n/2063051335164187022
+- 2026-06-06 (stilt) Russia-Ukraine war, drone strike on ambulance: https://x.com/i/birdwatch/n/2063348739071148149
+- 2026-06-06 (stilt) race in police arrest report: https://x.com/i/birdwatch/n/2063241702152777734
+- 2026-06-06 (stilt) food additives and seed oil health claims: https://x.com/i/birdwatch/n/2063146961218531813
+- 2026-06-06 (stilt) Trump assassination attempt, Butler sheriff emails with Thomas Crooks: https://x.com/i/birdwatch/n/2063372789503947144
+- 2026-06-06 (stilt) fake George Floyd screenshot about transgender people: https://x.com/i/birdwatch/n/2063284185318477981
+- 2026-06-06 (stilt) fabricated celebrity quote about Trump and Kamala Harris: https://x.com/i/birdwatch/n/2063322681336803570
+- 2026-06-06 (stilt) Elon Musk SpaceX investment claims: https://x.com/i/birdwatch/n/2063348744955867371
+- 2026-06-05 (stilt) US politics, FBI officials, Nick Shirley fabricated report: https://x.com/i/birdwatch/n/2062711954691739960
+- 2026-06-05 (stilt) gender relations, sexist joke about men: https://x.com/i/birdwatch/n/2062923601742078139
+- 2026-06-04 (stilt) Ukraine-Russia war, drone strikes: https://x.com/i/birdwatch/n/2062660778893652276
+- 2026-06-04 (stilt) Trump health claims, cabinet meeting video: https://x.com/i/birdwatch/n/2062327287987441871
+- 2026-06-03 (stilt) Somali daycare fraud claims and AI-generated video: https://x.com/i/birdwatch/n/2062074685882613988
+- 2026-06-03 (stilt) Christians in Iran, religious freedom claims: https://x.com/i/birdwatch/n/2062021737768775924
+- 2026-06-03 (stilt) indigenous land dispute in Colombia: https://x.com/i/birdwatch/n/2062288448426565825
+- 2026-05-30 (stilt) Russia-Ukraine war, China stance on Russia: https://x.com/i/birdwatch/n/2060807226458005908
+- 2026-05-30 (stilt) Russia-Ukraine war territorial control: https://x.com/i/birdwatch/n/2060727997284700250
+- 2026-05-29 (stilt) Israel-Gaza war, fabricated video: https://x.com/i/birdwatch/n/2060409076115288212
+- 2026-05-28 (stilt) anti-Muslim claim about assault suspect: https://x.com/i/birdwatch/n/2059881572405321991
+- 2026-05-28 (stilt) Erika Kirk dating rumor: https://x.com/i/birdwatch/n/2060047556160393463
+- 2026-05-28 (stilt) Modi image-management spending claim: https://x.com/i/birdwatch/n/2059903660138635672
+- 2026-05-27 (stilt) UK politics, Reform/Tory party donations, Rupert Lowe: https://x.com/i/birdwatch/n/2059731514523578763
+- 2026-05-26 (stilt) Colin Powell and Arlington National Cemetery website removal of race and gender categories: https://x.com/i/birdwatch/n/2059265181973164489
+- 2026-05-25 (stilt) Tulsi Gabbard DNI resignation and cabinet: https://x.com/i/birdwatch/n/2059024455888716151
+- 2026-05-25 (stilt) Israel-Iran strikes and Russian S-400 claims: https://x.com/i/birdwatch/n/2058966160692150312
+- 2026-05-25 (stilt) Nigerian politics, Peter Obi, ethnic and regional claims: https://x.com/i/birdwatch/n/2058927389040853405
+- 2026-05-25 (stilt) Vietnam War and Chinese war films misattribution: https://x.com/i/birdwatch/n/2059000263264927974
+- 2026-05-24 (stilt) Charlie Kirk letter to Netanyahu on Israel advocacy: https://x.com/i/birdwatch/n/2058523760664125582
+- 2026-05-23 (stilt) sports figure's alleged statement, fabricated quote from parody account: https://x.com/i/birdwatch/n/2058316131065299073
+- 2026-05-23 (stilt) EPA approval of GM mosquito releases: https://x.com/i/birdwatch/n/2058234214441459913
+- 2026-05-23 (stilt) road rage shooting, gun violence, criminal trial: https://x.com/i/birdwatch/n/2058205505235882386
+- 2026-05-22 (stilt) immigration claims, misattributed viral video: https://x.com/i/birdwatch/n/2057966333938057562
+- 2026-05-22 (stilt) Pope Leo XIV quote on Islam: https://x.com/i/birdwatch/n/2057635741258100773
+- 2026-05-21 (stilt) Thanksgiving history, Native Americans, racial violence claims: https://x.com/i/birdwatch/n/2057351846944280701
+- 2026-05-21 (stilt) Howard Stern show cancellation and Trump voters: https://x.com/i/birdwatch/n/2057499893720387974
+- 2026-05-21 (stilt) World Cup ticket resale and NYC lottery distribution: https://x.com/i/birdwatch/n/2057525354839830982
+- 2026-05-17 (stilt) US congressional politicians (Massie, Rand Paul): https://x.com/i/birdwatch/n/2056141817738096649
+- 2026-05-16 (stilt) Thomas Massie endorsement and media coverage: https://x.com/i/birdwatch/n/2055772333743517952
+- 2026-05-16 (stilt) Dave Smith and Scott Horton podcast credit dispute: https://x.com/i/birdwatch/n/2055506442405204349
+- 2026-05-16 (stilt) Holocaust denial, gas chambers history: https://x.com/i/birdwatch/n/2055597290870444444
+- 2026-05-16 (stilt) China's role in Nigeria's Dangote refinery: https://x.com/i/birdwatch/n/2055552446144110914
+- 2026-05-15 (stilt) China Iran oil trade and US sanctions: https://x.com/i/birdwatch/n/2055410568283214289
+- 2026-05-15 (stilt) Washington State bill on aimless driving: https://x.com/i/birdwatch/n/2055133756256825796
+- 2026-05-14 (stilt) slavery history claim about cornrows: https://x.com/i/birdwatch/n/2055058509281034358
+- 2026-05-14 (stilt) poverty and capitalism: https://x.com/i/birdwatch/n/2055018657466466627
+- 2026-05-13 (stilt) viral shooting death claim, race war rhetoric: https://x.com/i/birdwatch/n/2054701783646183779
+- 2026-05-13 (stilt) utility power supply and data centers: https://x.com/i/birdwatch/n/2054612216565870710
+- 2026-05-12 (stilt) Reform UK party membership claim: https://x.com/i/birdwatch/n/2054286356235288613
+- 2026-05-11 (stilt) UK PM Keir Starmer resignation after election losses: https://x.com/i/birdwatch/n/2053664562436550894
+- 2026-05-11 (stilt) France lockdown claim, government health measures: https://x.com/i/birdwatch/n/2053902373941301582
+- 2026-05-11 (stilt) France lockdown claim and hantavirus measures: https://x.com/i/birdwatch/n/2053975923775742335
+- 2026-05-10 (stilt) abortion-adjacent women's health and reproductive care debate: https://x.com/i/birdwatch/n/2053623690441392546
+- 2026-05-09 (stilt) hantavirus and COVID-19 vaccine misinformation: https://x.com/i/birdwatch/n/2053164124402491557
+- 2026-05-09 (stilt) UK digital ID and passkey security: https://x.com/i/birdwatch/n/2053092402831687877
+- 2026-05-09 (stilt) Japan anti-Islam laws claim, religious freedom, Islam and immigration debate: https://x.com/i/birdwatch/n/2053195852806517074
+- 2026-05-08 (stilt) hantavirus vaccine, Moderna, WHO pandemic treaty: https://x.com/i/birdwatch/n/2052729991872331789
+- 2026-05-07 (stilt) COVID-19 vaccine side effects misinformation: https://x.com/i/birdwatch/n/2052441407630062077
+- 2026-05-07 (stilt) antisemitic hate crime sentencing: https://x.com/i/birdwatch/n/2052513644932383010
+- 2026-05-07 (stilt) ethnic framing of a knife attack: https://x.com/i/birdwatch/n/2052317089256407149
+- 2026-05-07 (stilt) religion, Bible contradictions: https://x.com/i/birdwatch/n/2052299509628072371
+- 2026-05-06 (stilt) Massie donors and Trump endorsement politics: https://x.com/i/birdwatch/n/2052096985826832551
+- 2026-05-06 (stilt) gas prices and stock market economy: https://x.com/i/birdwatch/n/2052149320296591820
+- 2026-05-06 (stilt) celebrity pregnancy rumor, Rihanna: https://x.com/i/birdwatch/n/2052108408975704262
+- 2026-05-05 (stilt) Senator Elizabeth Warren stock trading claim: https://x.com/i/birdwatch/n/2051454011518153076
+- 2026-05-05 (stilt) Erika Kirk TPUSA leadership rumor: https://x.com/i/birdwatch/n/2051768588118229420
+- 2026-05-05 (stilt) H-1B visas and immigration policy: https://x.com/i/birdwatch/n/2051737172156600457
+- 2026-05-05 (stilt) Elon Musk Tesla stake net worth: https://x.com/i/birdwatch/n/2051765378423074989
+- 2026-05-04 (stilt) Iran-US military conflict, misattributed war footage: https://x.com/i/birdwatch/n/2051274906344566850
+- 2026-05-04 (stilt) US-Iran conflict and regime change claims: https://x.com/i/birdwatch/n/2051411338610782535
+- 2026-05-04 (stilt) Blake Lively and Justin Baldoni lawsuit settlement: https://x.com/i/birdwatch/n/2051431716451971571
+- 2026-05-03 (stilt) US troop withdrawal from Europe and defense spending: https://x.com/i/birdwatch/n/2050896080217268263
+- 2026-05-03 (stilt) police identity claim about Jewish community patrols: https://x.com/i/birdwatch/n/2051028663408173477
+- 2026-05-03 (stilt) Swiss government mammography ban claim: https://x.com/i/birdwatch/n/2050888833923707202
+- 2026-05-02 (stilt) Marco Rubio, Ellen DeGeneres citizenship claim: https://x.com/i/birdwatch/n/2050627478742286628
+- 2026-05-02 (stilt) NATO exercises near Russian border: https://x.com/i/birdwatch/n/2050636830257586411
+- 2026-05-02 (stilt) Trump fabricated screenshot fact-check: https://x.com/i/birdwatch/n/2050588711453065449
+- 2026-05-02 (stilt) Democratic politician, student loan misuse allegations, satirical fake court order: https://x.com/i/birdwatch/n/2050510012460491070
+- 2026-05-01 (stilt) Elon Musk Tesla compensation and public spending: https://x.com/i/birdwatch/n/2050283507608613166
+- 2026-05-01 (stilt) satire hoax about Rubio and Tom Hanks: https://x.com/i/birdwatch/n/2050266199850930250
+- 2026-04-29 (stilt) racial framing of school violence: https://x.com/i/birdwatch/n/2049325602860068885
+- 2026-04-24 (stilt) Muslims and UK council tax exemption claim: https://x.com/i/birdwatch/n/2047607237472915807
+- 2026-04-23 (stilt) Russia-Ukraine war casualties: https://x.com/i/birdwatch/n/2047253235069599832
+- 2026-04-23 (stilt) Israeli politics, Einstein's comparison to Nazis: https://x.com/i/birdwatch/n/2047272454402326825
+- 2026-04-23 (stilt) Thomas Massie vote on SAVE Act: https://x.com/i/birdwatch/n/2047151063816380739
+- 2026-04-22 (stilt) Trump nuclear codes rumor: https://x.com/i/birdwatch/n/2046750543008219536
+- 2026-04-22 (stilt) Trump executive order on mail-in voting: https://x.com/i/birdwatch/n/2046986290449781241
+- 2026-04-22 (stilt) Nick Fuentes and SPLC funding claim: https://x.com/i/birdwatch/n/2046849131771985923
+- 2026-04-17 (stilt) race and appearance of ancient Greeks: https://x.com/i/birdwatch/n/2045251110215065718
+- 2026-04-14 (stilt) restaurant table cameras theft claim: https://x.com/i/birdwatch/n/2044190529592672749
+- 2026-04-12 (stilt) Canadian PM Netanyahu ICC arrest warrant: https://x.com/i/birdwatch/n/2043455930688303155
+- 2026-04-04 (stilt) German school music education, Muslim population claims: https://x.com/i/birdwatch/n/2040478272606073051
+- 2026-04-04 (stilt) US military bases in Europe, NATO, sovereignty: https://x.com/i/birdwatch/n/2040478257758208375
+- 2026-04-01 (stilt) Nazi persecution of Catholics in camps: https://x.com/i/birdwatch/n/2039380128044851200
+- 2026-03-30 (stilt) Japan anti-Islam laws claim, religion and immigration: https://x.com/i/birdwatch/n/2038596939051372903
+- 2026-03-26 (stilt) Greta Thunberg chopsticks claim, Chinese government hoax: https://x.com/i/birdwatch/n/2037287970600853509
+- 2026-03-07 (stilt) US military and Israel weapons protest: https://x.com/i/birdwatch/n/2030164613350773184
+- 2026-03-06 (stilt) US-UK intelligence sharing and Rubio claim: https://x.com/i/birdwatch/n/2029763106092499379
+- 2026-03-06 (stilt) Turkey government accused of trafficking children to Epstein: https://x.com/i/birdwatch/n/2030052044736704841
+- 2026-03-05 (stilt) California minimum wage and social policy claims: https://x.com/i/birdwatch/n/2029569731368563198
+- 2026-03-05 (stilt) Muslim refugees and immigration: https://x.com/i/birdwatch/n/2029577784516112779
+- 2026-03-04 (stilt) Erdogan, Turkey, Israel-US strikes on Iran: https://x.com/i/birdwatch/n/2029218918578176128
+- 2026-03-03 (stilt) Iran war claim about Ronaldo's Dubai property: https://x.com/i/birdwatch/n/2028844828688302433
+- 2026-02-24 (stilt) Thomas Massie remarriage and personal life claims: https://x.com/i/birdwatch/n/2026383317134921882
+- 2026-02-21 (stilt) water scarcity and AI environmental claims: https://x.com/i/birdwatch/n/2025119427692228654
+- 2026-02-21 (stilt) UN water bankruptcy claim, conspiracy about scientist shooting: https://x.com/i/birdwatch/n/2025084796972794122
+- 2026-02-15 (stilt) Pokémon religious and moral controversy: https://x.com/i/birdwatch/n/2023180438723051576
+- 2026-02-15 (stilt) Japan Islam restrictions claim: https://x.com/i/birdwatch/n/2023165569583702416
+- 2026-02-14 (stilt) Japan Muslim burial policy claims: https://x.com/i/birdwatch/n/2022793588434755930
+- 2026-02-14 (stilt) Russia pledge to Gaza Board of Peace: https://x.com/i/birdwatch/n/2022598863769551290
+- 2026-02-12 (stilt) Shashi Tharoor fabricated quote on Pakistan cricket boycott: https://x.com/i/birdwatch/n/2021939626848743924
+- 2026-02-11 (stilt) Ukraine war, fallen soldiers, misleading claim about child: https://x.com/i/birdwatch/n/2021627548195860913
+- 2026-02-11 (stilt) Sen. Schumer and Epstein AI-generated image, US politics: https://x.com/i/birdwatch/n/2021451794900025801
+- 2026-02-11 (stilt) FCC fine claim against Bad Bunny Super Bowl: https://x.com/i/birdwatch/n/2021701579351474613
+- 2026-02-10 (stilt) Trump and Epstein connection, Obama dinner claim: https://x.com/i/birdwatch/n/2021235037639999515
+- 2026-02-09 (stilt) Bad Bunny Super Bowl halftime boy identity, Liam Ramos ICE detention: https://x.com/i/birdwatch/n/2020721936590852523
+- 2026-02-09 (stilt) COVID-19 vaccine deaths hoax claim: https://x.com/i/birdwatch/n/2020832844256514533
+- 2026-02-09 (stilt) immigration detention claim about Bad Bunny Grammy: https://x.com/i/birdwatch/n/2020732198597329406
+- 2026-02-09 (stilt) Bad Bunny and national anthem controversy: https://x.com/i/birdwatch/n/2020796850144436598
+- 2026-02-09 (stilt) Bad Bunny Super Bowl halftime show, ICE detention of Liam Ramos: https://x.com/i/birdwatch/n/2020709049382138309
+- 2026-02-09 (stilt) TPUSA Super Bowl halftime show, Erika Kirk, Charlie Kirk tribute: https://x.com/i/birdwatch/n/2020860179382685704
+- 2026-02-09 (stilt) police response to a black man in Houston traffic incident: https://x.com/i/birdwatch/n/2020852589512786180
+- 2026-02-08 (stilt) Fed Chair Powell resignation claim: https://x.com/i/birdwatch/n/2020341095121506560
+- 2026-02-07 (stilt) racial history of Olympic sprinting: https://x.com/i/birdwatch/n/2020137027476549821
+- 2026-02-06 (stilt) Epstein conspiracy theory, AI-generated image: https://x.com/i/birdwatch/n/2019852379399786831
+- 2026-02-06 (stilt) climate change claims about historical flooding: https://x.com/i/birdwatch/n/2019723951463616899
+- 2026-02-06 (stilt) celebrity political quote fabrication: https://x.com/i/birdwatch/n/2019784181136359820
+- 2026-02-05 (stilt) Indigenous land rights satire about a celebrity eviction: https://x.com/i/birdwatch/n/2019256749144813797
+- 2026-02-05 (stilt) Tony Hawk alleged Epstein island link: https://x.com/i/birdwatch/n/2019316622801137919
+- 2026-02-04 (stilt) Hollywood culture war, claimed no-woke studio: https://x.com/i/birdwatch/n/2018893871015428106
+- 2026-02-04 (stilt) Trump and Biden on Ticketmaster antitrust case: https://x.com/i/birdwatch/n/2018939053690028142
+- 2026-02-03 (stilt) Swiss gun laws and firearm access: https://x.com/i/birdwatch/n/2018719997858599213
+- 2026-02-01 (stilt) Trump tariff dividend payments: https://x.com/i/birdwatch/n/2017887204299735397
+- 2026-02-01 (stilt) misidentified photo linking Zohran Mamdani's mother to Epstein: https://x.com/i/birdwatch/n/2017751986712485897
+- 2026-01-31 (stilt) Steve Kerr firing hoax, political rants: https://x.com/i/birdwatch/n/2017430320430399506
+- 2026-01-31 (stilt) Hillary Clinton arrest warrant claim, congressional contempt proceedings: https://x.com/i/birdwatch/n/2017455198696874123
+- 2026-01-29 (stilt) vaccine mandates and fake NYT headline about unvaccinated children: https://x.com/i/birdwatch/n/2016801424378581053
+- 2026-01-29 (stilt) Dutch government tax policy on unrealized capital gains: https://x.com/i/birdwatch/n/2016685745860456688
+- 2026-01-29 (stilt) US Senate Taliban funding bill: https://x.com/i/birdwatch/n/2016915655501676937
+- 2026-01-29 (stilt) fake AI image of Ilhan Omar with attacker: https://x.com/i/birdwatch/n/2016664677988913347
+- 2026-01-28 (stilt) UK Steam lawsuit, Keir Starmer: https://x.com/i/birdwatch/n/2016493001632334132
+- 2026-01-27 (stilt) fake viral billboard image of Alex Pretti and Laken Riley: https://x.com/i/birdwatch/n/2016180632179622287
+- 2026-01-27 (stilt) fabricated Bocelli quote about Mamdani and NYC tour: https://x.com/i/birdwatch/n/2016190116796969189
+- 2026-01-26 (stilt) Trump supporter denied medical care, staged TikTok skit: https://x.com/i/birdwatch/n/2015727480137761047
+- 2026-01-25 (stilt) US offer to buy Greenland: https://x.com/i/birdwatch/n/2015531022763327569
+- 2026-01-24 (stilt) immigration and cultural replacement claim about religious procession: https://x.com/i/birdwatch/n/2014914621396693330
+- 2026-01-23 (stilt) nuclear power safety and energy policy: https://x.com/i/birdwatch/n/2014634664506298879
+- 2026-01-23 (stilt) police officers and ICE immigration arrests: https://x.com/i/birdwatch/n/2014791184112079043
+- 2026-01-22 (stilt) Holocaust denial and Auschwitz: https://x.com/i/birdwatch/n/2014257719570727028
+- 2026-01-20 (stilt) UK handover of Diego Garcia to Mauritius: https://x.com/i/birdwatch/n/2013668387256168466
+- 2026-01-20 (stilt) Trump claim about Ancient Rome and Italy alliance: https://x.com/i/birdwatch/n/2013423951356018783
+- 2026-01-19 (stilt) fabricated congressional candidacy in Texas: https://x.com/i/birdwatch/n/2013160705726591215
+- 2026-01-19 (stilt) Don Lemon arrest claim, DOJ FACE Act investigation over church protest: https://x.com/i/birdwatch/n/2013350195547754807
+- 2026-01-18 (stilt) Taylor Swift tour rumor with red/blue state framing: https://x.com/i/birdwatch/n/2012717993990533314
+- 2026-01-18 (stilt) chemtrails and Florida geoengineering ban: https://x.com/i/birdwatch/n/2012807137399865491
+- 2026-01-17 (stilt) Israeli tourists and Japan entry policy: https://x.com/i/birdwatch/n/2012520085387354148
+- 2026-01-17 (stilt) chemotherapy effectiveness and medical cost claims: https://x.com/i/birdwatch/n/2012601697827217900
+- 2026-01-14 (stilt) Chinese military aerospace concept carrier: https://x.com/i/birdwatch/n/2011479464396661151
+- 2026-01-14 (stilt) Trump and Ford worker heckling incident: https://x.com/i/birdwatch/n/2011568974534967671
+- 2026-01-11 (stilt) Renee Nicole Good ICE shooting criminal record claim: https://x.com/i/birdwatch/n/2010412542771032392
+- 2026-01-10 (stilt) Denmark's recognition of Kosovo, fabricated CNN image: https://x.com/i/birdwatch/n/2010088700231987453
+- 2026-01-04 (stilt) Alberta separatist petition and First Nations legal challenge: https://x.com/i/birdwatch/n/2007831483294355754
+- 2026-01-04 (stilt) immigration enforcement, fabricated video: https://x.com/i/birdwatch/n/2007649912012558463
+- 2026-01-03 (stilt) US embassy in Iraq staffing amid Middle East tensions: https://x.com/i/birdwatch/n/2007301326867169717
+- 2026-01-03 (stilt) Venezuela, Maduro arrest claim, US military: https://x.com/i/birdwatch/n/2007453988929569257
+- 2026-01-02 (stilt) nuclear war conspiracy claim about US military radio frequency: https://x.com/i/birdwatch/n/2007091803971829853
+- 2026-01-01 (stilt) UK Prime Minister Keir Starmer death hoax: https://x.com/i/birdwatch/n/2006590556223197480
+- 2025-12-30 (stilt) Jill Biden babysitter claim fact check: https://x.com/i/birdwatch/n/2006050123877654928
+- 2025-12-25 (stilt) AI-generated video, race, childbirth misinformation: https://x.com/i/birdwatch/n/2004198391413461453
+- 2025-12-25 (stilt) politician citizenship eligibility: https://x.com/i/birdwatch/n/2004062839510630500
+- 2025-12-24 (stilt) viral fire video, Israeli tourists claim, Chengdu mall fire misattribution: https://x.com/i/birdwatch/n/2003875537240924415
+- 2025-12-23 (stilt) Andrew Tate betting claim: https://x.com/i/birdwatch/n/2003558694269628560
+- 2025-12-21 (stilt) Pfizer drug claims and COVID-19 vaccine: https://x.com/i/birdwatch/n/2002827660414865582
+- 2025-12-20 (stilt) Epstein files and Michael Jackson: https://x.com/i/birdwatch/n/2002183835837177862
+- 2025-12-19 (stilt) transgender healthcare satire video: https://x.com/i/birdwatch/n/2002124013678841987
+- 2025-12-19 (stilt) India-Pakistan military deepfake video: https://x.com/i/birdwatch/n/2001898556727185696
+- 2025-12-18 (stilt) Russia Ukraine war: https://x.com/i/birdwatch/n/2001627504164114919
+- 2025-12-17 (stilt) Philippines-China South China Sea dispute: https://x.com/i/birdwatch/n/2001088712524882243
+- 2025-12-15 (stilt) Animal Farm interpretation and Soviet totalitarianism: https://x.com/i/birdwatch/n/2000386370011844701
+- 2025-12-15 (stilt) celebrity feud over beauty comments: https://x.com/i/birdwatch/n/2000630289127657788
+- 2025-12-15 (stilt) Second Amendment and Bill of Rights: https://x.com/i/birdwatch/n/2000635909704946069
+- 2025-12-01 (stilt) Trump and Elton John comments on presidency: https://x.com/i/birdwatch/n/1995546672554807756
+- 2025-11-30 (stilt) Russia-Ukraine war, alleged executions of surrendering soldiers: https://x.com/i/birdwatch/n/1995092186031878158
+- 2025-11-29 (stilt) US homicide statistics and crime rates: https://x.com/i/birdwatch/n/1994764916163829871
+- 2025-11-29 (stilt) Starbucks NYC closures and Mamdani tax claim: https://x.com/i/birdwatch/n/1994896935061524715
+- 2025-11-28 (stilt) Trump and Obama Presidential Library funding: https://x.com/i/birdwatch/n/1994534567278252146
+- 2025-11-25 (stilt) Erika Kirk pregnancy claim: https://x.com/i/birdwatch/n/1993137765803081788
+- 2025-11-25 (stilt) Mel Gibson California governor run rumor: https://x.com/i/birdwatch/n/1993430790110429381
+- 2025-11-23 (stilt) viral AI-generated fake arrest story: https://x.com/i/birdwatch/n/1992464866649469244
+- 2025-11-20 (stilt) Russia religious clothing ban in schools: https://x.com/i/birdwatch/n/1991557803652313110
+- 2025-11-19 (stilt) fabricated celebrity political quote: https://x.com/i/birdwatch/n/1991225527072383078
+- 2025-11-18 (stilt) Texas congressional redistricting lawsuit appeal: https://x.com/i/birdwatch/n/1990909505211887679
+- 2025-11-18 (stilt) Tesco Christmas branding controversy: https://x.com/i/birdwatch/n/1990900073207668864
+- 2025-11-16 (stilt) iPhone bans in Turkey and Hungary over spyware: https://x.com/i/birdwatch/n/1990137781662720166
+- 2025-11-14 (stilt) German military conscription policy: https://x.com/i/birdwatch/n/1989209162052694254
+- 2025-11-14 (stilt) healthcare access and viral misinformation: https://x.com/i/birdwatch/n/1989338972422619452
+- 2025-11-13 (stilt) AI-generated fake video of Jon Ossoff: https://x.com/i/birdwatch/n/1989112317569904948
+- 2025-11-12 (stilt) pigskin football origin myth and racist conspiracy claim: https://x.com/i/birdwatch/n/1988677076858077372
+- 2025-11-12 (stilt) ending US penny production: https://x.com/i/birdwatch/n/1988676935656849766
+- 2025-11-10 (stilt) mosque fire video misattributed to Barcelona, Spain: https://x.com/i/birdwatch/n/1987905207833907426
+- 2025-11-09 (stilt) Obama Obamacare royalties claim: https://x.com/i/birdwatch/n/1987604064016994808
+- 2025-11-08 (stilt) altered ICE arrest photo with Trump campaign shirt: https://x.com/i/birdwatch/n/1987268998929551508
+- 2025-11-08 (stilt) SNAP benefits and court order against Trump administration: https://x.com/i/birdwatch/n/1987014491846893851
+- 2025-11-06 (stilt) Marjorie Taylor Greene 2028 run speculation: https://x.com/i/birdwatch/n/1986431735857385784
+- 2025-11-06 (stilt) George H. W. Bush 1992 Japan incident: https://x.com/i/birdwatch/n/1986508472574222393
+- 2025-11-05 (stilt) Trump viral AI-generated Jesus statue claim: https://x.com/i/birdwatch/n/1986158883547849015
+- 2025-11-04 (stilt) India-Pakistan military conflict, AI-generated fake video of Colonel Sofia Qureshi: https://x.com/i/birdwatch/n/1985632527478845787
+- 2025-11-04 (stilt) UK Trident nuclear missile control, US-UK relations: https://x.com/i/birdwatch/n/1985796297329119345
+- 2025-11-03 (stilt) McCarran-Walter Act and Muslim office-holding claim: https://x.com/i/birdwatch/n/1985247796572614892
+- 2025-11-02 (stilt) Zelensky Wyoming ranch purchase claim: https://x.com/i/birdwatch/n/1985037971876450581
+- 2025-11-02 (stilt) Huntingdon train stabbing, terrorism claims: https://x.com/i/birdwatch/n/1984833156524945848
+- 2025-11-01 (stilt) DC police response and National Guard deployment: https://x.com/i/birdwatch/n/1984618871484018803
+- 2025-10-31 (stilt) Senate vote on Trump tariffs: https://x.com/i/birdwatch/n/1984097446406844850
+- 2025-10-29 (stilt) US court ruling on immigration enforcement official: https://x.com/i/birdwatch/n/1983682623445856687
+- 2025-10-28 (stilt) SNAP recipients and immigration status: https://x.com/i/birdwatch/n/1983018793870798952
+- 2025-10-28 (stilt) SNAP benefits and Walmart store closure rumor: https://x.com/i/birdwatch/n/1983299128550404392
+- 2025-10-27 (stilt) UK Remembrance Sunday parade cancellation claim: https://x.com/i/birdwatch/n/1982883642394222898
+- 2025-10-27 (stilt) Chicago teacher's comments on Charlie Kirk's death: https://x.com/i/birdwatch/n/1982853770414317994
+- 2025-10-27 (stilt) George H.W. Bush death hoax claim: https://x.com/i/birdwatch/n/1982652980076613963
+- 2025-10-26 (stilt) California child booster seat law: https://x.com/i/birdwatch/n/1982293739419976029
+- 2025-10-26 (stilt) transgender athletes, Lia Thomas, NCAA medals: https://x.com/i/birdwatch/n/1982444434860945439
+- 2025-10-22 (stilt) Cristiano Ronaldo Gaza donation claim: https://x.com/i/birdwatch/n/1980854138083659826
+- 2025-10-22 (stilt) Obama White House renovation photo claim: https://x.com/i/birdwatch/n/1981139014590562468
+- 2025-10-22 (stilt) Rand Paul and Trump Rose Garden luncheon: https://x.com/i/birdwatch/n/1980981300061147385
+- 2025-10-21 (stilt) Rosie O'Donnell passport revocation claim attributed to Marco Rubio: https://x.com/i/birdwatch/n/1980761580053713362
+- 2025-10-21 (stilt) White House renovation history and Obama basketball court: https://x.com/i/birdwatch/n/1980753296798400646
+- 2025-10-16 (stilt) Mormon representation in CIA and FBI: https://x.com/i/birdwatch/n/1978946563620901140
+- 2025-10-13 (stilt) Arizona voter proof-of-citizenship law ruling: https://x.com/i/birdwatch/n/1977565660394701145
+- 2025-10-13 (stilt) NFL Super Bowl halftime show, Bad Bunny, Charlie Kirk, Turning Point USA, fabricated quote about Patrick Mahomes: https://x.com/i/birdwatch/n/1977723328187007256
