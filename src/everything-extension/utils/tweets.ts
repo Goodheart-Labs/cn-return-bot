@@ -17,19 +17,25 @@ export interface TweetOnPage {
 }
 
 const TWEET_ARTICLE = "article";
-// A tweet's own page and nothing below it, such as /photo/1 or /analytics.
-const TWEET_PATH = /^\/([A-Za-z0-9_]{1,15})\/status\/(\d{1,25})\/?$/;
+// A tweet's own page and nothing below it, such as /photo/1 or /analytics. The
+// one exception is /history: on an edited tweet's own page the time is "Last
+// edited …" and links there, and no other link names the tweet.
+const TWEET_PATH = /^\/([A-Za-z0-9_]{1,15})\/status\/(\d{1,25})(?:\/history)?\/?$/;
 const ELEMENT_NODE = 1;
+
+/** The handle and the id in a link to a tweet, at 1 and 2, or null. */
+function tweetPath(link: Element): RegExpMatchArray | null {
+  // The attribute is a path on x.com, and a full address in a saved page.
+  const path = (link.getAttribute("href") ?? "").replace(/^https?:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com/, "").replace(/[?#].*$/, "");
+  return path.match(TWEET_PATH);
+}
 
 function tweetLinks(article: Element): { handle: string; tweetId: string }[] {
   const links: { handle: string; tweetId: string }[] = [];
   for (const link of article.querySelectorAll("a[href]")) {
     // A quoted tweet drawn as an article of its own answers for itself.
     if (link.closest(TWEET_ARTICLE) !== article) continue;
-    const href = link.getAttribute("href") ?? "";
-    // The attribute is a path on x.com, and a full address in a saved page.
-    const path = href.replace(/^https?:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com/, "").replace(/[?#].*$/, "");
-    const [, handle, tweetId] = path.match(TWEET_PATH) ?? [];
+    const [, handle, tweetId] = tweetPath(link) ?? [];
     if (handle && tweetId) links.push({ handle, tweetId });
   }
   return links;
@@ -148,7 +154,7 @@ export function cardSpot(article: Element, tweetId: string): Element | null {
     else if (el.matches("[role='group']")) counts = el;
     // X links a time such as 9:00 in the words to the tweet itself.
     else if (runs.some((run) => run.contains(el))) continue;
-    else if (afterWords && !postedAt && el.matches("a[href]") && (el.getAttribute("href") ?? "").replace(/[?#].*$/, "").endsWith(`/status/${tweetId}`)) postedAt = el;
+    else if (afterWords && !postedAt && el.matches("a[href]") && tweetPath(el)?.[2] === tweetId) postedAt = el;
   }
   const below = postedAt ?? counts;
   if (!below) return null;

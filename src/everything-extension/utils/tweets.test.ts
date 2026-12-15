@@ -119,6 +119,13 @@ describe("where our card goes in a saved tweet", () => {
     expect(cardSpot(article, "222")?.id).toBe("posted");
   });
 
+  test("an edited tweet's own page, where the time links to the tweet's history", () => {
+    const document = body(`<article><a href="/alice"><img alt="@alice"></a><div><div dir="auto" lang="en">Words</div><div id="posted"><a href="/alice/status/222/history">Last edited 2:04 AM</a></div><div role="group"></div></div></article>`);
+    const [tweet] = tweetsIn(document, "https://x.com/alice/status/222");
+    expect(tweet?.url).toBe("https://x.com/alice/status/222");
+    expect(cardSpot(tweet!.article, "222")?.id).toBe("posted");
+  });
+
   test("a tweet without words has no spot, and the card goes at its end", () => {
     const article = body(`<article><a href="/alice"><img alt="@alice"></a><a href="/alice/status/222">3h</a><div role="group"></div></article>`).querySelector("article")!;
     expect(cardSpot(article, "222")).toBeNull();
