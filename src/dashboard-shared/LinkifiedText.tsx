@@ -45,6 +45,8 @@ function breakableUrl(url: string): ReactNode[] {
 // A link class should end in [overflow-wrap:anywhere], so that a part too long
 // for the line still breaks rather than overflow. Two links that sit next to
 // each other are never merged into one.
+// The text runs the way its own words do, so an Arabic note runs right to left.
+// An address always runs left to right, and does not decide for the words.
 // A caller on another design system passes its own `linkClassName`.
 export function LinkifiedText({ text, className, linkClassName = "text-blue-600 dark:text-blue-400 hover:underline [overflow-wrap:anywhere]" }: {
   text: string;
@@ -64,6 +66,7 @@ export function LinkifiedText({ text, className, linkClassName = "text-blue-600 
       <a
         key={start}
         href={url}
+        dir="ltr"
         target="_blank"
         rel="noopener noreferrer"
         className={linkClassName}
@@ -77,5 +80,5 @@ export function LinkifiedText({ text, className, linkClassName = "text-blue-600 
 
   if (lastIndex < text.length) nodes.push(text.slice(lastIndex));
 
-  return <p className={className}>{nodes}</p>;
+  return <p dir="auto" className={className}>{nodes}</p>;
 }
