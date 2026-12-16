@@ -14,6 +14,7 @@ import { claimGroups, itemNoteSetQuery, noteCounts } from "./claimGroups";
 import { mountCoverageBadges } from "./coverageBadges";
 import { getCoveredPageUrls, pageIsCovered } from "./coveredPages";
 import { recordPageVisit } from "./linkVisits";
+import { isForumPostPage } from "./creatorTarget";
 import { getClosedClaims } from "./closedNotes";
 import { mountWriteAnywhere } from "./mountWriteAnywhere";
 import { REQUEST_NOTES_CHANGED_EVENT } from "./requestLive";
@@ -30,8 +31,10 @@ const REANCHOR_DEBOUNCE_MS = 600;
 
 /** Finds the element that holds the page's readable text. On Substack that is the
  *  article body. On any other page we fall back to the article element, then to
- *  main, then to the body. */
+ *  main, then to the body. A forum post is never inside an article element: on
+ *  the EA Forum those are the cards of related posts and the comments. */
 function findContainer(): Element {
+  if (isForumPostPage(location.href)) return document.querySelector("main") ?? document.body;
   return (
     document.querySelector("article .available-content") ??
     document.querySelector("article") ??
