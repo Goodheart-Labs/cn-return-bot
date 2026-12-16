@@ -2015,6 +2015,35 @@ export type Database = {
         }
         Relationships: []
       }
+      everything_review_notes: {
+        Row: {
+          note_id: string
+          text: string
+          written_at: string
+          written_by: string
+        }
+        Insert: {
+          note_id: string
+          text: string
+          written_at?: string
+          written_by: string
+        }
+        Update: {
+          note_id?: string
+          text?: string
+          written_at?: string
+          written_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "everything_review_notes_note_id_fkey"
+            columns: ["note_id"]
+            isOneToOne: true
+            referencedRelation: "everything_notes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       everything_slack_announcements: {
         Row: {
           channel: string
