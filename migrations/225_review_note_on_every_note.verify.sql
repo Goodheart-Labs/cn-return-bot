@@ -19,7 +19,8 @@ begin
     'plain_note_takes_a_comment', (select review_note = 'Too fussy' and review_note_by = 'nathan' and review_note_at is not null from everything_review_entries(array[plain])),
     'page_shows_it', (select review_note = 'Too fussy' from everything_review_drafts(array[plain])));
   perform everything_claude_set_review_note(plain, 'Good');
-  r := r || jsonb_build_object('edit_replaces_it', (select review_note = 'Good' from everything_review_entries(array[plain])));
+  r := r || jsonb_build_object('edit_replaces_it', (select review_note = 'Good' from everything_review_entries(array[plain])),
+    'plain_edit_is_logged', exists (select 1 from everything_claude_events where note_id = plain and type = 'review_note' and data ->> 'previous' = 'Too fussy'));
   perform everything_claude_set_review_note(plain, ' ');
   r := r || jsonb_build_object('empty_text_clears_it', (select review_note is null from everything_review_entries(array[plain])));
 

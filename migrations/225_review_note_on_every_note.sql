@@ -30,6 +30,9 @@ declare
   v_actor text := everything_claude_actor(null);
   d everything_claude_drafts;
   v_text text := nullif(trim(p_text), '');
+  v_note text;
+  v_item uuid;
+  v_previous text;
 begin
   select * into d from everything_claude_drafts where id = p_draft for update;
   if found then
@@ -40,15 +43,19 @@ begin
     values (v_actor, 'review_note', d.id, d.item_id, d.note_id, jsonb_build_object('text', v_text, 'previous', d.review_note, 'note', d.note));
     return;
   end if;
-  if not exists (select 1 from everything_notes where id = p_draft and claim_id is not null) then
-    raise exception 'There is no note %', p_draft;
-  end if;
+  select n.note, c.item_id into v_note, v_item
+    from everything_notes n join everything_claims c on c.id = n.claim_id
+   where n.id = p_draft for update of n;
+  if not found then raise exception 'There is no note %', p_draft; end if;
+  select text into v_previous from everything_review_notes where note_id = p_draft;
   if v_text is null then
     delete from everything_review_notes where note_id = p_draft;
   else
     insert into everything_review_notes (note_id, text, written_by) values (p_draft, v_text, v_actor)
     on conflict (note_id) do update set text = excluded.text, written_by = excluded.written_by, written_at = now();
   end if;
+  insert into everything_claude_events (actor, type, item_id, note_id, data)
+  values (v_actor, 'review_note', v_item, p_draft, jsonb_build_object('text', v_text, 'previous', v_previous, 'note', v_note));
 end;
 $$;
 
