@@ -2,6 +2,7 @@ import { insertEvent } from "@cn/core/events";
 import { setAnalyticsSink, track } from "@cn/core/analytics";
 import { randomUuid } from "./randomUuid";
 import { readStored, writeStored } from "@cn/core/safeStorage";
+import { canInstallExtensions } from "./extensionStores";
 import { referrerHost } from "./referrerHost";
 
 // The website's analytics transport: rows in the everything_events table
@@ -68,7 +69,12 @@ let lastPageviewUrl: string | null = null;
 
 function capturePageviewNow(referrer: string | null = null) {
   lastPageviewUrl = pageUrl();
-  track("pageview", referrer ? { url: lastPageviewUrl, referrer_host: referrer } : { url: lastPageviewUrl });
+  track("pageview", {
+    url: lastPageviewUrl,
+    ...(referrer && { referrer_host: referrer }),
+    // A phone or tablet, which cannot install the extension.
+    ...(!canInstallExtensions() && { touch: true }),
+  });
 }
 
 /** Capture a pageview for an in-app navigation, but only if the URL actually
