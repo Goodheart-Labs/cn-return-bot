@@ -5,6 +5,7 @@
     "@dnd-kit/dom": "0.5.1",
     "@dnd-kit/helpers": "0.5.1",
     "@dnd-kit/react": "0.5.1",
+    "@fontsource/spectral": "^5.3.1",
     "@google/genai": "^2.0.0",
     "@mozilla/readability": "^0.6.0",
     "@openai/agents": "^0.21.0",
