@@ -17,7 +17,9 @@ export function OverlayLoginGate({ open, onOpenChange, children }: {
     <LoginPromptProvider value={() => onOpenChange(true)}>
       {open && !session && (
         <div className="mb-3 pb-3 border-b border-line">
-          <LoginPanel surface="overlay" onDismiss={() => onOpenChange(false)} />
+          {/* The vote that opened this form was not cast, and nothing casts it
+              after the sign-in (CN-029). */}
+          <LoginPanel surface="overlay" heading="Sign in, then try again. Nothing has been saved yet." onDismiss={() => onOpenChange(false)} />
         </div>
       )}
       {children}
