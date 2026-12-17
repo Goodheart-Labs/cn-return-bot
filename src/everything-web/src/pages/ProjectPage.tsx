@@ -18,6 +18,7 @@ import { SidebarLayout } from "../components/SidebarLayout";
 import { WriteNoteModal } from "../components/WriteNoteModal";
 import { BAND_LABELS, bandTotal } from "../lib/feed";
 import { useFeedItem, useNoteCount, useNoteFeed, useProjectItems, useProjectRealtime, useSharedNote } from "../lib/feedQueries";
+import { itemTitle, projectTitle, usePageTitle } from "../lib/pageTitle";
 import type { Route } from "../lib/routing";
 
 /** When the scroll to a shared note runs, in milliseconds after its card
@@ -126,6 +127,7 @@ export function ProjectPage({ project, itemId, noteId, navigate }: {
   // project, which beats an empty feed.
   const activeItem = itemQuery.data?.project_id === project.id ? itemQuery.data : null;
   const waitingForItem = !!itemId && itemQuery.isPending;
+  usePageTitle(waitingForItem ? null : activeItem ? itemTitle(activeItem.title || "Untitled", project.name) : projectTitle(project.name));
   const { list, summary } = useNoteFeed({ projectId: project.id, itemId: activeItem?.id ?? null }, "mixed", NO_FILTERS);
   const items = useProjectItems(project.id);
   // While the whole project shows, its feed's own summary has the count.
