@@ -95,6 +95,7 @@
     "site-checks-latest": "bun run src/site-checks/latest.ts",
     "candidate-notes": "bun run src/postable-notes/candidateNotes.ts",
     "curation-taste": "bun run src/postable-notes/curationTaste.ts",
+    "new-notes": "bun run src/postable-notes/newNotes.ts",
     "dev-review": "cd src/review-dashboard && bunx vite --port 8001",
     "build-review": "cd src/review-dashboard && bunx vite build",
     "serve-review": "bun run src/review-dashboard/server.ts",
