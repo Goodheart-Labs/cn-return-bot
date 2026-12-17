@@ -3503,6 +3503,7 @@ export type Database = {
           feed_rank: number
           impressions: number | null
           observed_at: string
+          read_kind: string
           tweet_id: number
           views_to_come: number | null
           walked_at: string
@@ -3512,6 +3513,7 @@ export type Database = {
           feed_rank: number
           impressions?: number | null
           observed_at: string
+          read_kind?: string
           tweet_id: number
           views_to_come?: number | null
           walked_at: string
@@ -3521,6 +3523,7 @@ export type Database = {
           feed_rank?: number
           impressions?: number | null
           observed_at?: string
+          read_kind?: string
           tweet_id?: number
           views_to_come?: number | null
           walked_at?: string
