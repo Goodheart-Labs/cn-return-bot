@@ -8,13 +8,13 @@ import { fetchItemForUrl } from "@cn/core/items";
 import { normalizePageUrl } from "@cn/core/pageUrls";
 import { resolveReaderCanonical } from "./readerCanonical";
 import { anchorGroups } from "./anchorGroups";
+import { findContainer } from "./articleContainer";
 import { pageChangesMoveNotes } from "./pageChanges";
 import { applyHighlights, clearHighlights, ensureHighlightStyle, hasHighlightApi } from "./passageHighlights";
 import { claimGroups, itemNoteSetQuery, noteCounts } from "./claimGroups";
 import { mountCoverageBadges } from "./coverageBadges";
 import { getCoveredPageUrls, pageIsCovered } from "./coveredPages";
 import { recordPageVisit } from "./linkVisits";
-import { isForumPostPage } from "./creatorTarget";
 import { getClosedClaims } from "./closedNotes";
 import { mountWriteAnywhere } from "./mountWriteAnywhere";
 import { REQUEST_NOTES_CHANGED_EVENT } from "./requestLive";
@@ -28,20 +28,6 @@ import { track } from "@cn/core/analytics";
 import { createOverlayUi } from "./overlayUi";
 
 const REANCHOR_DEBOUNCE_MS = 600;
-
-/** Finds the element that holds the page's readable text. On Substack that is the
- *  article body. On any other page we fall back to the article element, then to
- *  main, then to the body. A forum post is never inside an article element: on
- *  the EA Forum those are the cards of related posts and the comments. */
-function findContainer(): Element {
-  if (isForumPostPage(location.href)) return document.querySelector("main") ?? document.body;
-  return (
-    document.querySelector("article .available-content") ??
-    document.querySelector("article") ??
-    document.querySelector("main") ??
-    document.body
-  );
-}
 
 /** Resolves `href` to an ingested item, anchors that item's claims and mounts the
  *  overlay. When the page has no ingested item, or its notes could not be

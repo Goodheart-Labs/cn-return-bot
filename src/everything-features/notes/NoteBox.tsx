@@ -33,11 +33,12 @@ export const ratingQuestion = (thing: "note" | "key point" | "forecast") => `Is 
  *  Community Notes copy for that status. A status that has been decided also
  *  draws a ✓ or a ✕ inside the circle. `footnote` is the quiet form under a
  *  note's text: smaller, not bold, and it says whose ratings are missing. */
+/** A span, so that it can sit inside a button, as on the X card's header. */
 export function StatusBadge({ status, footnote = false }: { status: NoteStatus; footnote?: boolean }) {
   const { dot } = STATUS[status];
   const label = footnote && status === "needs_ratings" ? "Needs more ratings from readers" : STATUS[status].label;
   return (
-    <div className={footnote ? "flex items-center gap-1.5 text-xs text-fg-muted" : "flex items-center gap-1.5 text-sm font-semibold text-fg-secondary"}>
+    <span className={footnote ? "flex items-center gap-1.5 text-xs text-fg-muted" : "flex items-center gap-1.5 text-sm font-semibold text-fg-secondary"}>
       {/* The size is given in em so the icon scales with the site's larger
           type scale. The circle fills the whole viewBox, and at a fractional
           pixel size its softened edge falls just outside the box. The svg
@@ -52,7 +53,7 @@ export function StatusBadge({ status, footnote = false }: { status: NoteStatus; 
         )}
       </svg>
       <span className="whitespace-nowrap">{label}</span>
-    </div>
+    </span>
   );
 }
 
@@ -143,7 +144,7 @@ export function NoteBox({ note, status, sourcesOpen, question, children }: {
     <div>
       <LinkifiedText
         className="text-sm text-fg whitespace-pre-wrap"
-        linkClassName="text-link hover:underline break-all"
+        linkClassName="text-link visited:text-link-visited hover:underline [overflow-wrap:anywhere]"
         text={noteText(note)}
       />
       {note.has_source_details && <SourceDetails open={!!sourcesOpen} noteId={note.id} />}

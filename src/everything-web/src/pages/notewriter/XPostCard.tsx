@@ -1,3 +1,4 @@
+import { ExternalLinkMark } from "@cn/ui/icons";
 import { useState } from "react";
 import type { XMedia, XNote } from "@cn/core/notewriter";
 import { cn } from "@cn/ui/cn";
@@ -48,7 +49,7 @@ function Media({ media }: { media: XMedia[] }) {
   );
 }
 
-const linkClass = "text-link hover:underline break-all";
+const linkClass = "text-link hover:underline [overflow-wrap:anywhere]";
 
 /** English translations of a card's texts that are not in English. */
 export interface XTranslations {
@@ -82,7 +83,7 @@ export function XPostCard({ post, translations }: { post: Post; translations?: X
           {date && <span className="text-fg-muted"> · {date}</span>}
         </span>
         <a href={postUrl(post.id)} target="_blank" rel="noreferrer" className="shrink-0 text-xs text-link hover:underline">
-          View on X ↗
+          View on X<ExternalLinkMark />
         </a>
       </div>
       {post.text && <LinkifiedText className="text-sm text-fg whitespace-pre-wrap" linkClassName={linkClass} text={post.text} />}

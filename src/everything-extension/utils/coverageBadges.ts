@@ -25,6 +25,7 @@ import { readSubstackPublicationFromPage } from "./substackCreator";
 const RESCAN_DEBOUNCE_MS = 600;
 const BADGE_CLASS = "cn-coverage-badge";
 const BADGE_INSET_PX = 6;
+const MAX_OVERHANG_PX = 16;
 
 // The badge sits in the right-hand corner of its surface, except on YouTube.
 // There, hovering a thumbnail shows YouTube's own "Watch later" and "Add to
@@ -355,6 +356,19 @@ function cornerOffsets(surface: HTMLElement, host: HTMLElement): { top: number; 
   };
 }
 
+/** How far the surface's right edge is past the edge of a box that cuts it
+ *  off. Substack's episode lists pull each row 8px past such a box, which cut
+ *  the right end off the badge. A larger overhang is a card scrolled partly
+ *  out of a carousel, and its badge leaves with it. */
+function cutOffAtRight(surface: HTMLElement, host: HTMLElement): number {
+  const right = surface.getBoundingClientRect().right;
+  for (let box = host.parentElement; box && box !== document.body; box = box.parentElement) {
+    const overhang = right - box.getBoundingClientRect().right;
+    if (overhang > 0 && overhang <= MAX_OVERHANG_PX && getComputedStyle(box).overflowX !== "visible") return overhang;
+  }
+  return 0;
+}
+
 /** The spot for a link's badge, or null when the link should carry none. It
  *  climbs from the link up through its ancestors and asks every level the
  *  same three questions, stopping at the first level that settles it.
@@ -538,7 +552,7 @@ export async function mountCoverageBadges(ctx: ContentScriptContext): Promise<((
     badge.style.top = corner === "top" ? `${offsets.top + BADGE_INSET_PX}px` : "";
     badge.style.bottom = corner === "bottom" ? `${offsets.bottom + BADGE_INSET_PX}px` : "";
     badge.style.left = BADGE_SIDE === "left" ? `${offsets.left + BADGE_INSET_PX}px` : "";
-    badge.style.right = BADGE_SIDE === "right" ? `${offsets.right + BADGE_INSET_PX}px` : "";
+    badge.style.right = BADGE_SIDE === "right" ? `${offsets.right + cutOffAtRight(surface, host) + BADGE_INSET_PX}px` : "";
   };
 
   /** Drops every badge whose link no longer leads to its page. Hosts recycle

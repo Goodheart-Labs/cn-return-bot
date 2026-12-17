@@ -20,7 +20,7 @@ export function IconButton({ label, onClick, disabled, className, children }: {
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-control leading-none text-fg-subtle hover:bg-surface-hover hover:text-fg-secondary disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-fg-subtle",
+        "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-control leading-none text-fg-subtle hover:bg-surface-hover hover:text-fg-secondary active:bg-surface-active disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-fg-subtle",
         focusRing,
         className,
       )}
