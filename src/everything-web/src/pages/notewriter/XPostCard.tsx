@@ -1,4 +1,4 @@
-import { ExternalLinkIcon } from "@cn/ui/icons";
+import { ExternalLinkMark } from "@cn/ui/icons";
 import { useState } from "react";
 import type { XMedia, XNote } from "@cn/core/notewriter";
 import { cn } from "@cn/ui/cn";
@@ -83,7 +83,7 @@ export function XPostCard({ post, translations }: { post: Post; translations?: X
           {date && <span className="text-fg-muted"> · {date}</span>}
         </span>
         <a href={postUrl(post.id)} target="_blank" rel="noreferrer" className="shrink-0 text-xs text-link hover:underline">
-          View on X<ExternalLinkIcon size="1em" aria-hidden className="ml-1 inline-block align-[-0.125em]" />
+          View on X<ExternalLinkMark />
         </a>
       </div>
       {post.text && <LinkifiedText className="text-sm text-fg whitespace-pre-wrap" linkClassName={linkClass} text={post.text} />}

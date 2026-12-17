@@ -1,3 +1,5 @@
+import { normalizeText, normalizeWithOffsets } from "@cn/core/normalizeText";
+
 /**
  * Anchoring a claim's quote to a DOM Range.
  *
@@ -5,12 +7,12 @@
  * is only close to verbatim. Markdown artifacts, smart quotes, and footnote
  * markers all creep in. So searching the page for the quote as a plain
  * substring fails routinely.
- * Instead both the page and the quote are reduced to their letters and digits
- * (searchable), in any script, with one space for everything between two
- * words. The match is then found in that
- * normalized text. A per-character index maps the match back to offsets in the
- * raw text, and a binary search over the text-node segments turns those offsets
- * into a Range.
+ * Instead both the page and the quote are reduced to the loose form of the
+ * shared normalizeText: letters and digits of any script, in lower case and
+ * without accents, with one space for everything between two words. The match
+ * is then found in that normalized text. A per-character index maps the match
+ * back to offsets in the raw text, and a binary search over the text-node
+ * segments turns those offsets into a Range.
  */
 
 export interface TextIndex {
@@ -21,48 +23,6 @@ export interface TextIndex {
   /** normToRaw[i] is the offset in the concatenated raw text of the character
    *  behind norm[i]. */
   normToRaw: number[];
-}
-
-const WORD_CHAR = /[\p{L}\p{N}]/u;
-
-/** What each character outside ASCII is searched as. A page repeats few
- *  different ones, and working one out is slow. */
-const searchableOther = new Map<string, string | null>();
-
-function searchOther(char: string): string | null {
-  const base = char.normalize("NFKD").toLowerCase().replace(/\p{M}/gu, "");
-  if (!base) return "";
-  return WORD_CHAR.test(base) ? base.replace(/[^\p{L}\p{N}]/gu, "") : null;
-}
-
-/** What one character of text is searched as: its letters and digits in lower
- *  case and without accents, "" for a mark that belongs to the letter before
- *  it, and null for anything that separates words. Accents are dropped because
- *  a page can write "é" as one character or as two. */
-function searchable(char: string): string | null {
-  if (char.charCodeAt(0) < 128) {
-    if ((char >= "a" && char <= "z") || (char >= "0" && char <= "9")) return char;
-    return char >= "A" && char <= "Z" ? char.toLowerCase() : null;
-  }
-  let found = searchableOther.get(char);
-  if (found === undefined) searchableOther.set(char, (found = searchOther(char)));
-  return found;
-}
-
-/** A quote as it is searched for in TextIndex.norm. */
-function searchableQuote(quote: string): string {
-  let norm = "";
-  let gap = false;
-  for (const char of quote) {
-    const found = searchable(char);
-    if (found === null) gap = true;
-    else if (found) {
-      if (gap && norm) norm += " ";
-      gap = false;
-      norm += found;
-    }
-  }
-  return norm;
 }
 
 const SKIPPED_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE"]);
@@ -85,43 +45,18 @@ export function indexContainer(container: Element): TextIndex {
   const walker = doc.createTreeWalker(container, SHOW_TEXT);
 
   const segments: { node: Text; start: number }[] = [];
-  let norm = "";
-  const normToRaw: number[] = [];
-  let rawLength = 0;
-  // The raw offset of the first character of the gap that is currently open. A
-  // gap is a run of non-alphanumeric characters that collapses into a single
-  // space.
-  let gapStart = -1;
-
+  let raw = "";
   for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
     if (isSkipped(node)) continue;
-    segments.push({ node, start: rawLength });
-    const text = node.data;
-    let i = 0;
-    for (const char of text) {
-      const found = searchable(char);
-      if (found === null) {
-        if (gapStart < 0) gapStart = rawLength + i;
-      } else if (found) {
-        if (gapStart >= 0 && norm.length > 0) {
-          norm += " ";
-          normToRaw.push(gapStart);
-        }
-        gapStart = -1;
-        norm += found;
-        // One character can be searched as several, such as "ﬁ" as "fi".
-        for (let k = 0; k < found.length; k++) normToRaw.push(rawLength + i);
-      }
-      i += char.length;
-    }
+    segments.push({ node, start: raw.length });
     // We do not force a gap at a node boundary. An inline element can split a
     // word in the middle, so `foo<em>bar</em>` renders as "foobar". A block
     // boundary almost always carries punctuation or whitespace that opens a
     // gap by itself.
-    rawLength += text.length;
+    raw += node.data;
   }
-
-  return { segments, norm, normToRaw };
+  const { normalized, offsets } = normalizeWithOffsets(raw);
+  return { segments, norm: normalized, normToRaw: offsets };
 }
 
 // A quote with fewer normalized characters than this is too generic to anchor
@@ -173,7 +108,7 @@ export interface QuoteMatch {
  *  quote cannot be located. */
 export function findQuoteMatch(index: TextIndex, quote: string): QuoteMatch | null {
   if (index.segments.length === 0) return null;
-  const normQuote = searchableQuote(quote);
+  const normQuote = normalizeText(quote);
   if (normQuote.length < MIN_MATCH_CHARS) return null;
 
   let start = index.norm.indexOf(normQuote);

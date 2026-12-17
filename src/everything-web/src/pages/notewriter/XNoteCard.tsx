@@ -1,4 +1,4 @@
-import { ExternalLinkIcon } from "@cn/ui/icons";
+import { ExternalLinkMark } from "@cn/ui/icons";
 import { useState, type ReactNode } from "react";
 import type { XNote } from "@cn/core/notewriter";
 import type { NoteTally } from "@cn/core/notes";
@@ -131,7 +131,7 @@ export function XNoteCard({ note, tally, showReviewers = false, translations, ch
         question={
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <a href={communityNoteUrl(note.noteId)} target="_blank" rel="noreferrer" className="font-semibold text-link hover:underline">
-              On X<ExternalLinkIcon size="1em" aria-hidden className="ml-1 inline-block align-[-0.125em]" />
+              On X<ExternalLinkMark />
             </a>
             <StatusBadge status={note.status} />
           </span>

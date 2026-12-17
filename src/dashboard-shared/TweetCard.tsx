@@ -1,4 +1,4 @@
-import { RiExternalLinkFill } from "@remixicon/react";
+import { ExternalLinkMark } from "../everything-ui/icons";
 import type { Tweet } from "./types";
 import { extractMedia, type MediaImage, type MediaVideo } from "./media";
 import { sourceLinkLabel } from "../everything-core/pageUrls";
@@ -65,7 +65,7 @@ export function TweetCard({ tweet }: { tweet: Tweet }) {
             rel="noopener noreferrer"
             className={`text-xs ${LINK}`}
           >
-            View on {sourceLinkLabel(sourceUrl)}<RiExternalLinkFill size="1em" aria-hidden className="ml-1 inline-block align-[-0.125em]" />
+            View on {sourceLinkLabel(sourceUrl)}<ExternalLinkMark />
           </a>
         )}
       </div>

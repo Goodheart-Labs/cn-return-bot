@@ -35,6 +35,11 @@ describe("finding a quote on the page", () => {
     expect(foundText("<p>La Mère de Famille opened in Paris.</p>", "La Mère de Famille opened")).toBe("La Mère de Famille opened");
   });
 
+  test("a footnote marker the quote leaves out, while a subscript stays part of its word", () => {
+    expect(foundText("<p>The tax rose by 12 percent² over the decade.</p>", "The tax rose by 12 percent over the decade")).toBe("The tax rose by 12 percent² over the decade");
+    expect(foundText("<p>Emissions of CO₂ fell by a third.</p>", "Emissions of CO2 fell by a third")).toBe("Emissions of CO₂ fell by a third");
+  });
+
   test("a character that is searched as two keeps the rest in place", () => {
     expect(foundText("<p>The ﬁrst ofﬁcial report came out 𝘁𝗼𝗱𝗮𝘆 in print.</p>", "official report came out today")).toBe("ofﬁcial report came out 𝘁𝗼𝗱𝗮𝘆");
   });
