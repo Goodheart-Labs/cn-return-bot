@@ -49,8 +49,8 @@ const NO_NOTE_LABELS: Record<Exclude<ReviewDraft["outcome"], "note">, string> = 
 };
 
 const isNote = (draft: ReviewDraft) => draft.status !== "not_a_note";
-/** Whether the entry is a Claude draft. Only a draft has a chat, a review
- *  note, a better text to post, a skip and a few-shot mark. */
+/** Whether the entry is a Claude draft. Only a draft has a chat, a better
+ *  text to post, a skip and a few-shot mark. */
 const isClaudeDraft = (draft: ReviewDraft) => draft.source === "claude";
 const reviewOpen = (draft: ReviewDraft) => draft.verdict === null && (draft.status === "posted" || draft.status === "posting");
 
@@ -308,26 +308,24 @@ function ReviewNoteForm({ draft, view, placeholder, onClose }: { draft: ReviewDr
 function Reviews({ draft, view }: { draft: ReviewDraft; view?: ReviewView }) {
   const [editing, setEditing] = useState(false);
   const note = draft.reviewNote;
-  // The shared review note belongs to a Claude draft.
-  const editable = view && isClaudeDraft(draft) ? view : undefined;
-  if (!note && draft.reviewerVotes.length === 0 && !editable) return null;
+  if (!note && draft.reviewerVotes.length === 0 && !view) return null;
   return (
     <section className="space-y-2">
       <AsideHeading>Our review</AsideHeading>
       <ReviewerVotes votes={draft.reviewerVotes} />
-      {editing && editable ? (
-        <ReviewNoteForm draft={draft} view={editable} placeholder="Why is this note good or bad?" onClose={() => setEditing(false)} />
+      {editing && view ? (
+        <ReviewNoteForm draft={draft} view={view} placeholder="Why is this note good or bad?" onClose={() => setEditing(false)} />
       ) : note ? (
         <div className="space-y-0.5">
           <p className="whitespace-pre-wrap text-fg-secondary">{note.text}</p>
-          {editable && (
+          {view && (
             <Button variant="link" className="text-2xs" onClick={() => setEditing(true)}>
               Edit
             </Button>
           )}
         </div>
       ) : (
-        editable && (
+        view && (
           <Button variant="link" className="text-2xs" onClick={() => setEditing(true)}>
             Add a note
           </Button>
@@ -684,7 +682,7 @@ function ImprovesOn({ original, creatorSlug }: { original: NoteRow | null; creat
 /** One entry of the review page as a reviewer's card: a passage the Claude
  *  note writer's agents looked at, or a note by the pipeline or a person.
  *  A note without a Claude draft has only the tools that work on the note
- *  itself: the X marks, Post on X and the leaderboard. The card holds the passage in its post, the note with "Your review"
+ *  itself: the review note, the X marks, Post on X and the leaderboard. The card holds the passage in its post, the note with "Your review"
  *  pills (Jim's or Nathan's vote is the review), an optional explanation after
  *  a vote, and the tools. The verdict sits at the top. Beside the card, or
  *  under it on a narrow screen, are each reviewer's vote with its explanation,
@@ -729,7 +727,7 @@ export function ReviewCard({ draft, liveNote, improvesOn, view, extra }: {
         ) : (
           <NoteBox note={draftAsNote(draft)} status="needs_ratings" sourcesOpen />
         )}
-        {view && explaining && isClaudeDraft(draft) && <ReviewNoteForm draft={draft} view={view} placeholder="Optional: Explain your decision" onClose={() => setExplaining(false)} />}
+        {view && explaining && <ReviewNoteForm draft={draft} view={view} placeholder="Optional: Explain your decision" onClose={() => setExplaining(false)} />}
         {view && isNote(draft) && draft.status !== "removed" && <Tools draft={draft} view={view} />}
       </div>
     </ClaimCard>

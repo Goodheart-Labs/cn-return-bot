@@ -12,14 +12,18 @@ export function BrowserLogo({ browser, size }: { browser: Browser; size: number 
 }
 
 /** The main button that opens a browser's store listing, with that browser's
- *  logo. It counts the click. */
-export function StoreButton({ browser, size = "lg", children }: { browser: ListedBrowser; size?: "md" | "lg"; children: ReactNode }) {
+ *  logo. It counts the click, and `onClick` lets the caller count where it
+ *  was. */
+export function StoreButton({ browser, size = "lg", onClick, children }: { browser: ListedBrowser; size?: "md" | "lg"; onClick?: () => void; children: ReactNode }) {
   return (
     <a
       href={browser.store.url}
       target="_blank"
       rel="noopener noreferrer"
-      onClick={() => trackStoreClick(browser)}
+      onClick={() => {
+        trackStoreClick(browser);
+        onClick?.();
+      }}
       className={cn(buttonVariants({ variant: "primary", size }), size === "lg" ? "gap-2.5" : "gap-2")}
     >
       <BrowserLogo browser={browser} size={size === "lg" ? 22 : 18} />

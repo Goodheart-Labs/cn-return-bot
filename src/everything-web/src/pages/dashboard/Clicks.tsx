@@ -20,6 +20,8 @@ const BUTTON_NAMES: Record<GetExtensionButton, string> = {
   nudge: "Pop-up nudge",
   write_note: "Write-a-note window",
   home: "Homepage main button",
+  after_note: "Card below the first note",
+  phone: "The same card on a phone (sends the link)",
 };
 
 const COUNT_COLUMNS: readonly Column[] = [

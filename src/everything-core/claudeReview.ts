@@ -19,7 +19,8 @@ import type { XMark } from "./xMarks";
  * Since migration 170 (GOO-735) the page lists every note, not only Claude's.
  * Each entry is a draft of the Claude note writer or a note without a draft,
  * written by the pipeline or by a person. Only a Claude draft has a chat, a
- * review note, a judge's guess and the other steps that belong to a draft. */
+ * judge's guess and the other steps that belong to a draft. Since migration
+ * 225 every entry takes a review note. */
 
 export type Reviewer = "jim" | "nathan";
 
@@ -219,9 +220,10 @@ export async function skipDraft(draftId: string, skip: boolean): Promise<void> {
   if (error) throw error;
 }
 
-/** Replaces the shared review note. An empty text clears it. */
-export async function setReviewNote(draftId: string, text: string): Promise<void> {
-  const { error } = await supabase.rpc("everything_claude_set_review_note", { p_draft: draftId, p_text: text });
+/** Replaces the shared review note of an entry, a Claude draft or any other
+ *  note. An empty text clears it. */
+export async function setReviewNote(entryId: string, text: string): Promise<void> {
+  const { error } = await supabase.rpc("everything_claude_set_review_note", { p_draft: entryId, p_text: text });
   if (error) throw error;
 }
 

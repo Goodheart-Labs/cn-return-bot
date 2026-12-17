@@ -104,6 +104,23 @@ async function nathanVotes(): Promise<string[]> {
     });
 }
 
+/** The notes without a Claude draft that Jim or Nathan commented on. The
+ *  comments on Claude's notes come with their review decisions. */
+async function commentedNotes(): Promise<string[]> {
+  const comments = await fetchAllRows<{ note_id: string; text: string; written_by: string }>(() => db.from("everything_review_notes").select("note_id, text, written_by"), "note_id");
+  const notes = await fetchInBatches<{ id: string; note: string; author_id: string | null; claim: unknown }>(
+    (chunk) => db.from("everything_notes").select(NOTE_COLUMNS).in("id", chunk),
+    comments.map((c) => c.note_id),
+    "id",
+  );
+  const commentByNote = new Map(comments.map((c) => [c.note_id, c]));
+  return notes.map((n) => {
+    const { text, written_by } = commentByNote.get(n.id)!;
+    const heading = `${PERSON[written_by]} commented on a note by ${n.author_id ? "a person" : "our pipeline"}`;
+    return noteSection(heading, n.claim as unknown as ClaimContext, n.note, `\nComment: ${text}`);
+  });
+}
+
 async function nathanNotNeeded(): Promise<string[]> {
   const entries = await unwrap(
     db.from("everything_note_not_needed").select("body, claim:everything_claims(claim, context_quote, item:everything_items(url, title))").eq("author_id", NATHAN_USER_ID),
@@ -276,10 +293,10 @@ const GOOD_HEADING = "## Nathan's Claude Code notes (all judged very good by Jim
 const VOTES_HEADING = "## Nathan's votes on other notes";
 const previous = previousEntries();
 const PUBLIC_HEADING = "## What outside readers voted";
-const [goodNew, votesNew, notNeeded, decisionsNew, publicNotes] = await Promise.all([nathanNotes(), nathanVotes(), nathanNotNeeded(), reviewDecisions(), publicVotes()]);
+const [goodNew, votesNew, notNeeded, decisionsNew, commented, publicNotes] = await Promise.all([nathanNotes(), nathanVotes(), nathanNotNeeded(), reviewDecisions(), commentedNotes(), publicVotes()]);
 const good = keepOld(GOOD_HEADING, goodNew, previous);
 const votes = keepOld(VOTES_HEADING, [...votesNew, ...notNeeded], previous);
-const decisions = keepOld(REVIEW_HEADING, decisionsNew, previous);
+const decisions = keepOld(REVIEW_HEADING, [...decisionsNew, ...commented], previous);
 const ratings = keepOld(RATINGS_HEADING, nathanRatings(), previous);
 const document = `# What makes a good Common Note
 

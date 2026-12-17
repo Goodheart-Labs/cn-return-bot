@@ -13,9 +13,9 @@ import { setJumpHandler } from "../utils/jumpBus";
 import { CloseIcon, NoteStackIcon } from "@cn/ui/icons";
 import { IconButton } from "@cn/ui/IconButton";
 import { Quote } from "@cn/ui/typography";
-import { closeCardsOpenedByReader, openCard, type CardChoices } from "../utils/cardChoices";
+import { closeCardsOpenedByReader, columnMode, openCard, type CardChoices } from "../utils/cardChoices";
 import { rememberClosedClaim } from "../utils/closedNotes";
-import { CARD_BESIDE_OFFSET, flowMarginColumn, MARKER_SIZE, type ColumnMode, type MarginOptions } from "@cn/core/marginCards";
+import { CARD_BESIDE_OFFSET, flowMarginColumn, MARKER_SIZE, type MarginOptions } from "@cn/core/marginCards";
 import { noteOpened, watchSeen } from "../utils/noteViews";
 import { mostSpecific } from "../utils/overlaps";
 import { applyFocusHighlight } from "../utils/passageHighlights";
@@ -121,14 +121,6 @@ function cardLabel(group: ClaimGroup): string {
 }
 
 
-/** How a claim enters the margin column. A card the reader opened or closed
- *  stays that way. A card the reader has not touched opens by itself only
- *  when its display setting is open, which by default means a helpful note. */
-function columnMode(choice: boolean | undefined, display: ClaimGroup["display"]): ColumnMode {
-  if (choice !== undefined) return choice ? "opened" : "closed";
-  return display === "open" ? "auto" : "closed";
-}
-
 /** What both marker styles are drawn from. */
 interface MarkerProps {
   group: ClaimGroup;
@@ -171,7 +163,7 @@ function Badge({ group, open, onClick, onPoint, style, label, ref }: MarkerProps
 }
 
 
-function NotePopover({ group, projectSlug, navigation, style, label, openedByReader, takeFocus, onHeight, onPoint, onClose }: {
+function NotePopover({ group, projectSlug, navigation, style, label, openedByReader, takeFocus, onHeight, onPoint, onUse, onClose }: {
   group: AnchoredGroup;
   projectSlug: string | null;
   navigation: NoteNavigation;
@@ -190,6 +182,8 @@ function NotePopover({ group, projectSlug, navigation, style, label, openedByRea
   onHeight: (height: number) => void;
   /** Reports the pointer entering and leaving the card. */
   onPoint: (pointing: boolean) => void;
+  /** Reports a click on anything inside the card, the keyboard's included. */
+  onUse: () => void;
   /** Closes the note and returns the focus to its marker. */
   onClose: () => void;
 }) {
@@ -238,6 +232,7 @@ function NotePopover({ group, projectSlug, navigation, style, label, openedByRea
       style={style}
       onMouseEnter={() => onPoint(true)}
       onMouseLeave={() => onPoint(false)}
+      onClickCapture={onUse}
       className={cn(cardVariants({ elevation: "floating" }), "absolute p-4 text-left max-h-[70vh] overflow-y-auto overscroll-contain focus:outline-none")}
     >
       <div className="-mt-1 mb-3 flex items-center justify-between">
@@ -263,6 +258,11 @@ function useCardChoices(initiallyClosed: ReadonlySet<string>) {
     () => new Map([...initiallyClosed].map((claimId) => [claimId, false])),
   );
   const [focused, setFocused] = useState<string | null>(null);
+  /** The claims whose card the reader has clicked in. */
+  const [used, setUsed] = useState<ReadonlySet<string>>(new Set());
+  const use = useCallback((claimId: string) => {
+    setUsed((prev) => (prev.has(claimId) ? prev : new Set(prev).add(claimId)));
+  }, []);
   const open = useCallback((claimId: string) => {
     setChoices((prev) => openCard(prev, claimId));
     setFocused(claimId);
@@ -284,7 +284,7 @@ function useCardChoices(initiallyClosed: ReadonlySet<string>) {
     setChoices(closeCardsOpenedByReader);
     setFocused(null);
   }, []);
-  return { choices, open, close, giveWay, closeOpenedByReader, focused };
+  return { choices, used, use, open, close, giveWay, closeOpenedByReader, focused };
 }
 
 /** Every badge and popover for one page. They are rendered through a portal into
@@ -433,7 +433,7 @@ export function InlineNotesApp({ groups, item, container, inlineContainer, noteS
   // style, where only the cards the reader opened are shown. Every layout
   // pass computes it afresh from the positions on screen, so passages that
   // the host page adds or moves later simply take their place.
-  const { choices } = cards;
+  const { choices, used } = cards;
   const column = useMemo(() => {
     if (!layout.useMargin) return null;
     const readingOrder = [...layout.placed].sort((a, b) =>
@@ -442,9 +442,9 @@ export function InlineNotesApp({ groups, item, container, inlineContainer, noteS
       key: group.claimId,
       anchor: passageTop,
       height: cardHeights.get(group.claimId),
-      mode: columnMode(choices.get(group.claimId), group.display),
+      mode: columnMode(choices.get(group.claimId), group.display, used.has(group.claimId)),
     })), marginOptions);
-  }, [layout, choices, cardHeights, marginOptions]);
+  }, [layout, choices, used, cardHeights, marginOptions]);
   const { giveWay } = cards;
   useEffect(() => {
     const displaced = column ? [...column].filter(([, { displaced }]) => displaced).map(([claimId]) => claimId) : [];
@@ -696,6 +696,7 @@ export function InlineNotesApp({ groups, item, container, inlineContainer, noteS
                     takeFocus={focused === group.claimId}
                     onHeight={(height) => reportHeight(group.claimId, height)}
                     onPoint={(pointing) => point(group.claimId, pointing)}
+                    onUse={() => cards.use(group.claimId)}
                     onClose={() => closeNote(group.claimId)}
                   />
                 )}
