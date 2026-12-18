@@ -45,7 +45,7 @@ export function LoginPanel({ surface = "settings", onDismiss }: { surface?: "set
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-sm font-medium text-fg-secondary">Sign in to keep your votes and notes across devices</p>
+        <p className="text-sm font-medium text-fg-secondary">Sign in</p>
         {onDismiss && <IconButton label="Not now" onClick={onDismiss}><CloseIcon size={14} aria-hidden /></IconButton>}
       </div>
       <SignInForm surface={surface} signInWithX={import.meta.env.SAFARI ? undefined : signInWithX} pendingEmail={pendingEmailStore} />
