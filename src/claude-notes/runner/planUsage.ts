@@ -13,6 +13,7 @@ import { claudeQueue, type ClaudePace } from "../queue";
 import { recordUsage } from "../store";
 import { readUsage, type UsageReading } from "../usage";
 import { renewClaudeLogin } from "./session";
+import { usageHold, weekLineOn } from "./weekLine";
 
 /** The usage endpoint is rate limited. */
 const USAGE_READ_EVERY_MS = 5 * 60_000;
@@ -51,6 +52,8 @@ function stopAtPercent(): number {
   return set ? Math.min(Number(set), MAX_WEEKLY_USAGE_PERCENT) : MAX_WEEKLY_USAGE_PERCENT;
 }
 
+const WEEK_LINE_ON = weekLineOn(process.env.CN_WEEK_LINE);
+
 const isUnauthorized = (err: unknown) => (err as Error).message.includes(" 401");
 
 async function readUsageRenewingLogin(): Promise<UsageReading> {
@@ -82,14 +85,16 @@ async function alertAboutUsage(err: unknown) {
 /** Turns the plan's weekly usage into Claude's pace (GOO-724, GOO-791).
  *  Below the target, Claude wants a feed post as often as the usage pacing
  *  allows, and it takes reader requests. At the target it takes reader
- *  requests only. At the stop, while paused, or without a reading, it takes
- *  nothing. A v1 host tells the server as its subscription, and a v2 host
- *  keeps the pace itself (queue.ts). */
+ *  requests only. At the stop, over the week line (weekLine.ts), while
+ *  paused, or without a reading, it takes nothing, and reader requests stay
+ *  listed for the other notewriters. A v1 host tells the server as its
+ *  subscription, and a v2 host keeps the pace itself (queue.ts). */
 async function updatePace(weekly: number | null, paused: boolean): Promise<void> {
   const setPace = (pace: ClaudePace) => claudeQueue().setPace(pace);
-  if (paused || weekly === null || weekly >= stopAtPercent()) {
+  const hold = paused ? "the runner is paused" : usageHold(usage, new Date(), stopAtPercent(), WEEK_LINE_ON);
+  if (hold) {
     await setPace({ feedEveryMinutes: null, readerRequests: false });
-    console.log(`Pace: nothing, because ${paused ? "the runner is paused" : weekly === null ? "the usage is unknown" : `the plan is at ${weekly}%`}`);
+    console.log(`Pace: nothing, because ${hold}`);
     return;
   }
   // A second runner (CN_EVERY_MINUTES) asks for a feed post at a fixed
@@ -129,9 +134,9 @@ export async function weeklyUsage(): Promise<number | null> {
 }
 
 /** Whether the runner may start Claudes now: not paused, not frozen for a
- *  deploy, and the plan under its stop. */
+ *  deploy, and the plan under its stop and, where it is on, the week line. */
 export async function mayStartClaudes(): Promise<boolean> {
   if (existsSync(PAUSE_FILE) || existsSync(DRAIN_FILE)) return false;
-  const weekly = await weeklyUsage();
-  return weekly !== null && weekly < stopAtPercent();
+  await weeklyUsage();
+  return usageHold(usage, new Date(), stopAtPercent(), WEEK_LINE_ON) === null;
 }

@@ -71,6 +71,16 @@ CLAUDE_CONFIG_DIR=~/.claude-cn-notewriter claude auth status
 `auth status` should name the notewriter account and its plan. If
 `claude auth login` is unknown, run `claude update` first.
 
+## The week line
+
+With `CN_WEEK_LINE=1` a runner starts a Claude only while its plan is under
+80% of a straight line from 0% at the week's start to 100% at the reset, or
+under 95% of that line in the last 24 hours (`weekLine.ts`). The weekly stop
+holds as well, and Claudes already at work finish. While it holds, reader
+requests stay listed and the other notewriters take them. It is on for hq's
+runner since 2026-12-17 and off on the devbox. Off again: unset the variable
+and restart the runner.
+
 ## Alerts
 
 The runner tells the Claude notes channel in Slack when its login no longer
