@@ -1,8 +1,5 @@
-import { expect, mock, test } from "bun:test";
-
-// The module's data functions need the Supabase client; the two parsers do not.
-void mock.module("./supabase", () => ({ supabase: {} }));
-const { evidenceLink, noteIdFromLink } = await import("./corrections");
+import { expect, test } from "bun:test";
+import { evidenceLink, noteIdFromLink } from "./corrections";
 
 const ID = "56a2611a-6736-43d6-a4d0-0cb95bb0f379";
 

@@ -26,13 +26,14 @@ const votePillVariants = cva(
     compoundVariants: [
       // An unchosen pill has no fill of its own. It shows the rating panel's
       // colour inside its border, as the rating buttons on X do.
-      { size: "full", palette: "neutral", selected: false, className: "border-line-strong text-link hover:bg-surface-hover" },
+      { size: "full", palette: "neutral", selected: false, className: "border-line-strong text-link hover:bg-surface-hover active:bg-surface-active" },
+      // A press fills a pill as choosing it will, so the click answers at once.
       // Colourful pills wait with a grey border and coloured text. A hover
       // washes the fill faintly in the pill's colour and keeps the border grey.
-      { size: "full", palette: "colourful", tone: "positive", selected: false, className: "border-line-strong text-positive hover:bg-positive-soft" },
-      { size: "full", palette: "colourful", tone: "caution", selected: false, className: "border-line-strong text-caution hover:bg-caution-soft" },
-      { size: "full", palette: "colourful", tone: "negative", selected: false, className: "border-line-strong text-negative hover:bg-negative-soft" },
-      { size: "compact", selected: false, className: "border-transparent text-fg-muted hover:bg-surface-hover hover:text-fg" },
+      { size: "full", palette: "colourful", tone: "positive", selected: false, className: "border-line-strong text-positive hover:bg-positive-soft active:bg-positive-selected" },
+      { size: "full", palette: "colourful", tone: "caution", selected: false, className: "border-line-strong text-caution hover:bg-caution-soft active:bg-caution-selected" },
+      { size: "full", palette: "colourful", tone: "negative", selected: false, className: "border-line-strong text-negative hover:bg-negative-soft active:bg-negative-selected" },
+      { size: "compact", selected: false, className: "border-transparent text-fg-muted hover:bg-surface-hover hover:text-fg active:bg-surface-active" },
       { palette: "neutral", selected: true, className: "border-primary bg-primary text-on-primary" },
       // A chosen pill is tonal: a stronger wash, a border in its colour and a
       // deeper text shade. A solid fill with white text glowed in dark mode, and

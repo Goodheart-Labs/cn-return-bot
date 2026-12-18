@@ -15,11 +15,11 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: "rounded-control font-medium bg-primary text-on-primary hover:bg-primary-hover",
-        secondary: "rounded-control font-medium border border-line-strong text-fg hover:bg-surface-hover",
-        link: "text-link hover:underline",
-        quiet: "text-fg-muted hover:underline",
-        danger: "font-medium text-negative hover:underline",
+        primary: "rounded-control font-medium bg-primary text-on-primary hover:bg-primary-hover active:bg-primary-active",
+        secondary: "rounded-control font-medium border border-line-strong text-fg hover:bg-surface-hover active:bg-surface-active",
+        link: "text-link hover:underline active:opacity-70",
+        quiet: "text-fg-muted hover:underline active:opacity-70",
+        danger: "font-medium text-negative hover:underline active:opacity-70",
       },
       size: { md: "", lg: "" },
     },

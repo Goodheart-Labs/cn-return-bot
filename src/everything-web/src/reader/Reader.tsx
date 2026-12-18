@@ -1,3 +1,4 @@
+import { ExternalLinkMark } from "@cn/ui/icons";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { PageItem } from "@cn/core/items";
@@ -141,7 +142,7 @@ function countLabel(notes: NoteRow[], highlights: PassageHighlight[]): string {
 }
 
 function OriginalLink({ url }: { url: string }) {
-  return <a className="reader-original" href={url} target="_blank" rel="noopener noreferrer">Open the original on {new URL(url).hostname.replace(/^www\./, "")} ↗</a>;
+  return <a className="reader-original" href={url} target="_blank" rel="noopener noreferrer">Open the original on {new URL(url).hostname.replace(/^www\./, "")}<ExternalLinkMark /></a>;
 }
 
 function JumpButton({ count, onJump }: { count: number; onJump: () => void }) {

@@ -19,6 +19,7 @@ import { launchWithExtension } from "../everything-extension/scripts/browser";
 import { residentialProxyForBrowser } from "../pipeline/utils/residentialProxy";
 import { extensionChecks, watchPageChecks } from "./extensionChecks";
 import { serverChecks } from "./serverChecks";
+import { xChecks } from "./xChecks";
 import { CannotRunError, type SiteCheck } from "./siteCheck";
 
 /** The slowest check reads a long video's captions through the proxy. */
@@ -145,7 +146,7 @@ async function saveRun(results: CheckResult[], startedAt: Date, markdown: string
 
 const startedAt = new Date();
 const results = await runAll(serverChecks);
-results.push(...(await withBrowser(undefined, (context) => runAll(extensionChecks(context)))));
+results.push(...(await withBrowser(undefined, (context) => runAll([...extensionChecks(context), ...xChecks(context)]))));
 const watchPages = await runWatchPageChecks();
 results.push(...watchPages.results);
 const markdown = report(results, startedAt, watchPages.proxiedBytes);

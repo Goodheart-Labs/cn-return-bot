@@ -17,19 +17,25 @@ export interface TweetOnPage {
 }
 
 const TWEET_ARTICLE = "article";
-// A tweet's own page and nothing below it, such as /photo/1 or /analytics.
-const TWEET_PATH = /^\/([A-Za-z0-9_]{1,15})\/status\/(\d{1,25})\/?$/;
+// A tweet's own page and nothing below it, such as /photo/1 or /analytics. The
+// one exception is /history: on an edited tweet's own page the time is "Last
+// edited …" and links there, and no other link names the tweet.
+const TWEET_PATH = /^\/([A-Za-z0-9_]{1,15})\/status\/(\d{1,25})(?:\/history)?\/?$/;
 const ELEMENT_NODE = 1;
+
+/** The handle and the id in a link to a tweet, at 1 and 2, or null. */
+function tweetPath(link: Element): RegExpMatchArray | null {
+  // The attribute is a path on x.com, and a full address in a saved page.
+  const path = (link.getAttribute("href") ?? "").replace(/^https?:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com/, "").replace(/[?#].*$/, "");
+  return path.match(TWEET_PATH);
+}
 
 function tweetLinks(article: Element): { handle: string; tweetId: string }[] {
   const links: { handle: string; tweetId: string }[] = [];
   for (const link of article.querySelectorAll("a[href]")) {
     // A quoted tweet drawn as an article of its own answers for itself.
     if (link.closest(TWEET_ARTICLE) !== article) continue;
-    const href = link.getAttribute("href") ?? "";
-    // The attribute is a path on x.com, and a full address in a saved page.
-    const path = href.replace(/^https?:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com/, "").replace(/[?#].*$/, "");
-    const [, handle, tweetId] = path.match(TWEET_PATH) ?? [];
+    const [, handle, tweetId] = tweetPath(link) ?? [];
     if (handle && tweetId) links.push({ handle, tweetId });
   }
   return links;
@@ -45,11 +51,11 @@ function authorHandle(article: Element): string | null {
   return null;
 }
 
-/** The author's words: every run of text X marks with a writing direction
- *  that is not a link or a button, which leaves out the name, the handle, the
- *  counts and the quoted tweet's header. */
-function tweetText(article: Element): string {
-  const parts: string[] = [];
+/** The runs of the author's words: every run of text X marks with a writing
+ *  direction that is not a link or a button, which leaves out the name, the
+ *  handle, the counts and the quoted tweet's header. */
+function wordRuns(article: Element): Element[] {
+  const runs: Element[] = [];
   for (const run of article.querySelectorAll("[dir]")) {
     if (run.closest(TWEET_ARTICLE) !== article) continue;
     // Only what is inside the tweet counts: a timeline row is itself one link
@@ -58,10 +64,14 @@ function tweetText(article: Element): string {
     if (control && control !== article && article.contains(control)) continue;
     const outer = run.parentElement?.closest("[dir]");
     if (outer && article.contains(outer)) continue;
-    const text = run.textContent?.trim();
-    if (text) parts.push(text);
+    if (run.textContent?.trim()) runs.push(run);
   }
-  return parts.join("\n");
+  return runs;
+}
+
+/** The author's words, one run a line. */
+function tweetText(article: Element): string {
+  return wordRuns(article).map((run) => run.textContent!.trim()).join("\n");
 }
 
 /** The tweet an article is, or null when it names none. An article can link
@@ -103,4 +113,51 @@ export function tweetsIn(root: ParentNode, pageUrl: string): TweetOnPage[] {
 export function tweetAround(element: Element, pageUrl: string): TweetOnPage | null {
   const article = element.nodeType === ELEMENT_NODE ? element.closest(TWEET_ARTICLE) : null;
   return article ? tweetOf(article, pageUrl) : null;
+}
+
+/** The child of `ancestor` that holds `node`. */
+function childHolding(ancestor: Element, node: Element): Element | null {
+  let child: Element | null = node;
+  while (child && child.parentElement !== ancestor) child = child.parentElement;
+  return child;
+}
+
+/** The nearest element that holds both. */
+function commonAncestor(a: Element, b: Element): Element | null {
+  let node: Element | null = a;
+  while (node && !node.contains(b)) node = node.parentElement;
+  return node;
+}
+
+/** Where our card goes in a tweet: where X puts its own Community Notes,
+ *  right under what the tweet shows and inside its text column, so the card
+ *  lines up with the words. The card goes before the element this returns.
+ *
+ *  On a tweet's own page the time it was posted follows the words, as a link
+ *  to the tweet itself, and X's note box sits just above that line. In a
+ *  timeline that link is in the header, above the words, and X's note box
+ *  sits just above the row of counts. That row is the tweet's last group: a
+ *  video player is a group too, and comes before it. Null when neither is found, for
+ *  example in a tweet without words; the card then goes at the tweet's end. */
+export function cardSpot(article: Element, tweetId: string): Element | null {
+  const own = (el: Element) => el.closest(TWEET_ARTICLE) === article;
+  const runs = wordRuns(article);
+  const words = runs[0];
+  if (!words) return null;
+  // One query lists the words, the links and the counts in page order.
+  let afterWords = false;
+  let postedAt: Element | undefined;
+  let counts: Element | undefined;
+  for (const el of article.querySelectorAll("[dir], a[href], [role='group']")) {
+    if (el === words) afterWords = true;
+    else if (!own(el)) continue;
+    else if (el.matches("[role='group']")) counts = el;
+    // X links a time such as 9:00 in the words to the tweet itself.
+    else if (runs.some((run) => run.contains(el))) continue;
+    else if (afterWords && !postedAt && el.matches("a[href]") && tweetPath(el)?.[2] === tweetId) postedAt = el;
+  }
+  const below = postedAt ?? counts;
+  if (!below) return null;
+  const column = commonAncestor(words, below);
+  return column && article.contains(column) ? childHolding(column, below) : null;
 }

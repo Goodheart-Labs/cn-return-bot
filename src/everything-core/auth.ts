@@ -1,6 +1,6 @@
 import type { AuthChangeEvent, Session, User } from "@supabase/supabase-js";
 import { extensionStorage, readBrowserFlag, setBrowserFlag } from "./extensionStorage";
-import { isContentScript, relayedAuth, type SessionAuth } from "./sessionRelay";
+import { isContentScript, relayedAuth, withoutTokens, type SessionAuth } from "./sessionRelay";
 import { supabase } from "./supabase";
 
 /** Where shared code asks about the session. A content script holds none and
@@ -69,10 +69,21 @@ function watchSession() {
   });
   sessionAuth.onAuthStateChange((event, session) => publishSession({ session, event }, `event ${event}`));
   extensionStorage()?.onChanged.addListener((changes, area) => {
-    const authKeyChanged = Object.keys(changes).some((k) => k.startsWith("sb-") && k.endsWith("-auth-token"));
-    if (area !== "local" || !authKeyChanged) return;
-    void sessionAuth.getSession().then(({ data }) => publishSession({ session: data.session }, "storage change"));
+    const authKey = Object.keys(changes).find((k) => k.startsWith("sb-") && k.endsWith("-auth-token"));
+    if (area !== "local" || !authKey) return;
+    const { newValue } = changes[authKey] as { newValue?: string };
+    publishSession({ session: storedSession(newValue) }, "storage change");
   });
+}
+
+/** The session in a storage change, without its tokens, which no reader of
+ *  the store needs. It comes from the change itself and not from getSession,
+ *  because getSession refreshes a session that is within 90 seconds of its
+ *  expiry. The refresh writes storage again, and on a computer whose clock
+ *  runs about an hour fast every new session is already that close, so the
+ *  two called each other without end (CN-024). */
+function storedSession(newValue: string | undefined): Session | null {
+  return newValue ? withoutTokens(JSON.parse(newValue) as Session) : null;
 }
 
 /** Subscribes to session changes, in the shape React's useSyncExternalStore
