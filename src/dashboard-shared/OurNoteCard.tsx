@@ -1,3 +1,4 @@
+import { ExternalLinkMark } from "../everything-ui/icons";
 import { LinkifiedText } from "./LinkifiedText";
 import { communityNoteUrl } from "./communityNoteUrl";
 
@@ -30,7 +31,7 @@ export function OurNoteCard({
             rel="noopener noreferrer"
             className="text-xs text-blue-500 hover:underline"
           >
-            View note ↗
+            View note<ExternalLinkMark />
           </a>
         </div>
       )}

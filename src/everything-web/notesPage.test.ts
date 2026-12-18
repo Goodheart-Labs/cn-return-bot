@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "fs";
 import * as path from "path";
-import { creatorPageHtml } from "./creatorPage";
+import { creatorPageHtml, itemPageHtml, type ItemPage } from "./notesPage";
 
 const indexHtml = readFileSync(path.join(__dirname, "index.html"), "utf8");
 const page = (name: string, note_count = 3) => creatorPageHtml(indexHtml, { slug: "a-b", name, note_count }, "https://commonnotes.net");
@@ -25,4 +25,19 @@ test("a name cannot break out of its tag, and a $ in it stays a $", () => {
 
 test("a missing tag stops the page instead of leaving the home page's text", () => {
   expect(() => creatorPageHtml("<title>x</title>", { slug: "a", name: "A", note_count: 1 }, "https://commonnotes.net")).toThrow("description");
+});
+
+const item = (changes: Partial<ItemPage> = {}) =>
+  itemPageHtml(indexHtml, { id: "id-1", title: "Links For October", creator: { slug: "acx", name: "Astral Codex Ten" }, noteCount: 2, bestNote: "The study\nhad 12 people.", ...changes }, "https://commonnotes.net");
+
+test("a post's page carries the post's title, its address and its best note on one line", () => {
+  const html = item();
+  expect(html).toContain("<title>Notes on “Links For October” · Astral Codex Ten · Common Notes</title>");
+  expect(html).toContain('<link rel="canonical" href="https://commonnotes.net/notes/acx/id-1" />');
+  expect(html.match(/content="2 notes on Common Notes\. The study had 12 people\."/g)).toHaveLength(2);
+});
+
+test("a long note is cut at a word, and a post without a quotable note still has a description", () => {
+  expect(item({ bestNote: "word ".repeat(100) })).toContain("word word…\"");
+  expect(item({ bestNote: null, noteCount: 1 })).toContain('content="1 note on claims made here. ');
 });

@@ -14,7 +14,7 @@
   <meta property="og:title" content="Common Notes" />
   <meta property="og:description" content="Common Notes is a Community Notes–inspired system that brings this feature to the whole web. See notes written by others on articles and YouTube videos." />
   <meta property="og:type" content="website" />
-  <!-- No og:url. Every address but a creator's page (creatorPage.ts) serves
+  <!-- No og:url. Every address but a creator's or a post's page (notesPage.ts) serves
        this same file, so a fixed og:url would tell Facebook that every page is
        the home page. Without it, apps use the address that was shared. -->
   <!-- og-card.html is the image's source; scripts/generate-logo-assets.ts says
@@ -32,9 +32,6 @@
        path in development too. -->
   <link rel="icon" type="image/png" sizes="96x96" href="/src/assets/favicon-96.png" />
   <link rel="apple-touch-icon" href="/src/assets/apple-touch-icon.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,600;1,400&display=swap" />
   <script>
     /* Applied before first paint so a dark system never flashes a light page.
      * SystemTheme keeps the class in sync with live OS theme changes. */

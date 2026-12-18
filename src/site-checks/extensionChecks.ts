@@ -49,7 +49,7 @@ const PROXY_REFUSAL = /ERR_TUNNEL_CONNECTION_FAILED|ERR_PROXY_CONNECTION_FAILED|
 
 /** Opens `url`, hands the page and the extension's console lines to `use`,
  *  and closes the page again. */
-async function withPage<T>(context: BrowserContext, url: string, use: (page: Page, lines: string[]) => Promise<T>): Promise<T> {
+export async function withPage<T>(context: BrowserContext, url: string, use: (page: Page, lines: string[]) => Promise<T>): Promise<T> {
   const lines: string[] = [];
   const page = await openPage(context, url, (line) => lines.push(line));
   try {
@@ -71,7 +71,7 @@ async function waitForLog(page: Page, lines: string[], pattern: RegExp): Promise
 
 /** Clicks a site's three-dot menu button and returns the labels of our rows
  *  in the menu that opens. */
-async function ourMenuRows(page: Page, trigger: Locator): Promise<string[]> {
+export async function ourMenuRows(page: Page, trigger: Locator): Promise<string[]> {
   await trigger.click();
   await page.locator(".cn-menu-row").first().waitFor({ timeout: MENU_ROWS_WAIT_MS }).catch(() => {});
   return page.locator(".cn-menu-row").allTextContents();
@@ -356,6 +356,7 @@ export const extensionChecks = (context: BrowserContext): SiteCheck[] => [
     },
   },
   anchoringCheck(context, "Forums", "LessWrong post", pages.LESSWRONG_POST.url),
+  anchoringCheck(context, "Forums", "EA Forum post", pages.EA_FORUM_POST_WITH_NOTES),
   badgeCheck(context, "Forums", "a LessWrong author's page", pages.LESSWRONG_AUTHOR),
   badgeCheck(context, "Forums", "an EA Forum author's post list", pages.EA_FORUM_AUTHOR_WITH_NOTED_POST),
 ];

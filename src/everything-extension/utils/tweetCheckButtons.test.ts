@@ -1,49 +1,39 @@
 import { expect, test } from "bun:test";
-import { readFileSync } from "fs";
 import { parseHTML } from "linkedom";
 import { syncCheckButtons } from "./tweetCheckButtons";
 import { tweetAround } from "./tweets";
 
-// The saved pages of x.com that utils/tweets.test.ts explains.
-const page = (fixture: string) =>
-  parseHTML(`<html><body>${readFileSync(new URL(`./fixtures/${fixture}`, import.meta.url), "utf8")}</body></html>`).document;
-const NASA = "https://x.com/NASA";
+// Two tweets of a timeline, written by hand in the shape of X's. That every
+// tweet on a real page of x.com gets its button is checked every night by the
+// site checks (src/site-checks/xChecks.ts).
+const tweet = (handle: string, id: string) =>
+  `<article><a href="/${handle}"><img alt="@${handle}"></a><a href="/${handle}/status/${id}">1h</a><button aria-haspopup="menu" aria-label="More"></button><div dir="auto">Words of ${handle}</div></article>`;
+const timeline = () => parseHTML(`<html><body>${tweet("alice", "111")}${tweet("bob", "222")}</body></html>`).document;
+const HOME = "https://x.com/home";
 const buttons = (document: Document) => [...document.querySelectorAll("[data-cn-check-tweet]")];
 
-test("every tweet gets one button, just before its More button, and it finds its tweet", () => {
-  const document = page("x-profile-page.html");
-  syncCheckButtons(document, NASA, () => true);
-  expect(buttons(document).map((button) => tweetAround(button, NASA)?.tweetId)).toEqual(["2130430880464470440", "2130418116437905665"]);
-  for (const button of buttons(document)) {
-    expect(button.nextElementSibling?.getAttribute("aria-label")).toBe("More");
-    expect(button.getAttribute("aria-label")).toBe("Check this post with Common Notes");
-  }
-});
-
 test("reading the page again adds no second button", () => {
-  const document = page("x-status-page.html");
-  const url = "https://x.com/Seanald_Connery/status/2130448337816142177";
-  syncCheckButtons(document, url, () => true);
+  const document = timeline();
+  syncCheckButtons(document, HOME, () => true);
   const first = buttons(document);
-  expect(first).toHaveLength(3);
-  syncCheckButtons(document, url, () => true);
+  expect(first.map((button) => tweetAround(button, HOME)?.tweetId)).toEqual(["111", "222"]);
+  syncCheckButtons(document, HOME, () => true);
   const again = buttons(document);
-  expect(again).toHaveLength(3);
   expect(again.every((button, index) => button === first[index])).toBe(true);
 });
 
 test("a tweet that has a note, or gets one later, has no button", () => {
-  const document = page("x-profile-page.html");
-  syncCheckButtons(document, NASA, (tweet) => tweet.tweetId !== "2130430880464470440");
-  expect(buttons(document).map((button) => tweetAround(button, NASA)?.tweetId)).toEqual(["2130418116437905665"]);
-  syncCheckButtons(document, NASA, () => false);
+  const document = timeline();
+  syncCheckButtons(document, HOME, (found) => found.tweetId !== "111");
+  expect(buttons(document).map((button) => tweetAround(button, HOME)?.tweetId)).toEqual(["222"]);
+  syncCheckButtons(document, HOME, () => false);
   expect(buttons(document)).toHaveLength(0);
 });
 
 test("a button X drew away is put back", () => {
-  const document = page("x-profile-page.html");
-  syncCheckButtons(document, NASA, () => true);
+  const document = timeline();
+  syncCheckButtons(document, HOME, () => true);
   buttons(document)[0]!.remove();
-  syncCheckButtons(document, NASA, () => true);
+  syncCheckButtons(document, HOME, () => true);
   expect(buttons(document)).toHaveLength(2);
 });

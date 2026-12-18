@@ -12,9 +12,12 @@ export const CREATORS_TITLE = titled("Creators");
 /** The title of a creator's page. */
 export const projectTitle = (name: string) => titled(`Notes on ${name}`);
 
+/** The title of the page of one post's notes. */
+export const itemTitle = (title: string, creator: string) => titled(`Notes on “${title}” · ${creator}`);
+
 /** The tab title of a route, so that tabs, bookmarks and search results name
- *  the page and not only the site. Null for a creator's page, which sets its
- *  own title once the creator's name has loaded. */
+ *  the page and not only the site. Null for a creator's or a post's page, which
+ *  sets its own title once the names have loaded. */
 export function routeTitle(route: Route): string | null {
   switch (route.view) {
     case "notes": return route.project ? null : CREATORS_TITLE;
