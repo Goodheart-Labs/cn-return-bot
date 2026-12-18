@@ -10,8 +10,9 @@
  * is safe: a passage that already has a note is left alone.
  *
  * The notes go up as the notewriter `paper-data`, so their votes can be read
- * apart from the others'. Once, before the first live run:
- *   bun run notewriter add paper-data "Paper data check" "Nathan Young" */
+ * apart from the others'. It has no program that calls in, so its row is
+ * created switched off: that keeps the silence watch from reporting it, and
+ * posting through everything_post_note does not need it switched on. */
 
 import { readFileSync } from "fs";
 import { canonicalizePageUrl } from "../everything-core/pageUrls";
@@ -25,6 +26,10 @@ const PROJECT = { slug: "research-papers", displayName: "Research papers" };
 export interface PaperNote extends NewNote {
   url: string;
   title: string;
+  /** The day the paper came out, as YYYY-MM-DD. It keeps the page off the post
+   *  list, which holds what was published in the last days, so the other
+   *  notewriters do not check the whole paper. */
+  published_at: string;
   /** The page's text, which must hold the passage. */
   text: string;
   /** True once a person has said this note may go up. */
@@ -42,6 +47,7 @@ const squeeze = (text: string) => text.toLowerCase().replace(/\s+/g, " ").trim()
 export function refusal(note: PaperNote): string | null {
   if (note.approved !== true) return "not approved";
   if (squeeze(note.passage).length < 20 || note.passage.length > 3000) return "the passage is not 20 to 3000 characters";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(note.published_at) || Date.parse(note.published_at) > Date.now() - 7 * 86_400_000) return "the publication day is missing or within the last week";
   if (!squeeze(note.text).includes(squeeze(note.passage))) return "the passage is not in the page's text";
   if (!note.note.trim() || note.note.length > 1000) return "the note is empty or over 1000 characters";
   const word = [note.note, ...note.sources.map((source) => source.explanation ?? "")].join(" ").match(ACCUSES)?.[0];
@@ -50,13 +56,19 @@ export function refusal(note: PaperNote): string | null {
   return null;
 }
 
+async function ensureNotewriter(): Promise<void> {
+  const row = { id: NOTEWRITER, name: "Paper data check", owner: "Nathan Young", disabled_at: new Date().toISOString(), disabled_reason: "Posts from a file; nothing calls in" };
+  const { error } = await db().from("everything_notewriters").upsert(row, { onConflict: "id", ignoreDuplicates: true });
+  if (error) throw new Error(error.message);
+}
+
 async function post(note: PaperNote): Promise<string> {
   const url = canonicalizePageUrl(note.url, null);
   let itemId = (await findItemForPageUrl(url))?.id;
   if (!itemId) {
     // "paragraph" keeps the page from counting as checked in full: we looked at
     // one finding, not at the paper.
-    const row = { project_id: await resolveProjectId(PROJECT), source: "web", url, title: note.title, full_text: note.text, checked_scope: "paragraph", status: "done" };
+    const row = { project_id: await resolveProjectId(PROJECT), source: "web", url, title: note.title, full_text: note.text, published_at: note.published_at, checked_scope: "paragraph", status: "done" };
     const inserted = await db().from("everything_items").insert(row).select("id").single();
     if (inserted.error) throw new Error(inserted.error.message);
     itemId = inserted.data.id;
@@ -71,6 +83,7 @@ if (import.meta.main) {
   const [file, flag] = process.argv.slice(2);
   if (!file || (flag && flag !== "--live")) throw new Error("Usage: bun run src/notewriters/paperNotes.ts <notes.json> [--live]");
   const live = flag === "--live";
+  if (live) await ensureNotewriter();
   for (const note of JSON.parse(readFileSync(file, "utf8")) as PaperNote[]) {
     try {
       const why = refusal(note);
