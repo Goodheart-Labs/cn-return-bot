@@ -3904,6 +3904,12 @@ export type Database = {
           team_vote: boolean
         }[]
       }
+      everything_drafts_to_judge: {
+        Args: { p_days?: number }
+        Returns: {
+          draft_id: string
+        }[]
+      }
       everything_extend_priority: {
         Args: { granted: string; target_feed_url: string }
         Returns: boolean

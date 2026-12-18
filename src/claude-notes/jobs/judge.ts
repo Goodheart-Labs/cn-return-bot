@@ -1,18 +1,19 @@
-/* The note judge as a job of the runner (GOO-591). Every note posted on
- * commonnotes.net, by any of our notewriters, gets one isolated Claude that
- * predicts how likely it is to be rated helpful and to make the leaderboard
- * (the prompt and the rules are in ../judge.ts). The review page shows both
- * numbers.
+/* The note judge as a job of the runner (GOO-591). A note our notewriters
+ * posted on commonnotes.net gets one isolated Claude that predicts how likely
+ * it is to be rated helpful and to make the leaderboard (the prompt and the
+ * rules are in ../judge.ts). The review page shows both numbers.
  *
- * The first look reads every posted note that has no judgement for its
- * current text, newest first. After that the job reads only the notes the log
- * recorded as posted since its last look. */
+ * Only notes on posts a reader has opened are judged, since 2026-12-18
+ * (migration 226): the judge shares the plan's week with the note writer and
+ * used about 28 points of it against the posts' 41, half of that on posts
+ * nobody opened. A note is judged once its post gets a first reader, so the
+ * job asks the database again every few minutes. */
 
 import { readFileSync, writeFileSync } from "fs";
 import * as path from "path";
 import { BLOCKED_TOOLS, JUDGE_EXAMPLES_PATH, JUDGE_MODEL, JUDGE_SCHEMA, JUDGE_TIMEOUT_MS, type JudgedNote, type JudgeExample, judgementFrom, judgePrompt } from "../judge";
 import { resultEvent } from "../runner/session";
-import { draftsToJudge, latestEventId, postedAfter, readJudgedNote, saveJudgement } from "../store";
+import { draftsToJudge, readJudgedNote, saveJudgement } from "../store";
 import { CLAUDE_RUN_TAGS } from "../usageShare";
 import { type JobKind, mayRetry } from "./kind";
 
@@ -24,9 +25,13 @@ const MAX_JUDGES_RUNNING = 1;
  *  is saved for that text even if the note changed in the meantime. */
 const judgedNoteFile = (runDir: string) => path.join(runDir, "judged-note.json");
 
-/** The drafts still to judge, oldest first in the order they were posted, and
- *  the last "posted" entry of the log read so far. Null before the first look. */
-let lastPostedEventId: number | null = null;
+/** How often the job asks which notes wait for a judge. A first reader can
+ *  arrive at any time, and the list is one cheap query. */
+const LOOK_EVERY_MS = 5 * 60_000;
+
+/** The drafts still to judge, in the order the looks found them, and when the
+ *  job last looked. */
+let lastLookAt = 0;
 const queue: string[] = [];
 const examples: JudgeExample[] = JSON.parse(readFileSync(JUDGE_EXAMPLES_PATH, "utf8"));
 
@@ -47,13 +52,15 @@ export const judgeJob: JobKind<string> = {
   key: (draftId) => draftId,
 
   async waiting() {
-    if (lastPostedEventId === null) {
-      lastPostedEventId = await latestEventId();
-      for (const draftId of await draftsToJudge()) enqueue(draftId);
-    }
-    for (const posted of await postedAfter(lastPostedEventId)) {
-      enqueue(posted.draftId);
-      lastPostedEventId = posted.id;
+    // A failed look must not throw: the kinds after this one, the posts among
+    // them, start only once this call has answered (runner/scheduler.ts).
+    if (Date.now() - lastLookAt >= LOOK_EVERY_MS) {
+      lastLookAt = Date.now();
+      try {
+        for (const draftId of await draftsToJudge()) enqueue(draftId);
+      } catch (err) {
+        console.error(`Could not list the notes to judge: ${(err as Error).message}`);
+      }
     }
     return queue;
   },
