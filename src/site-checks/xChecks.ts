@@ -31,9 +31,15 @@ const ALIGNMENT_TOLERANCE_PX = 2;
  *  because the card shows links in a readable form. */
 const NOTE_START_CHARS = 40;
 const CHECK_THIS_POST = "Check this post";
-/** X draws a tweet's buttons anew a few times while the page loads. A menu
- *  opened before that has settled went without our row on 2026-12-17. */
-const MENU_SETTLE_MS = 5000;
+/** X draws a tweet's buttons anew a few times while the page loads, and each
+ *  time it takes away what the extension put among them. The extension puts
+ *  them back within a second. A menu opened before that has settled went
+ *  without our row on 2026-12-17, and the check buttons read at that moment
+ *  were missing on 2026-12-17 (GOO-1004). */
+const SETTLE_MS = 5000;
+/** How long the check buttons may take to come back after X drew the tweets
+ *  anew. */
+const BUTTON_WAIT_MS = 10_000;
 
 interface NotedTweet {
   tweetId: string;
@@ -152,6 +158,20 @@ function checkButtons(page: Page): Promise<{ hasNote: boolean; buttons: number; 
   );
 }
 
+const rightButtons = (found: { hasNote: boolean; buttons: number; beforeMore: boolean }) =>
+  found.hasNote ? found.buttons === 0 : found.buttons === 1 && found.beforeMore;
+
+/** Waits until every tweet on the open page has the check buttons it should,
+ *  and returns them as they were last read. */
+async function waitForCheckButtons(page: Page): ReturnType<typeof checkButtons> {
+  let tweets = await checkButtons(page);
+  for (let waited = 0; waited < BUTTON_WAIT_MS && !tweets.every(rightButtons); waited += POLL_MS) {
+    await page.waitForTimeout(POLL_MS);
+    tweets = await checkButtons(page);
+  }
+  return tweets;
+}
+
 export function xChecks(context: BrowserContext): SiteCheck[] {
   // Every check needs the same tweet, so it is looked up once. A failed
   // lookup is tried again by the next check.
@@ -213,11 +233,12 @@ export function xChecks(context: BrowserContext): SiteCheck[] {
         const tweet = await notedTweet();
         return withPage(context, tweet.replyUrl, async (page) => {
           await waitForCard(page, tweet.tweetId);
-          const tweets = await checkButtons(page);
+          await page.waitForTimeout(SETTLE_MS);
+          const tweets = await waitForCheckButtons(page);
           const others = tweets.filter((found) => !found.hasNote);
           must(others.length > 0, "the page shows no tweet without a note");
           must(tweets.filter((found) => found.hasNote).every((found) => found.buttons === 0), "the tweet with our note has a check button");
-          must(others.every((found) => found.buttons === 1 && found.beforeMore), `of ${others.length} tweets without a note, ${others.filter((found) => found.buttons === 1 && found.beforeMore).length} have one button just before More`);
+          must(others.every(rightButtons), `of ${others.length} tweets without a note, ${others.filter(rightButtons).length} have one button just before More`);
           return `${others.length} buttons`;
         });
       },
@@ -230,7 +251,7 @@ export function xChecks(context: BrowserContext): SiteCheck[] {
         const tweet = await notedTweet();
         return withPage(context, tweet.replyUrl, async (page) => {
           await waitForCard(page, tweet.tweetId);
-          await page.waitForTimeout(MENU_SETTLE_MS);
+          await page.waitForTimeout(SETTLE_MS);
           const moreOf = (article: number) => page.locator("article").nth(article).locator('button[aria-haspopup="menu"]').first();
           const notedArticle = (await checkButtons(page)).findIndex((found) => found.hasNote);
           const otherArticle = notedArticle === 0 ? 1 : 0;
