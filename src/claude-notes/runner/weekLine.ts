@@ -7,6 +7,8 @@
  * 80% on everything and 95% on the last day". It is off unless a runner's
  * environment turns it on. */
 
+import type { UsageReading } from "../usage";
+
 const HOUR_MS = 3600_000;
 const WEEK_MS = 7 * 24 * HOUR_MS;
 const LAST_DAY_MS = 24 * HOUR_MS;
@@ -30,4 +32,16 @@ export function weekLinePercent(weeklyResetsAt: string, now: Date): number {
   if (msLeft < 0) return 0;
   const weekGone = Math.max(0, 1 - msLeft / WEEK_MS);
   return 100 * weekGone * (msLeft <= LAST_DAY_MS ? SHARE_OF_LINE_ON_LAST_DAY : SHARE_OF_LINE);
+}
+
+/** Why a reading lets no Claude start, or null when it lets them. */
+export function usageHold(reading: UsageReading | null, now: Date, stopAt: number, lineOn: boolean): string | null {
+  if (reading === null) return "the usage is unknown";
+  const { weekly, weeklyResetsAt } = reading;
+  if (!(weekly < stopAt)) return `the plan is at ${weekly}%`;
+  // A week nobody has used yet may have no reset time.
+  if (!lineOn || (weekly === 0 && !weeklyResetsAt)) return null;
+  if (!weeklyResetsAt) return "the plan's reset time is unknown";
+  const limit = weekLinePercent(weeklyResetsAt, now);
+  return weekly < limit ? null : `the plan is at ${weekly}%, not under the week line's ${limit.toFixed(1)}%`;
 }

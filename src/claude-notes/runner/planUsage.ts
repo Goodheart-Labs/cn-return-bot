@@ -13,7 +13,7 @@ import { claudeQueue, type ClaudePace } from "../queue";
 import { recordUsage } from "../store";
 import { readUsage, type UsageReading } from "../usage";
 import { renewClaudeLogin } from "./session";
-import { weekLineOn, weekLinePercent } from "./weekLine";
+import { usageHold, weekLineOn } from "./weekLine";
 
 /** The usage endpoint is rate limited. */
 const USAGE_READ_EVERY_MS = 5 * 60_000;
@@ -53,18 +53,6 @@ function stopAtPercent(): number {
 }
 
 const WEEK_LINE_ON = weekLineOn(process.env.CN_WEEK_LINE);
-
-/** Why a reading lets no Claude start, or null when it lets them. */
-export function usageHold(reading: UsageReading | null, now: Date, stopAt: number, lineOn: boolean): string | null {
-  if (reading === null) return "the usage is unknown";
-  const { weekly, weeklyResetsAt } = reading;
-  if (!(weekly < stopAt)) return `the plan is at ${weekly}%`;
-  // A week nobody has used yet may have no reset time.
-  if (!lineOn || (weekly === 0 && !weeklyResetsAt)) return null;
-  if (!weeklyResetsAt) return "the plan's reset time is unknown";
-  const limit = weekLinePercent(weeklyResetsAt, now);
-  return weekly < limit ? null : `the plan is at ${weekly}%, not under the week line's ${limit.toFixed(1)}%`;
-}
 
 const isUnauthorized = (err: unknown) => (err as Error).message.includes(" 401");
 
