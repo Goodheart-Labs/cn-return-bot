@@ -4,7 +4,7 @@ import { extractYoutubeVideoId, sourceLinkLabel } from "@cn/core/pageUrls";
 import { buttonVariants } from "@cn/ui/Button";
 import { cn } from "@cn/ui/cn";
 import { focusRing } from "@cn/ui/focusRing";
-import { PlayIcon } from "@cn/ui/icons";
+import { ExternalLinkMark, PlayIcon } from "@cn/ui/icons";
 import { Quote } from "@cn/ui/typography";
 import { quoteFragmentUrl } from "../../../dashboard-shared/textFragment";
 
@@ -68,7 +68,7 @@ function PostLink({ post, passage }: {
     <div className="mb-1 flex justify-end text-right">
       {post.url ? (
         <a href={passage ? quoteFragmentUrl(post.url, passage) : post.url} target="_blank" rel="noopener noreferrer" className={SOURCE_LINK}>
-          {post.title} ↗
+          {post.title}<ExternalLinkMark />
         </a>
       ) : (
         <span className="text-xs text-fg-muted">{post.title}</span>
@@ -248,7 +248,7 @@ function YouTubeClip({ url, quote, restated, updatedQuote, startSeconds, endSeco
       {quote && <CitationBlock quote={quote} restated={restated} updatedQuote={updatedQuote} />}
       {!videoId && !quote && (
         <a href={url} target="_blank" rel="noopener noreferrer" className={SOURCE_LINK}>
-          View on {sourceLinkLabel(url)} ↗
+          View on {sourceLinkLabel(url)}<ExternalLinkMark />
         </a>
       )}
     </div>

@@ -1,11 +1,11 @@
 /** One daily site check (GOO-804). Each check exercises one piece of our code
- *  that depends on how Substack, YouTube or the forums build their pages or
+ *  that depends on how Substack, YouTube, the forums or X build their pages or
  *  API answers, against the live site. Such code tends to fail silently: when
  *  the site changes, a reader returns nothing instead of throwing. For a month
  *  in autumn 2026 the extension could not tell that a newsletter on its own
  *  domain was on Substack, and nothing went red (GOO-774). */
 export interface SiteCheck {
-  site: "Substack" | "YouTube" | "Forums" | "Page reader";
+  site: "Substack" | "YouTube" | "Forums" | "X" | "Page reader";
   /** What still works when the check passes, in plain words. */
   name: string;
   /** The code the check exercises, so a failure says where to look. */

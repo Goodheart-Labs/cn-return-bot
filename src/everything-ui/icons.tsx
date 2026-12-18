@@ -1,4 +1,5 @@
 import type { SVGProps } from "react";
+import { RiExternalLinkFill } from "@remixicon/react";
 
 /* The icons the product uses. The generic ones come from Remix Icon, an open
  * icon set drawn on a 24-pixel grid, in its filled style, which suits the
@@ -43,6 +44,12 @@ export {
  *  On the 11 pixel pin that gap is just under one pixel on a normal screen. */
 export const NOTE_STACK_GLYPH_PATH =
   "M7.06,5.23c0,-1.23 1,-2.23 2.23,-2.23h9.48c1.23,0 2.23,1 2.23,2.23v9.48c0,1.23 -1,2.23 -2.23,2.23h-0.58v-11.13h-11.13zM5.71,21c-1.5,0 -2.71,-1.21 -2.71,-2.71v-7.84c0,-1.5 1.21,-2.71 2.71,-2.71h7.84c1.5,0 2.71,1.21 2.71,2.71v7.84c0,1.5 -1.21,2.71 -2.71,2.71zM11.9,13.84c0.8,0 1.45,-0.65 1.45,-1.45c0,-0.8 -0.65,-1.45 -1.45,-1.45h-4.74c-0.8,0 -1.45,0.65 -1.45,1.45c0,0.8 0.65,1.45 1.45,1.45zM9.1,18.19c0.8,0 1.45,-0.65 1.45,-1.45c0,-0.8 -0.65,-1.45 -1.45,-1.45h-1.94c-0.8,0 -1.45,0.65 -1.45,1.45c0,0.8 0.65,1.45 1.45,1.45z";
+
+/** The mark after the words of a link that opens another site. It is as
+ *  tall as the link's letters and sits on their line, whatever the text size. */
+export function ExternalLinkMark() {
+  return <RiExternalLinkFill size="1em" aria-hidden className="ml-1 inline-block align-[-0.125em]" />;
+}
 
 export function NoteStackIcon({ size = 14 }: { size?: number }) {
   return (

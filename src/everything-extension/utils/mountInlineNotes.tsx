@@ -8,6 +8,7 @@ import { fetchItemForUrl } from "@cn/core/items";
 import { normalizePageUrl } from "@cn/core/pageUrls";
 import { resolveReaderCanonical } from "./readerCanonical";
 import { anchorGroups } from "./anchorGroups";
+import { findContainer } from "./articleContainer";
 import { pageChangesMoveNotes } from "./pageChanges";
 import { applyHighlights, clearHighlights, ensureHighlightStyle, hasHighlightApi } from "./passageHighlights";
 import { claimGroups, itemNoteSetQuery, noteCounts } from "./claimGroups";
@@ -27,18 +28,6 @@ import { track } from "@cn/core/analytics";
 import { createOverlayUi } from "./overlayUi";
 
 const REANCHOR_DEBOUNCE_MS = 600;
-
-/** Finds the element that holds the page's readable text. On Substack that is the
- *  article body. On any other page we fall back to the article element, then to
- *  main, then to the body. */
-function findContainer(): Element {
-  return (
-    document.querySelector("article .available-content") ??
-    document.querySelector("article") ??
-    document.querySelector("main") ??
-    document.body
-  );
-}
 
 /** Resolves `href` to an ingested item, anchors that item's claims and mounts the
  *  overlay. When the page has no ingested item, or its notes could not be

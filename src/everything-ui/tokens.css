@@ -47,6 +47,7 @@
   --cn-blue-500: 59 130 246;
   --cn-blue-600: 37 99 235;
   --cn-blue-700: 29 78 216;
+  --cn-blue-800: 30 64 175;
   --cn-blue-900: 30 58 138;
   --cn-blue-950: 23 37 84;
   --cn-green-50: 240 253 244;
@@ -77,8 +78,10 @@
   --cn-red-800: 153 27 27;
   --cn-red-900: 127 29 29;
   --cn-red-950: 69 10 10;
+  --cn-violet-300: 196 181 253;
   --cn-violet-400: 167 139 250;
   --cn-violet-500: 139 92 246;
+  --cn-violet-700: 109 40 217;
   --cn-teal-400: 45 212 191;
   --cn-teal-600: 13 148 136;
   --cn-pink-400: 244 114 182;
@@ -93,6 +96,8 @@
   --cn-surface-muted: rgb(var(--cn-gray-50));
   /* The fill of a quiet control under the pointer. */
   --cn-surface-hover: rgb(var(--cn-gray-100));
+  /* That fill while the control is pressed. */
+  --cn-surface-active: rgb(var(--cn-gray-200));
   /* Body text and headings. */
   --cn-fg: rgb(var(--cn-gray-900));
   /* Supporting text: labels, questions, menu entries. */
@@ -112,10 +117,14 @@
   --cn-primary: rgb(var(--cn-blue-600));
   /* That fill under the pointer. */
   --cn-primary-hover: rgb(var(--cn-blue-700));
+  /* That fill while pressed. */
+  --cn-primary-active: rgb(var(--cn-blue-800));
   /* Text on the primary fill. */
   --cn-on-primary: rgb(255 255 255);
   /* Links and text-only actions. */
   --cn-link: rgb(var(--cn-blue-600));
+  /* A link the reader has opened before. */
+  --cn-link-visited: rgb(var(--cn-violet-700));
   /* Keyboard focus rings and selection outlines. */
   --cn-focus: rgb(var(--cn-blue-500));
   /* The soft glow around a marker under the pointer. */
@@ -296,6 +305,7 @@
   --cn-surface: rgb(var(--cn-gray-900));
   --cn-surface-muted: rgb(var(--cn-gray-800) / 0.4);
   --cn-surface-hover: rgb(var(--cn-gray-800));
+  --cn-surface-active: rgb(var(--cn-gray-700));
   --cn-fg: rgb(var(--cn-gray-100));
   --cn-fg-secondary: rgb(var(--cn-gray-300));
   --cn-fg-muted: rgb(var(--cn-gray-400));
@@ -305,8 +315,10 @@
   --cn-line-input: rgb(var(--cn-gray-500));
   --cn-primary: rgb(var(--cn-blue-600));
   --cn-primary-hover: rgb(var(--cn-blue-700));
+  --cn-primary-active: rgb(var(--cn-blue-800));
   --cn-on-primary: rgb(255 255 255);
   --cn-link: rgb(var(--cn-blue-400));
+  --cn-link-visited: rgb(var(--cn-violet-300));
   --cn-focus: rgb(var(--cn-blue-400));
   --cn-focus-halo: rgb(var(--cn-blue-400) / 0.25);
   --cn-tint: rgb(var(--cn-blue-950) / 0.5);

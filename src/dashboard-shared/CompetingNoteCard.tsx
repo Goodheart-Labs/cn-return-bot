@@ -1,3 +1,4 @@
+import { ExternalLinkMark } from "../everything-ui/icons";
 import { LinkifiedText } from "./LinkifiedText";
 import { communityNoteUrl } from "./communityNoteUrl";
 
@@ -36,7 +37,7 @@ export function CompetingNoteCard({
           rel="noopener noreferrer"
           className="text-xs text-blue-500 hover:underline ml-auto"
         >
-          View note ↗
+          View note<ExternalLinkMark />
         </a>
       </div>
       <LinkifiedText className="text-gray-700 whitespace-pre-wrap" text={noteText ?? "No text"} />

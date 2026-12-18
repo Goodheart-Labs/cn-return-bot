@@ -8,6 +8,11 @@ import { OverscrollColor } from "./components/OverscrollColor";
 import { SystemTheme } from "@cn/ui/SystemTheme";
 import { initAnalytics } from "./lib/analytics";
 import { upgradeLegacyAddress } from "./lib/routing";
+// Spectral, the reading serif, is served from our own site, so that a visit
+// contacts no font host such as Google Fonts (CN-036).
+import "@fontsource/spectral/400.css";
+import "@fontsource/spectral/400-italic.css";
+import "@fontsource/spectral/600.css";
 import "./index.css";
 
 /* The feed is rendered before analytics starts. Counting a visit is the least
