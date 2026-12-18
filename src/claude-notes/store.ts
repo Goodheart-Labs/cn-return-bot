@@ -446,41 +446,13 @@ export async function postedSince(since: string) {
 // The note judge's answers (GOO-591)
 // ---------------------------------------------------------------------------
 
-/** The notes on the site whose current text the judge has not answered for,
- *  newest first. A rewritten note is judged again. */
+/** The notes of the last 14 days whose current text the judge has not
+ *  answered for and whose post a reader has opened, newest first (migration
+ *  226). A rewritten note is judged again. */
 export async function draftsToJudge(): Promise<string[]> {
-  const [drafts, judgements] = await Promise.all([
-    fetchAllRows<{ id: string; note: string; created_at: string }>(
-      () => db().from("everything_claude_drafts").select("id, note, created_at").eq("outcome", "note").eq("status", "posted"),
-      "id",
-      { label: "drafts to judge" },
-    ),
-    fetchAllRows<{ draft_id: string; note: string }>(() => db().from("everything_claude_judgements").select("draft_id, note"), "draft_id", { label: "judgements" }),
-  ]);
-  const judgedText = new Map(judgements.map((j) => [j.draft_id, j.note]));
-  return drafts
-    .filter((d) => judgedText.get(d.id) !== d.note)
-    .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
-    .map((d) => d.id);
-}
-
-/** The id of the newest entry of the log, where reading the posts after it
- *  starts. */
-export async function latestEventId(): Promise<number> {
-  const { data, error } = await db().from("everything_claude_events").select("id").order("id", { ascending: false }).limit(1);
+  const { data, error } = await db().rpc("everything_drafts_to_judge");
   if (error) throw new Error(JSON.stringify(error));
-  return data[0]?.id ?? 0;
-}
-
-/** The notes posted after a log entry, oldest first. A replaced note is
- *  posted anew, so its new text is among them. */
-export async function postedAfter(eventId: number): Promise<{ id: number; draftId: string }[]> {
-  const rows = await fetchAllRows<{ id: number; draft_id: string | null }>(
-    () => db().from("everything_claude_events").select("id, draft_id").eq("type", "posted").gt("id", eventId),
-    "id",
-    { label: "posted events" },
-  );
-  return rows.flatMap((r) => (r.draft_id ? [{ id: r.id, draftId: r.draft_id }] : [])).sort((a, b) => a.id - b.id);
+  return data.map((row) => row.draft_id);
 }
 
 /** The seed of the examples' fixed shuffled order. In the order they were
