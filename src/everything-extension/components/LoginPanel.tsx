@@ -41,15 +41,11 @@ async function signInWithX(): Promise<{ error?: string }> {
  *  off to the toolbar icon. `surface` says which of them hosted the sign-in,
  *  for the funnel. `onDismiss` adds a close button; the settings page leaves it
  *  out because its form has nowhere to go. */
-export function LoginPanel({ surface = "settings", heading = "Sign in to keep your votes and notes across devices", onDismiss }: {
-  surface?: "settings" | "overlay";
-  heading?: string;
-  onDismiss?: () => void;
-}) {
+export function LoginPanel({ surface = "settings", onDismiss }: { surface?: "settings" | "overlay"; onDismiss?: () => void }) {
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-sm font-medium text-fg-secondary">{heading}</p>
+        <p className="text-sm font-medium text-fg-secondary">Sign in</p>
         {onDismiss && <IconButton label="Not now" onClick={onDismiss}><CloseIcon size={14} aria-hidden /></IconButton>}
       </div>
       <SignInForm surface={surface} signInWithX={import.meta.env.SAFARI ? undefined : signInWithX} pendingEmail={pendingEmailStore} />
