@@ -1,7 +1,8 @@
 -- An article (any post that is not a YouTube video) gets 1 added to its
--- list_rank. Creator ranks of walked creators lie between 0.7 and 1.7, so on
--- the post list an article of such a creator stands before every video nobody
--- opened. An article of a creator without a rank (0) does not.
+-- list_rank. Creator ranks of walked creators lie between about 0.7 and 1.7
+-- (median 1.0 for waiting articles, 1.2 for waiting videos on 2026-12-19), so
+-- on the post list an article stands before almost every video nobody opened.
+-- An article of a creator without a rank (0) does not.
 --
 -- Why: of the posts checked 2026-12-10 to 12-16, an article check earned 2.1
 -- note views and a video check 0.6. Since 2026-12-17 the Claude writers are
@@ -10,8 +11,9 @@
 -- were mixed on the list.
 --
 -- 1 is about one and a half readers (everything_reader_weight() is 0.7): a
--- video two readers opened still stands before an article nobody opened, and
--- a requested post or a priority creator stands before both, as before.
+-- video two readers opened still stands before an unopened article of a
+-- creator ranked up to 0.4 above its own, which is most of them. A requested
+-- post or a priority creator stands before both, as before.
 --
 -- The amount is everything_article_bonus(), which the list trigger and the
 -- listing's creator score both read, like everything_reader_weight().
