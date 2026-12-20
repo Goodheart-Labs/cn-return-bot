@@ -339,6 +339,22 @@ function forumCardSpot(card: HTMLElement): BadgeSpot | null {
   return controls && { surface: controls, corner: "before", host: card };
 }
 
+// On LessWrong and the Alignment Forum an author's page lists each post as a
+// card. A card without a picture starts with the post's title, which runs the
+// card's full width. A badge in its upper corner covered the end of every
+// title long enough to fill the first line (GOO-1014). The card ends with a
+// row that holds only the date and the karma at its left, so the badge takes
+// the lower corner there.
+const LESSWRONG_STYLE_FORUM = /(^|\.)(lesswrong\.com|alignmentforum\.org)$/.test(location.hostname);
+
+/** The corner of a card without a picture. A link that is a card of its own,
+ *  outside any card, is a row of a Substack profile's post list, which shows
+ *  its date in its upper corner. */
+function picturelessCorner(level: HTMLElement, anchor: HTMLAnchorElement): BadgeSpot["corner"] {
+  const isProfileRow = level === anchor && !anchor.closest(CARD_SELECTOR);
+  return isProfileRow || LESSWRONG_STYLE_FORUM ? "bottom" : "top";
+}
+
 /** How far the surface's edges are inside the host's padding box, which is
  *  what an absolutely positioned child is placed against. All four are zero
  *  when the badge sits directly on its surface. */
@@ -395,10 +411,8 @@ function cutOffAtRight(surface: HTMLElement, host: HTMLElement): number {
  *
  *  Matching on structure rather than on component tag names is deliberate:
  *  YouTube renders different tile components logged in than logged out, and a
- *  tag-name list silently missed the logged-in ones. A link that is a unit by
- *  itself and sits outside any card is a row of a Substack profile's post
- *  list. That row shows its date in its upper corner, so the badge takes the
- *  lower one.
+ *  tag-name list silently missed the logged-in ones. A unit without a picture
+ *  usually takes its upper corner (see picturelessCorner).
  *  A tile of YouTube's end screen skips the climb (see endScreenSpot). On the
  *  EA Forum a card's badge goes beside its controls (see forumCardSpot). */
 function spotFor(anchor: HTMLAnchorElement): BadgeSpot | null {
@@ -413,7 +427,7 @@ function spotFor(anchor: HTMLAnchorElement): BadgeSpot | null {
     const besideControls = isUnit && level !== anchor ? forumCardSpot(level) : null;
     if (besideControls) return besideControls;
     if (isUnit && picture) return spotOn(pictureFrame(picture), "top");
-    if (isUnit) return spotOn(level, level === anchor && !anchor.closest(CARD_SELECTOR) ? "bottom" : "top");
+    if (isUnit) return spotOn(level, picturelessCorner(level, anchor));
     if (level === anchor && (anchor.parentElement?.closest("a[href]") || isInRunningText(anchor))) return null;
   }
   return null;
