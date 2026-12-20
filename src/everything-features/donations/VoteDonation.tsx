@@ -12,51 +12,45 @@ const charityLabel = (id: CharityId) => CHARITIES.find((c) => c.id === id)!.labe
 /** How long the notice stays fully visible before it starts to fade, and how
  *  long the fade itself takes (both in milliseconds). Any sign that the reader
  *  is still using the box restarts the wait. Hovering it counts, and so does
- *  having the charity popover open. That way the donation can always be
+ *  having the charity menu open. That way the donation can always be
  *  redirected without racing the fade. */
 const DWELL_MS = 5000;
 const FADE_MS = 1500;
 
-/** The charity name shown inline in the donation text. Clicking it opens a
- *  small popover for redirecting the donation to one of the other charities.
- *  The open state lives in the parent, because the parent keeps the notice on
- *  screen for as long as the popover is open. */
-function CharityPicker({ charity, onPick, open, setOpen }: {
-  charity: CharityId;
-  onPick: (c: CharityId) => void;
-  open: boolean;
-  setOpen: (open: boolean) => void;
-}) {
-  const ref = useRef<HTMLSpanElement>(null);
-
-  useOutsidePress(ref, open, () => setOpen(false));
-
+/** The charity name shown inline in the donation text. Clicking it opens the
+ *  CharityMenu below the text. */
+function CharityName({ charity, open, onClick }: { charity: CharityId; open: boolean; onClick: () => void }) {
   return (
-    <span ref={ref} className="relative">
-      {/* A plain inline run of text rather than the button's usual inline box,
-          so a long charity name wraps like the sentence around it and the
-          full stop stays right after it. */}
-      <Button variant="link" className="inline text-left font-medium" onClick={() => setOpen(!open)} title="Choose a different charity">
-        {charityLabel(charity)}
-      </Button>
-      {open && (
-        <Menu className="absolute left-0 top-6 z-20 w-72">
-          {CHARITIES.map((c) => (
-            <MenuItem
-              key={c.id}
-              autoFocus={c.id === charity}
-              selected={c.id === charity}
-              onClick={() => {
-                onPick(c.id);
-                setOpen(false);
-              }}
-            >
-              {c.label}
-            </MenuItem>
-          ))}
-        </Menu>
-      )}
-    </span>
+    /* A plain inline run of text rather than the button's usual inline box,
+       so a long charity name wraps like the sentence around it and the
+       full stop stays right after it. */
+    <Button variant="link" className="inline text-left font-medium" onClick={onClick} aria-expanded={open} title="Choose a different charity">
+      {charityLabel(charity)}
+    </Button>
+  );
+}
+
+/** The charities the donation can be redirected to. The menu takes its own
+ *  space in the notice instead of floating over it: the extension's note card
+ *  scrolls inside itself and cut a floating menu off at its edges (CN-025). */
+function CharityMenu({ charity, onPick }: { charity: CharityId; onPick: (c: CharityId) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  // The focused row alone coming into view would leave the rows after it below
+  // the fold of the card or the window. The braces keep the promise that newer
+  // Chrome returns here from reaching React, which would call it as a cleanup.
+  useEffect(() => {
+    ref.current?.scrollIntoView({ block: "nearest" });
+  }, []);
+  return (
+    <div ref={ref}>
+      <Menu className="mt-2 w-full">
+        {CHARITIES.map((c) => (
+          <MenuItem key={c.id} autoFocus={c.id === charity} selected={c.id === charity} onClick={() => onPick(c.id)}>
+            {c.label}
+          </MenuItem>
+        ))}
+      </Menu>
+    </div>
   );
 }
 
@@ -106,41 +100,49 @@ export function VoteDonation({ voteId, pair, charity, status, onCharityChange, o
   // cancels a fade already running and starts the wait again from zero.
   const { fading } = useAutoDismiss({ dwellMs: DWELL_MS, fadeMs: FADE_MS, paused: inUse, onDismiss: onClose });
 
-  const pickCharity = (picked: CharityId) => redirect.mutate(picked);
+  const pickCharity = (picked: CharityId) => {
+    redirect.mutate(picked);
+    setPickerOpen(false);
+  };
+  useOutsidePress(boxRef, pickerOpen, () => setPickerOpen(false));
+  const charityName = <CharityName charity={charity} open={pickerOpen} onClick={() => setPickerOpen(!pickerOpen)} />;
 
   return (
     <div
       ref={boxRef}
-      className="mt-2 rounded-control border border-tint-line bg-tint p-3 flex items-start justify-between gap-3"
+      className="mt-2 rounded-control border border-tint-line bg-tint p-3"
       style={{ opacity: fading ? 0 : 1, transition: `opacity ${FADE_MS}ms ease` }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
-      <div className="min-w-0">
-        {status === "needs_ratings" ? (
-          <p className="text-sm text-fg-secondary">
-            We will donate <strong>${pair.ifHelpful.toFixed(2)}</strong> to{" "}
-            <CharityPicker charity={charity} onPick={pickCharity} open={pickerOpen} setOpen={setPickerOpen} /> if this note ends up rated{" "}
-            <span className="font-medium text-positive">helpful</span> and{" "}
-            <strong>${pair.ifNotHelpful.toFixed(2)}</strong> if it ends up rated{" "}
-            <span className="font-medium text-negative">unhelpful</span>.
-          </p>
-        ) : (
-          <p className="text-sm text-fg-secondary">
-            This note is rated{" "}
-            {status === "helpful" ? (
-              <span className="font-medium text-positive">helpful</span>
-            ) : (
-              <span className="font-medium text-negative">unhelpful</span>
-            )}
-            , so we will donate{" "}
-            <strong>${(status === "helpful" ? pair.ifHelpful : pair.ifNotHelpful).toFixed(2)}</strong> to{" "}
-            <CharityPicker charity={charity} onPick={pickCharity} open={pickerOpen} setOpen={setPickerOpen} />.
-          </p>
-        )}
-        {failed && <p className="text-sm text-negative mt-1">Could not switch the charity (try again)</p>}
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          {status === "needs_ratings" ? (
+            <p className="text-sm text-fg-secondary">
+              We will donate <strong>${pair.ifHelpful.toFixed(2)}</strong> to{" "}
+              {charityName} if this note ends up rated{" "}
+              <span className="font-medium text-positive">helpful</span> and{" "}
+              <strong>${pair.ifNotHelpful.toFixed(2)}</strong> if it ends up rated{" "}
+              <span className="font-medium text-negative">unhelpful</span>.
+            </p>
+          ) : (
+            <p className="text-sm text-fg-secondary">
+              This note is rated{" "}
+              {status === "helpful" ? (
+                <span className="font-medium text-positive">helpful</span>
+              ) : (
+                <span className="font-medium text-negative">unhelpful</span>
+              )}
+              , so we will donate{" "}
+              <strong>${(status === "helpful" ? pair.ifHelpful : pair.ifNotHelpful).toFixed(2)}</strong> to{" "}
+              {charityName}.
+            </p>
+          )}
+          {failed && <p className="text-sm text-negative mt-1">Could not switch the charity (try again)</p>}
+        </div>
+        <Button variant="quiet" className="text-sm shrink-0" onClick={onClose}>Close</Button>
       </div>
-      <Button variant="quiet" className="text-sm shrink-0" onClick={onClose}>Close</Button>
+      {pickerOpen && <CharityMenu charity={charity} onPick={pickCharity} />}
     </div>
   );
 }

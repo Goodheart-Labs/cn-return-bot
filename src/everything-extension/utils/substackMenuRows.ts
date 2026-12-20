@@ -18,10 +18,11 @@ import { isSubstackPostPage } from "./pageShape";
 // Which post a menu is about follows one rule. From the menu button we walk up
 // to the nearest element that holds one item of the page, such as a post or a
 // Note in the feed or a comment. A post item names its post through the one
-// post link inside it. Any other item gets no rows. A button outside every item
-// belongs to the page itself. It is about the open post when the page is a
-// post, and about the author when the page is a profile, which gets only the
-// author's row. Elsewhere it gets no rows.
+// post link inside it. A Note names itself through the link to its own page.
+// Any other item gets no rows. A button outside every item belongs to the page
+// itself. It is about the open post or Note when the page is one, and about the
+// author when the page is a profile, which gets only the author's row.
+// Elsewhere it gets no rows.
 
 // Comments have the same three-dot menu, and we do not check comments.
 const COMMENT_SELECTOR = '[class*="comment-menu"]';
@@ -34,6 +35,10 @@ const ITEM_SELECTOR = "[data-entity-key], .post-preview, .reader2-post-container
 // A feed item's entity key starts with "p-" for a post. Notes start with "c-"
 // and video clips with "m-".
 const POST_ENTITY_KEY_PREFIX = "p-";
+const NOTE_ENTITY_KEY_PREFIX = "c-";
+// A Note's own page is substack.com/@<author>/note/c-<id>, and the id is the
+// Note's entity key.
+const NOTE_PATH = /^\/@[\w.-]+\/note\/(c-\d+)\/?$/;
 const POST_CARD_SELECTOR = ".post-preview, .reader2-post-container";
 // A post's own address ends in /p/<slug>, and the address of one of its
 // comments continues with /comment/<id>.
@@ -48,6 +53,41 @@ function openPostSubject(): MenuSubject | null {
     page: { url: normalizePageUrl(location.href, document), title: document.title, noun: "post", current: true },
     creator: () => substackPostCreator(location.href),
   };
+}
+
+/** The address of a Note's own page, or null for any other address. Returns
+ *  the Note's entity key and its author's handle with it. */
+function notePage(href: string): { key: string; handle: string } | null {
+  const url = new URL(href);
+  const key = READER_HOST.test(url.hostname) ? url.pathname.match(NOTE_PATH)?.[1] : undefined;
+  const handle = substackProfileHandle(href);
+  return key && handle ? { key, handle } : null;
+}
+
+/** The open Note, on its own page. Its menu sits outside every item, as an
+ *  open post's does. */
+function openNoteSubject(): MenuSubject | null {
+  const note = notePage(location.href);
+  if (!note) return null;
+  return {
+    page: { url: normalizePageUrl(location.href, document), title: document.title, noun: "note", current: true },
+    creator: () => resolveProfileCreatorTarget(note.handle),
+  };
+}
+
+/** A Note in a feed links to its own page, whose address ends in the Note's
+ *  entity key. Matching the key skips the links to other Notes that it quotes
+ *  or replies to. */
+function noteItemSubject(item: Element, entityKey: string): MenuSubject | null {
+  for (const link of item.querySelectorAll<HTMLAnchorElement>("a[href]")) {
+    const note = notePage(link.href);
+    if (note?.key !== entityKey) continue;
+    return {
+      page: { url: normalizePageUrl(link.href), title: `Note by @${note.handle}`, noun: "note", current: false },
+      creator: () => resolveProfileCreatorTarget(note.handle),
+    };
+  }
+  return null;
 }
 
 /** The post's title inside its card. The card is one link around the
@@ -111,7 +151,9 @@ export const substackMenuSite: MenuSite = {
   },
   subjectFor(trigger) {
     const item = trigger.closest(ITEM_SELECTOR);
-    if (!item) return openPostSubject() ?? profileSubject();
+    if (!item) return openPostSubject() ?? openNoteSubject() ?? profileSubject();
+    const entityKey = item.getAttribute("data-entity-key");
+    if (entityKey?.startsWith(NOTE_ENTITY_KEY_PREFIX)) return noteItemSubject(item, entityKey);
     return isPostItem(item) ? postItemSubject(item) : null;
   },
   menuFor: menuNamedBy,

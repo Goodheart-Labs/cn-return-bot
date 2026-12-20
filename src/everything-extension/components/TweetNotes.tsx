@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { fetchNoteTallies, type NoteTally } from "@cn/core/notes";
 import { noteStatus, noteTallyVisible, type NoteStatus } from "@cn/core/noteScore";
@@ -7,8 +7,8 @@ import { RatingPanel, ratingQuestion, StatusBadge } from "@cn/features/notes/Not
 import { useMyVotes, useVoteOnTweetNote } from "@cn/features/notes/useVotes";
 import { VoteRatings } from "@cn/features/notes/VoteRatings";
 import { queryKeys } from "@cn/features/query/queryKeys";
-import { buttonVariants } from "@cn/ui/Button";
-import { IconButton } from "@cn/ui/IconButton";
+import { cn } from "@cn/ui/cn";
+import { focusRing } from "@cn/ui/focusRing";
 import { ChevronIcon, NoteStackIcon } from "@cn/ui/icons";
 import { LinkifiedText } from "../../dashboard-shared/LinkifiedText";
 import { noteOpened, watchSeen } from "../utils/noteViews";
@@ -37,28 +37,41 @@ function OneNote({ note, tally, status, startOpen }: { note: TweetNote; tally: N
   const vote = useVoteOnTweetNote();
   return (
     <div ref={(el) => watchSeen(el, "x", [note.noteId])} className="rounded-card border border-line bg-surface px-4 py-3">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <Name />
-        {open ? (
-          <IconButton label="Hide note" onClick={() => setOpen(false)}>
-            <ChevronIcon size={16} aria-hidden className="-rotate-90" />
-          </IconButton>
-        ) : (
-          <button
-            type="button"
-            className={buttonVariants({ variant: "link" }) + " text-sm"}
-            onClick={() => {
-              setOpen(true);
-              noteOpened("x", [note.noteId]);
-            }}
-          >
-            Show note
-          </button>
+      {/* The whole line with our name is the toggle, and it reaches out over
+          the card's padding, to its edges: all of a closed card, the top of
+          an open one. The arrow is the same in both states and only turns,
+          so nothing on the line moves. */}
+      <button
+        type="button"
+        aria-expanded={open}
+        title={open ? "Hide note" : "Show note"}
+        onClick={() => {
+          if (!open) noteOpened("x", [note.noteId]);
+          setOpen(!open);
+        }}
+        className={cn(
+          "group -mx-4 -mt-3 flex w-[calc(100%+2rem)] items-center justify-between gap-3 rounded-card px-4 pt-3 text-left",
+          !open && "-mb-3 pb-3",
+          focusRing,
         )}
-      </div>
+      >
+        {/* A closed card still says where the note stands. An open card says
+            it under the note's text instead. */}
+        <span className="flex min-w-0 items-center gap-3">
+          <Name />
+          {!open && (
+            <span className="min-w-0 overflow-hidden">
+              <StatusBadge status={status} footnote />
+            </span>
+          )}
+        </span>
+        <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-control text-fg-subtle group-hover:bg-surface-hover group-hover:text-fg-secondary group-active:bg-surface-active">
+          <ChevronIcon size={16} aria-hidden className={open ? "-rotate-90" : "rotate-90"} />
+        </span>
+      </button>
       {open && (
         <>
-          <LinkifiedText className="mt-2 text-sm text-fg whitespace-pre-wrap [overflow-wrap:anywhere]" linkClassName="text-link hover:underline break-all" text={note.note} />
+          <LinkifiedText className="mt-2 text-sm text-fg whitespace-pre-wrap [overflow-wrap:anywhere]" linkClassName="text-link visited:text-link-visited hover:underline [overflow-wrap:anywhere]" text={note.note} />
           <div className="mt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
             <StatusBadge status={status} footnote />
             <span className="shrink-0 text-xs text-fg-muted">Written by AI</span>
@@ -90,28 +103,34 @@ function displayOf(note: TweetNote, status: NoteStatus, display: NoteDisplaySett
 
 /** Every note we have on one tweet, each in its own card. A note whose
  *  display is "hide" stays away, an "open" one starts open, and a collapsed
- *  one waits behind one line with our name. */
-export function TweetNotes({ notes, display, xDisplay }: { notes: TweetNote[]; display: NoteDisplaySettings; xDisplay: XNoteDisplaySettings }) {
+ *  one waits behind one line with our name. `onEmpty` hears whether there is
+ *  any card to see, before the browser paints. */
+export function TweetNotes({ notes, display, xDisplay, onEmpty }: { notes: TweetNote[]; display: NoteDisplaySettings; xDisplay: XNoteDisplaySettings; onEmpty: (empty: boolean) => void }) {
   const [loginOpen, setLoginOpen] = useState(false);
   const ids = notes.map((note) => note.noteId);
   const tallies = useQuery({ queryKey: queryKeys.noteTalliesOf(ids), queryFn: () => fetchNoteTallies(ids) });
   // The votes decide whether a Common Notes note starts open, so the cards
   // wait for them instead of opening or closing under the reader a moment
   // later.
-  if (!tallies.data) return null;
-  const tallyOf = new Map(tallies.data.map((tally) => [tally.id, tally]));
-  const shown = notes
+  const tallyOf = new Map(tallies.data?.map((tally) => [tally.id, tally]));
+  const shown = (tallies.data ? notes : [])
     .map((note) => {
       const tally = tallyOf.get(note.noteId);
       const status = tally ? noteStatus(tally) : ("needs_ratings" as const);
       return { note, tally, status, shownAs: displayOf(note, status, display, xDisplay) };
     })
     .filter(({ shownAs }) => shownAs !== "hide");
-  if (!shown.length) return null;
+  const empty = !shown.length;
+  useLayoutEffect(() => {
+    onEmpty(empty);
+  }, [empty, onEmpty]);
+  if (empty) return null;
   return (
     <EventShield>
       <OverlayLoginGate open={loginOpen} onOpenChange={setLoginOpen}>
-        <div className="flex flex-col gap-2 px-4 pb-3 pt-2 font-sans">
+        {/* In X's text column the card takes the column's width, as X's own
+            note box does. At the tweet's end it keeps 16px from each side. */}
+        <div className="flex flex-col gap-2 pb-3 pt-1 font-sans" style={{ paddingInline: "var(--cn-tweet-inline, 16px)" }}>
           {shown.map(({ note, tally, status, shownAs }) => (
             <OneNote key={note.noteId} note={note} tally={tally} status={status} startOpen={shownAs === "open"} />
           ))}

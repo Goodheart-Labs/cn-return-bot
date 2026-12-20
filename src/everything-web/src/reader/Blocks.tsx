@@ -1,3 +1,4 @@
+import { ExternalLinkMark } from "@cn/ui/icons";
 import type { ReactNode } from "react";
 import { findQuoteMarks, markRuns, runsText, type InlineRun, type QuoteMark, type ReaderBlock } from "@cn/core/readerText";
 
@@ -80,7 +81,7 @@ export function BlockContent({ block, quotes, scope }: { block: ReaderBlock; quo
       </figure>;
     case "embed":
       return <a className="reader-embed" href={block.href} target="_blank" rel="noopener noreferrer">
-        <span>{embedLabel(block.href)}</span><span className="reader-embed-host">{new URL(block.href).hostname.replace(/^www\./, "")} ↗</span>
+        <span>{embedLabel(block.href)}</span><span className="reader-embed-host">{new URL(block.href).hostname.replace(/^www\./, "")}<ExternalLinkMark /></span>
       </a>;
     case "table":
       return <div className="reader-table"><table>

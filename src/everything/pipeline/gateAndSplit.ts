@@ -18,6 +18,7 @@ import { jsonSchemaResponseFormat } from "../../pipeline/prompts/responseFormat"
 import { parseJsonWithRetry } from "../../pipeline/utils/jsonLlmCall";
 import { stripJsonFences } from "../../pipeline/utils/jsonOutput";
 import { extractionModels } from "./model";
+import { normalizeText, normalizeWithOffsets } from "../../everything-core/normalizeText";
 
 export const GATE_SPLIT_SYSTEM_PROMPT = `You read a text (an article or a podcast transcript) and answer two questions.
 
@@ -110,33 +111,23 @@ export async function gateAndSplit(text: string, title: string | undefined): Pro
 // Locating the excerpts and cutting the text
 // ---------------------------------------------------------------------------
 
-/** A text in the loose form normalizeText produces (lower case, punctuation
- *  turned to spaces, whitespace collapsed), remembering for every normalized
- *  character where it came from in the original. normalizeText itself throws
- *  the offsets away, and cutting needs them. */
+/** A text in the loose form of normalizeText, remembering for every
+ *  normalized character where it came from in the original, which cutting
+ *  needs. */
 class IndexedText {
   readonly normalized: string;
-  private readonly rawIndex: number[] = [];
+  private readonly rawIndex: number[];
 
   constructor(raw: string) {
-    let out = "";
-    for (let i = 0; i < raw.length; i++) {
-      const lower = raw[i]!.toLowerCase();
-      const keep = lower.length === 1 && /[a-z0-9]/.test(lower);
-      const ch = keep ? lower : " ";
-      if (ch === " " && (out.length === 0 || out.endsWith(" "))) continue;
-      out += ch;
-      this.rawIndex.push(i);
-    }
-    this.normalized = out;
+    ({ normalized: this.normalized, offsets: this.rawIndex } = normalizeWithOffsets(raw));
   }
 
   /** The original offset of the first match of `excerpt` at or after the
    *  original offset `fromRaw`, or null when it does not occur there. */
   find(excerpt: string, fromRaw: number): number | null {
-    const needle = new IndexedText(excerpt).normalized;
+    const needle = normalizeText(excerpt);
     if (!needle) return null;
-    let fromNorm = this.rawIndex.findIndex((r) => r >= fromRaw);
+    const fromNorm = this.rawIndex.findIndex((r) => r >= fromRaw);
     if (fromNorm === -1) return null;
     const at = this.normalized.indexOf(needle, fromNorm);
     return at === -1 ? null : this.rawIndex[at]!;

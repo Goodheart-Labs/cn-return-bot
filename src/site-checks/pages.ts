@@ -50,6 +50,7 @@ export const EA_FORUM_POST = {
   url: "https://forum.effectivealtruism.org/posts/JadwtSNrdsSaF6Ciq/intrasolar-and-extrasolar-space-governance",
   author: "https://forum.effectivealtruism.org/users/jordanstone",
 };
+export const EA_FORUM_POST_WITH_NOTES = "https://forum.effectivealtruism.org/posts/Nhk6fEe7K8EDCkkMN/i-m-clueless-if-our-money-has-made-ai-safer";
 export const EA_FORUM_AUTHOR = "https://forum.effectivealtruism.org/users/toby-tremlett";
 /** An author whose post list shows a post with notes, "Timelines Alone Don't
  *  Make the Case for Focusing on AI" (checked on 2026-12-03). He posts about

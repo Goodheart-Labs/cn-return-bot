@@ -1,3 +1,4 @@
+import { ExternalLinkMark } from "../../../everything-ui/icons";
 import { useEffect, useMemo, useState } from "react";
 import { TweetCard } from "../../../dashboard-shared/TweetCard";
 import { OurNoteCard } from "../../../dashboard-shared/OurNoteCard";
@@ -31,7 +32,7 @@ function SimilarTweetCard({ item }: { item: SimilarTweet }) {
           rel="noopener noreferrer"
           className="text-xs text-blue-500 hover:underline ml-auto"
         >
-          Open tweet ↗
+          Open tweet<ExternalLinkMark />
         </a>
       </div>
       {item.tweet ? (
@@ -120,7 +121,7 @@ export function SimilarityPanel() {
             rel="noopener noreferrer"
             className="text-xs text-blue-500 hover:underline"
           >
-            Open source tweet ↗
+            Open source tweet<ExternalLinkMark />
           </a>
         </div>
 

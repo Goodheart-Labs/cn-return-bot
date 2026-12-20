@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { browser } from "#imports";
 import { fetchItemForUrl, type PageItem } from "@cn/core/items";
 import { isWholePageChecked } from "@cn/core/wholePageChecked";
-import { COMMONNOTES_ORIGIN, extractYoutubeVideoId, normalizePageUrl } from "@cn/core/pageUrls";
+import { extractYoutubeVideoId, normalizePageUrl } from "@cn/core/pageUrls";
 import type { NoteRow } from "@cn/core/types";
 import { submitNoteRequest } from "@cn/core/noteRequests";
 import { progressIsTerminal, progressLines } from "@cn/core/requestProgress";
@@ -15,7 +15,8 @@ import { genericScriptId } from "../../utils/genericScript";
 import { resolveReaderCanonical } from "../../utils/readerCanonical";
 import { priorityActiveLabel, type CreatorTarget } from "../../utils/creatorTarget";
 import { buildPriorityAction, headline } from "../../utils/pageStatus";
-import { isSubstackPostPage, requestMakesSenseForUrl } from "../../utils/pageShape";
+import { isSubstackCreatorPostPage } from "../../utils/pageShape";
+import { fetchPageCheckable } from "@cn/core/checkablePages";
 import { capturePageFromTab } from "../../utils/pageCapture";
 import { addRequestedPage, getRequestedPages, NOTE_DISPLAY_SETTING } from "../../utils/settings";
 import { ActionButton, type StatusAction } from "../../components/ActionButton";
@@ -26,16 +27,13 @@ import { STATIC_SITE_HOSTNAME } from "../../utils/staticSites";
 import { BOOK_CALL_URLS, FEEDBACK_FORM_URL } from "../../utils/feedbackLinks";
 import { useDisplaySetting } from "../../components/NoteDisplayChoices";
 
-// Requesting notes makes no sense on these pages. They are searches and
-// portals rather than content. Pages that are not http or https are already
-// excluded as the "unsupported" kind.
-const NON_CONTENT_HOSTNAME = /(^|\.)google\.[a-z.]+$|(^|\.)bing\.com$|(^|\.)duckduckgo\.com$|(^|\.)ecosia\.org$|(^|\.)startpage\.com$|(^|\.)search\.brave\.com$/;
-
 type PageState =
   | { kind: "loading" }
   | { kind: "unsupported" } // The page is not http or https.
   | { kind: "load_failed" } // The backend could not be reached.
-  | { kind: "no_item"; origin: string; pageUrl: string }
+  // Whether the page can be checked at all. A page with an item always can,
+  // because the database refuses items for any other page.
+  | { kind: "no_item"; origin: string; pageUrl: string; checkable: boolean }
   | { kind: "item"; origin: string; item: PageItem; notes: NoteRow[] };
 
 async function activeTab() {
@@ -53,8 +51,8 @@ async function loadPageState(): Promise<PageState> {
   const origin = new URL(url).origin;
   const pageUrl = normalizePageUrl((await resolveReaderCanonical(url)) ?? url);
   try {
-    const item = await fetchItemForUrl(pageUrl);
-    if (!item) return { kind: "no_item", origin, pageUrl };
+    const [item, checkable] = await Promise.all([fetchItemForUrl(pageUrl), fetchPageCheckable(pageUrl)]);
+    if (!item) return { kind: "no_item", origin, pageUrl, checkable };
     return { kind: "item", origin, item, notes: await fetchPageNotes(item.id) };
   } catch {
     return { kind: "load_failed" };
@@ -296,21 +294,7 @@ function PrimaryAction({ state, counts, jumped, access }: {
     return <p className="text-sm text-fg-secondary">Couldn't load notes. Check your connection and try again.</p>;
   }
 
-  const isContentPage =
-    (state.kind === "no_item" || state.kind === "item") &&
-    !NON_CONTENT_HOSTNAME.test(new URL(state.origin).hostname);
-
-  if (!isContentPage) {
-    return (
-      <p className="text-sm text-fg-secondary">
-        Open a post or video on a covered site to see Common Notes. You can also see notes on{" "}
-        <a href={`${COMMONNOTES_ORIGIN}/notes`} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "link" })}>
-          commonnotes.net/notes
-        </a>
-        .
-      </p>
-    );
-  }
+  if (state.kind === "unsupported") return null;
   const visibleNoteCount = counts?.visible ?? 0;
   if (!authorFeed || (state.kind === "item" && visibleNoteCount > 0 && !access)) {
     return <p className="text-sm text-fg-muted">Loading notes…</p>;
@@ -333,16 +317,17 @@ function PrimaryAction({ state, counts, jumped, access }: {
 
   // Only a page the pipeline has read in full stops offering the request. An
   // item that exists because a reader wrote a note, or because one paragraph
-  // was checked, still gets the offer. On the
-  // platforms whose URL shapes we know, only an actual post or video gets
-  // it: a Substack inbox or a YouTube channel page is not checkable. A
-  // custom-domain Substack is recognized through its author feed, so its
-  // homepage and archive pages are held to the same post rule.
+  // was checked, still gets the offer. A custom-domain Substack is recognized
+  // only through its author feed, so its homepage and archive pages are held
+  // to the post rule here.
+  // A front page, feed, search or chat can never be checked (migration 224
+  // explains the rule), so it gets neither a status line nor the request
+  // button. The creator button still shows, for example on a YouTube channel.
   const pageUrl = state.kind === "item" ? state.item.url : state.pageUrl;
+  const checkable = state.kind === "item" || state.checkable;
   const creator = authorFeed.kind === "none" ? null : authorFeed.creator;
-  const substackFeed = creator?.feedType === "substack";
-  const postShaped = requestMakesSenseForUrl(pageUrl) && (!substackFeed || isSubstackPostPage(pageUrl));
-  const requestable = postShaped && (state.kind === "no_item" || !isWholePageChecked(state.item));
+  const postShaped = creator?.feedType !== "substack" || isSubstackCreatorPostPage(pageUrl);
+  const requestable = checkable && postShaped && (state.kind === "no_item" || !isWholePageChecked(state.item));
 
   const noun = state.kind === "item" && extractYoutubeVideoId(state.item.url) ? "video" : "page";
   const statusLine = headline({
@@ -353,13 +338,14 @@ function PrimaryAction({ state, counts, jumped, access }: {
 
   return (
     <div className="space-y-2">
-      {visibleNoteCount > 0 ? (
-        <Button variant="link" className="text-left text-sm font-medium" onClick={jumpToNote} title={visibleNoteCount === 1 ? "Jump to the note" : jumped ? "Jump to the next note" : "Jump to the first note"}>
-          {statusLine}
-        </Button>
-      ) : (
-        <p className="text-sm font-medium text-fg">{statusLine}</p>
-      )}
+      {checkable &&
+        (visibleNoteCount > 0 ? (
+          <Button variant="link" className="text-left text-sm font-medium" onClick={jumpToNote} title={visibleNoteCount === 1 ? "Jump to the note" : jumped ? "Jump to the next note" : "Jump to the first note"}>
+            {statusLine}
+          </Button>
+        ) : (
+          <p className="text-sm font-medium text-fg">{statusLine}</p>
+        ))}
       {liveEntry && <LiveRequestLine entry={liveEntry} />}
       {requestable && <RequestNoteButton pageUrl={pageUrl} creatorFeedUrl={creator?.feedUrl ?? null} onLive={setLiveEntry} />}
       {authorFeed.kind === "prioritized" && <p className="text-sm text-fg-secondary">{priorityActiveLabel(authorFeed.creator.kind)}</p>}

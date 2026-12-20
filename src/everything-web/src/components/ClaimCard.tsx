@@ -66,7 +66,7 @@ export function ClaimCard({ id, claim, paragraph, post, byline, aside, children 
   return (
     <div
       id={id}
-      className={cn("scroll-mt-4 items-start", aside ? ASIDE_GRID : "xl:grid xl:gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,var(--cn-measure-feed))_minmax(0,1fr)]")}
+      className={cn("scroll-mt-32 items-start sm:scroll-mt-20", aside ? ASIDE_GRID : "xl:grid xl:gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,var(--cn-measure-feed))_minmax(0,1fr)]")}
     >
       {paragraph && (
         <div className="hidden min-w-0 [overflow-wrap:anywhere] xl:block xl:col-start-1 xl:row-start-1">

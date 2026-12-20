@@ -1,4 +1,4 @@
-import { normalizeText } from "@cn/core/normalizeText";
+import { normalizeText, normalizeWithOffsets } from "@cn/core/normalizeText";
 
 /**
  * Anchoring a claim's quote to a DOM Range.
@@ -7,12 +7,12 @@ import { normalizeText } from "@cn/core/normalizeText";
  * is only close to verbatim. Markdown artifacts, smart quotes, and footnote
  * markers all creep in. So searching the page for the quote as a plain
  * substring fails routinely.
- * Instead both the page and the quote are reduced with the shared normalizeText
- * helper, which lowercases the text, turns every non-alphanumeric character
- * into a space, and collapses runs of spaces. The match is then found in that
- * normalized text. A per-character index maps the match back to offsets in the
- * raw text, and a binary search over the text-node segments turns those offsets
- * into a Range.
+ * Instead both the page and the quote are reduced to the loose form of the
+ * shared normalizeText: letters and digits of any script, in lower case and
+ * without accents, with one space for everything between two words. The match
+ * is then found in that normalized text. A per-character index maps the match
+ * back to offsets in the raw text, and a binary search over the text-node
+ * segments turns those offsets into a Range.
  */
 
 export interface TextIndex {
@@ -45,41 +45,18 @@ export function indexContainer(container: Element): TextIndex {
   const walker = doc.createTreeWalker(container, SHOW_TEXT);
 
   const segments: { node: Text; start: number }[] = [];
-  let norm = "";
-  const normToRaw: number[] = [];
-  let rawLength = 0;
-  // The raw offset of the first character of the gap that is currently open. A
-  // gap is a run of non-alphanumeric characters that collapses into a single
-  // space.
-  let gapStart = -1;
-
+  let raw = "";
   for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
     if (isSkipped(node)) continue;
-    segments.push({ node, start: rawLength });
-    const text = node.data;
-    for (let i = 0; i < text.length; i++) {
-      const lower = text[i]!.toLowerCase();
-      const isAlnum = (lower >= "a" && lower <= "z") || (lower >= "0" && lower <= "9");
-      if (isAlnum) {
-        if (gapStart >= 0 && norm.length > 0) {
-          norm += " ";
-          normToRaw.push(gapStart);
-        }
-        gapStart = -1;
-        norm += lower;
-        normToRaw.push(rawLength + i);
-      } else if (gapStart < 0) {
-        gapStart = rawLength + i;
-      }
-    }
+    segments.push({ node, start: raw.length });
     // We do not force a gap at a node boundary. An inline element can split a
     // word in the middle, so `foo<em>bar</em>` renders as "foobar". A block
     // boundary almost always carries punctuation or whitespace that opens a
     // gap by itself.
-    rawLength += text.length;
+    raw += node.data;
   }
-
-  return { segments, norm, normToRaw };
+  const { normalized, offsets } = normalizeWithOffsets(raw);
+  return { segments, norm: normalized, normToRaw: offsets };
 }
 
 // A quote with fewer normalized characters than this is too generic to anchor
@@ -142,10 +119,10 @@ export function findQuoteMatch(index: TextIndex, quote: string): QuoteMatch | nu
     ({ start, length } = edge);
   }
 
-  return {
-    start: locate(index.segments, index.normToRaw[start]!),
-    end: locate(index.segments, index.normToRaw[start + length - 1]!),
-  };
+  const end = locate(index.segments, index.normToRaw[start + length - 1]!);
+  // A character outside the basic plane, such as "𝘆", takes two positions.
+  if (end.node.data.codePointAt(end.offset)! > 0xffff) end.offset++;
+  return { start: locate(index.segments, index.normToRaw[start]!), end };
 }
 
 /** The same as findQuoteMatch, but returned as a live DOM Range. */

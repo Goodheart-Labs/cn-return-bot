@@ -2015,6 +2015,35 @@ export type Database = {
         }
         Relationships: []
       }
+      everything_review_notes: {
+        Row: {
+          note_id: string
+          text: string
+          written_at: string
+          written_by: string
+        }
+        Insert: {
+          note_id: string
+          text: string
+          written_at?: string
+          written_by: string
+        }
+        Update: {
+          note_id?: string
+          text?: string
+          written_at?: string
+          written_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "everything_review_notes_note_id_fkey"
+            columns: ["note_id"]
+            isOneToOne: true
+            referencedRelation: "everything_notes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       everything_slack_announcements: {
         Row: {
           channel: string
@@ -3875,6 +3904,12 @@ export type Database = {
           team_vote: boolean
         }[]
       }
+      everything_drafts_to_judge: {
+        Args: { p_days?: number }
+        Returns: {
+          draft_id: string
+        }[]
+      }
       everything_extend_priority: {
         Args: { granted: string; target_feed_url: string }
         Returns: boolean
@@ -4220,6 +4255,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      everything_page_checkable: {
+        Args: { page_url: string }
+        Returns: boolean
       }
       everything_passages_overlap: {
         Args: { a: string; b: string }

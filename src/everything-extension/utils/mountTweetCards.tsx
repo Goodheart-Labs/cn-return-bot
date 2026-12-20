@@ -8,7 +8,7 @@ import { TweetNotes } from "../components/TweetNotes";
 import { createOverlayUi } from "./overlayUi";
 import { isPageDark, observePageTheme } from "./pageTheme";
 import { getNoteDisplay, onNoteDisplayChanged, X_NOTE_DISPLAY_SETTING } from "./settings";
-import { tweetsIn } from "./tweets";
+import { cardSpot, tweetsIn } from "./tweets";
 
 // X adds and removes tweets as the reader scrolls, and reuses their elements,
 // so the page is read again after every change, a little later.
@@ -20,7 +20,7 @@ const RETRY_AFTER_MS = 30_000;
 interface Card {
   tweetId: string;
   /** Null while the shadow root is being made. */
-  mounted: { host: HTMLElement; container: HTMLElement; root: Root; remount: () => void; remove: () => void } | null;
+  mounted: { host: HTMLElement; container: HTMLElement; root: Root; remount: () => void; remove: () => void; onEmpty: (empty: boolean) => void } | null;
 }
 
 /** Draws our notes under every tweet on the page that has one, for as long as
@@ -45,7 +45,7 @@ export async function mountTweetCards(ctx: ContentScriptContext, hasNote: (tweet
     card.mounted?.root.render(
       <QueryClientProvider client={queryClient}>
         <PillPaletteFromSettings>
-          <TweetNotes notes={notesOf.get(card.tweetId) ?? []} display={display} xDisplay={xDisplay} />
+          <TweetNotes notes={notesOf.get(card.tweetId) ?? []} display={display} xDisplay={xDisplay} onEmpty={card.mounted.onEmpty} />
         </PillPaletteFromSettings>
       </QueryClientProvider>,
     );
@@ -53,20 +53,26 @@ export async function mountTweetCards(ctx: ContentScriptContext, hasNote: (tweet
   async function mount(tweetId: string) {
     const card: Card = { tweetId, mounted: null };
     cards.set(tweetId, card);
-    // Inside the tweet's own element, at its end. X sizes a timeline row by
+    // Inside the tweet's own element, where X puts its own notes (cardSpot),
+    // or at its end when that place is not found. X sizes a timeline row by
     // its tweet, so the row grows with the card and nothing overlaps.
     const ui = await createOverlayUi(ctx, {
       name: "common-notes-tweet",
       position: "inline",
       anchor: () => articleOf.get(tweetId),
-      append: "last",
+      append(article, host) {
+        const spot = cardSpot(article, tweetId);
+        host.toggleAttribute("data-in-column", !!spot);
+        if (spot) spot.before(host);
+        else article.append(host);
+      },
       // Runs again each time the card is moved into a tweet X drew anew. The
       // container and its React root stay the same, with the card in them.
       onMount(container, _shadow, host) {
         container.classList.add("cn-theme-root");
         const article = articleOf.get(tweetId);
         if (article) container.classList.toggle("dark", isPageDark(article));
-        card.mounted ??= { host, container, root: createRoot(container), remount: () => ui.mount(), remove: () => ui.remove() };
+        card.mounted ??= { host, container, root: createRoot(container), remount: () => ui.mount(), remove: () => ui.remove(), onEmpty: (empty) => void host.toggleAttribute("data-empty", empty) };
       },
       onRemove() {
         card.mounted?.root.unmount();
@@ -122,7 +128,7 @@ export async function mountTweetCards(ctx: ContentScriptContext, hasNote: (tweet
       const card = cards.get(tweetId);
       if (!card) {
         if (notes.length) void mount(tweetId);
-      } else if (card.mounted && card.mounted.host.parentElement !== article) {
+      } else if (card.mounted && !article.contains(card.mounted.host)) {
         // X drew the tweet again, or our element went with the old drawing.
         card.mounted.remount();
       }
