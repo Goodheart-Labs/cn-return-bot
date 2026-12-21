@@ -28,7 +28,7 @@ test("a missing tag stops the page instead of leaving the home page's text", () 
 });
 
 const item = (changes: Partial<ItemPage> = {}) =>
-  itemPageHtml(indexHtml, { id: "id-1", title: "Links For October", creator: { slug: "acx", name: "Astral Codex Ten" }, noteCount: 2, bestNote: "The study\nhad 12 people.", ...changes }, "https://commonnotes.net");
+  itemPageHtml(indexHtml, { id: "id-1", title: "Links For October", creator: { slug: "acx", name: "Astral Codex Ten" }, noteCount: 2, bestNote: "The study\nhad 12 people.", notes: [], ...changes }, "https://commonnotes.net");
 
 test("a post's page carries the post's title, its address and its best note on one line", () => {
   const html = item();
@@ -40,4 +40,13 @@ test("a post's page carries the post's title, its address and its best note on o
 test("a long note is cut at a word, and a post without a quotable note still has a description", () => {
   expect(item({ bestNote: "word ".repeat(100) })).toContain("word word…\"");
   expect(item({ bestNote: null, noteCount: 1 })).toContain('content="1 note on claims made here. ');
+});
+
+test("a post's page holds its notes as text the app replaces, and nothing in them is read as HTML", () => {
+  const html = item({ title: "A <b> title", notes: [{ quote: "It had <i>100</i> people", note: "It had 12 & no more." }, { quote: null, note: "Second." }] });
+  expect(html).toContain('<div id="root"><main style=');
+  expect(html).toContain("<h1>Notes on “A &lt;b&gt; title” by Astral Codex Ten</h1>");
+  expect(html).toContain("<article><blockquote>It had &lt;i&gt;100&lt;/i&gt; people</blockquote><p>It had 12 &amp; no more.</p></article><article><p>Second.</p></article></main></div>");
+  expect(item()).toContain('<div id="root"></div>');
+  expect(() => itemPageHtml(indexHtml.replace('<div id="root"></div>', '<div id="app"></div>'), { id: "i", title: "T", creator: { slug: "a", name: "A" }, noteCount: 0, bestNote: null, notes: [] }, "https://commonnotes.net")).toThrow("root");
 });
