@@ -41,7 +41,9 @@ interface VoteVariables<T> {
  *  A read of the reader's votes that began before this vote is saved answers
  *  without it and would turn the pill dark again. That happens on a browser's
  *  first vote, because its new account starts that read (CN-041). So the read
- *  is stopped before the pill lights, and made again once the vote settled. */
+ *  is stopped before the pill lights, and made again once the vote settled.
+ *  While another vote is still being saved the read waits for that one, or
+ *  it would darken that vote's pill the same way. */
 export function voteMutation<T extends { id: string }, R>(client: QueryClient, { votesKey, cast, clear, refresh }: Voting<T, R>) {
   return {
     mutationKey: mutationKeys.vote,
@@ -56,7 +58,9 @@ export function voteMutation<T extends { id: string }, R>(client: QueryClient, {
       setCachedVote(client, votesKey(user.id), target.id, previousVote);
     },
     onSettled: async (_result: unknown, _error: unknown, { target, user }: VoteVariables<T>) => {
-      await Promise.all([refresh(client, target), client.invalidateQueries({ queryKey: votesKey(user.id) })]);
+      // This vote still counts as being saved here, so 1 means no other is.
+      const lastVote = client.isMutating({ mutationKey: mutationKeys.vote }) === 1;
+      await Promise.all([refresh(client, target), lastVote && client.invalidateQueries({ queryKey: votesKey(user.id) })]);
     },
   };
 }

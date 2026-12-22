@@ -19,22 +19,44 @@ function backend(saved: Map<string, Vote> = new Map()) {
   };
   const votes = new QueryObserver<ReadonlyMap<string, Vote>>(client, { queryKey: votesKey(user.id), queryFn });
   const stop = votes.subscribe(() => {});
-  const vote = (cast: () => Promise<void>, previousVote?: Vote) => {
+  const vote = (cast: () => Promise<void>, noteId = "note-1") => {
     const options = voteMutation<{ id: string }, void>(client, { votesKey, cast, clear: async () => {}, refresh: async () => {} });
-    return client.getMutationCache().build(client, options).execute({ target: { id: "note-1" }, vote: 1, previousVote, user });
+    return client.getMutationCache().build(client, options).execute({ target: { id: noteId }, vote: 1, previousVote: undefined, user });
   };
-  return { saved, votes, stop, vote };
+  const lit = (noteId: string) => votes.getCurrentResult().data?.get(noteId) === 1;
+  return { saved, votes, stop, vote, lit };
 }
 
-test("a vote cast while the reader's votes are still being read stays lit (CN-041)", async () => {
-  const { saved, votes, stop, vote } = backend();
-  await vote(async () => {
+test("a vote cast while the reader's votes are still being read stays lit, also while it is being saved (CN-041)", async () => {
+  const { saved, stop, vote, lit } = backend();
+  const voting = vote(async () => {
+    await wait(80);
+    saved.set("note-1", 1);
+  });
+  await wait(60);
+  expect(lit("note-1")).toBe(true);
+  await voting;
+  await wait(100);
+  expect(lit("note-1")).toBe(true);
+  stop();
+});
+
+test("a second vote stays lit while the first one settles", async () => {
+  const { saved, stop, vote, lit } = backend();
+  await wait(60);
+  const first = vote(async () => {
     await wait(5);
     saved.set("note-1", 1);
   });
-  expect(votes.getCurrentResult().data?.get("note-1")).toBe(1);
+  const second = vote(async () => {
+    await wait(120);
+    saved.set("note-2", 1);
+  }, "note-2");
+  await wait(80);
+  expect(lit("note-2")).toBe(true);
+  await Promise.all([first, second]);
   await wait(100);
-  expect(votes.getCurrentResult().data?.get("note-1")).toBe(1);
+  expect([lit("note-1"), lit("note-2")]).toEqual([true, true]);
   stop();
 });
 
