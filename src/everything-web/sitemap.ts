@@ -54,13 +54,18 @@ async function fetchCreators(backend: Backend): Promise<CreatorPage[]> {
   }
 }
 
-type NoteRow = { note: string; feed_band: string | null; p_helpful: number | null };
+type NoteRow = { note: string; feed_band: string | null; p_helpful: number | null; author_id: string | null; author_name: string | null };
 export type ItemRow = { id: string; title: string | null; created_at: string; project: { slug: string; name: string }; claims: { context_quote?: string | null; notes: NoteRow[] }[] };
 
-const ITEM_SELECT = "id,title,created_at,project:everything_projects!inner(slug,name),claims:everything_claims!inner(context_quote,notes:everything_notes!inner(note,feed_band,p_helpful))";
+const ITEM_SELECT = "id,title,created_at,project:everything_projects!inner(slug,name),claims:everything_claims!inner(context_quote,notes:everything_notes!inner(note,feed_band,p_helpful,author_id,author_name))";
 
 /** The page's HTML carries at most this many notes; the app shows the rest. */
 const MAX_PAGE_NOTES = 20;
+
+/** What a note's card says of it: who wrote it, and how readers rate it so
+ *  far. The page's text and its link preview say the same (CN-040). */
+const noteLabel = ({ author_id, author_name, feed_band }: NoteRow): string =>
+  `${author_id ? `By ${author_name ?? "anonymous"}` : "Written by AI"}. ${feed_band === "helpful" ? "Currently rated helpful" : "Needs more ratings"}.`;
 
 /** A post's page. The note it quotes is the one most likely to be rated
  *  helpful, and never one that is rated not helpful or whose passage changed.
@@ -69,8 +74,8 @@ const MAX_PAGE_NOTES = 20;
 export function itemPage({ id, title, project, claims }: ItemRow): ItemPage {
   const notes = claims.flatMap((claim) => claim.notes.map((note) => ({ ...note, quote: claim.context_quote || null })));
   const quotable = notes.filter((note) => note.feed_band !== "not_helpful" && note.feed_band !== "stale").sort((a, b) => (b.p_helpful ?? 0) - (a.p_helpful ?? 0));
-  const pageNotes = quotable.slice(0, MAX_PAGE_NOTES).map(({ quote, note }) => ({ quote, note }));
-  return { id, title: title || "Untitled", creator: project, noteCount: notes.length, bestNote: quotable[0]?.note ?? null, notes: pageNotes };
+  const pageNotes = quotable.slice(0, MAX_PAGE_NOTES).map((note) => ({ quote: note.quote, note: note.note, label: noteLabel(note) }));
+  return { id, title: title || "Untitled", creator: project, noteCount: notes.length, bestNote: pageNotes[0] ?? null, notes: pageNotes };
 }
 
 /** Every post with a visible note, the newest first. Anonymous readers cannot
