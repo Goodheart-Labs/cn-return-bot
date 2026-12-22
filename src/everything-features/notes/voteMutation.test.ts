@@ -79,12 +79,13 @@ test("the reader's other votes come back once the vote is saved", async () => {
   stop();
 });
 
-test("the votes are still read again after a vote whose note could not be read again", async () => {
-  const { saved, votes, stop, vote } = backend();
+test("a saved vote stays lit when its note cannot be read again, and later votes still read the votes again", async () => {
+  const { saved, votes, stop, vote, lit } = backend();
   const error = console.error;
   console.error = () => {};
-  await vote(async () => void saved.set("note-1", 1), "note-1", new Error("offline")).catch(() => {});
+  await vote(async () => void saved.set("note-1", 1), "note-1", new Error("offline"));
   console.error = error;
+  expect(lit("note-1")).toBe(true);
   saved.set("note-0", -1);
   await vote(async () => void saved.set("note-2", 1), "note-2");
   await wait(100);

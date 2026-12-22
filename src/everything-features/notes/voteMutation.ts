@@ -73,14 +73,16 @@ export function voteMutation<T extends { id: string }, R>(client: QueryClient, {
       console.error("[common-notes] vote failed:", err);
       setCachedVote(client, votesKey(user.id), target.id, previousVote);
     },
-    // The library settles a vote a second time when the first time fails,
-    // for example when the note cannot be read again. Nothing is left to do
-    // then, and the vote must come off the count only once.
+    // A note that cannot be read again leaves its saved vote as it is: were
+    // the failure passed on, the library would treat the vote as failed and
+    // turn its pill dark. The library can settle a vote twice, and the vote
+    // must come off the count only once.
     onSettled: async (_result: unknown, _error: unknown, { target, user }: VoteVariables<T>, saving: { counted: boolean } | undefined) => {
       if (!saving?.counted) return;
       saving.counted = false;
       const lastUnsaved = countUnsaved(client, votesKey(user.id), -1) === 0;
-      await Promise.all([refresh(client, target), lastUnsaved && client.invalidateQueries({ queryKey: votesKey(user.id) })]);
+      const refreshed = refresh(client, target).catch((err: unknown) => console.error("[common-notes] could not read the vote's target again:", err));
+      await Promise.all([refreshed, lastUnsaved && client.invalidateQueries({ queryKey: votesKey(user.id) })]);
     },
   };
 }
