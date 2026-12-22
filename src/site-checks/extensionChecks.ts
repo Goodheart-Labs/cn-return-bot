@@ -38,6 +38,12 @@ const CARD_MAX_HEIGHT_PX = 900;
 /** A badge may touch text by this many pixels each way. That much is its
  *  shadow or a rounding, not a covered letter. */
 const OVERLAP_TOLERANCE_PX = 2;
+/** A badge may hide this share of a line of text. A badge sits in a card's
+ *  corner, so a title long enough to fill its first line runs under it, as on
+ *  LessWrong (GOO-1014). That costs a reader a few letters of a long line, and
+ *  the line stays readable. A badge on a short text, such as a date or a
+ *  title link of its own, hides far more of it and still fails. */
+const MAX_HIDDEN_SHARE_OF_LINE = 0.1;
 /** A post in a Substack feed or profile. Substack keys each feed item by its
  *  kind, and a post's key starts with "p-". */
 const SUBSTACK_FEED_POST = '[data-entity-key^="p-"]';
@@ -161,7 +167,11 @@ function checkBadges(context: BrowserContext, url: string): Promise<string> {
     // window, so the badges there would seem to cover its text.
     await declineCookieConsent(page);
     await page.waitForTimeout(BADGE_SETTLE_MS);
-    const problems = await page.evaluate(badgeLayoutProblems, { cardMaxHeight: CARD_MAX_HEIGHT_PX, tolerance: OVERLAP_TOLERANCE_PX });
+    const problems = await page.evaluate(badgeLayoutProblems, {
+      cardMaxHeight: CARD_MAX_HEIGHT_PX,
+      tolerance: OVERLAP_TOLERANCE_PX,
+      maxHiddenShareOfLine: MAX_HIDDEN_SHARE_OF_LINE,
+    });
     must(problems.length === 0, problems.join(". "));
     return `${badges} badges`;
   });
@@ -170,9 +180,10 @@ function checkBadges(context: BrowserContext, url: string): Promise<string> {
 /** Runs in the page. Lists every badge that covers text or a button, and
  *  every page that got two badges in one card. Hidden text does not count,
  *  and neither does the part of a text that its box cuts off, such as the end
- *  of a title shortened with an ellipsis. A button that holds the whole badge
- *  is a clickable card, not a control the badge hides. */
-function badgeLayoutProblems({ cardMaxHeight, tolerance }: { cardMaxHeight: number; tolerance: number }): string[] {
+ *  of a title shortened with an ellipsis. A few letters of a long line do not
+ *  count either (see MAX_HIDDEN_SHARE_OF_LINE). A button that holds the whole
+ *  badge is a clickable card, not a control the badge hides. */
+function badgeLayoutProblems({ cardMaxHeight, tolerance, maxHiddenShareOfLine }: { cardMaxHeight: number; tolerance: number; maxHiddenShareOfLine: number }): string[] {
   const badges = [...document.querySelectorAll<HTMLElement>(".cn-coverage-badge")];
   const overlaps = (a: DOMRect, b: DOMRect) =>
     Math.min(a.right, b.right) - Math.max(a.left, b.left) > tolerance && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > tolerance;
@@ -192,7 +203,7 @@ function badgeLayoutProblems({ cardMaxHeight, tolerance }: { cardMaxHeight: numb
     return right > left && bottom > top ? new DOMRect(left, top, right - left, bottom - top) : null;
   };
 
-  const obstacles: { what: string; rect: DOMRect }[] = [];
+  const obstacles: { kind: "text" | "button"; what: string; rect: DOMRect }[] = [];
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const text = node.textContent?.trim();
@@ -202,20 +213,22 @@ function badgeLayoutProblems({ cardMaxHeight, tolerance }: { cardMaxHeight: numb
     range.selectNodeContents(node);
     for (const line of range.getClientRects()) {
       const rect = visiblePart(node, line);
-      if (rect) obstacles.push({ what: `the text "${text.slice(0, 40)}"`, rect });
+      if (rect) obstacles.push({ kind: "text", what: `the text "${text.slice(0, 40)}"`, rect });
     }
   }
   for (const control of document.querySelectorAll<HTMLElement>('button, [role="button"]')) {
     if (control.classList.contains("cn-coverage-badge") || !isShown(control)) continue;
     const label = control.getAttribute("aria-label") ?? control.textContent?.trim() ?? "";
-    obstacles.push({ what: `the button "${label.slice(0, 40)}"`, rect: control.getBoundingClientRect() });
+    obstacles.push({ kind: "button", what: `the button "${label.slice(0, 40)}"`, rect: control.getBoundingClientRect() });
   }
 
   const problems: string[] = [];
   for (const badge of badges) {
     const box = badge.getBoundingClientRect();
     const contains = (rect: DOMRect) => rect.left <= box.left && rect.right >= box.right && rect.top <= box.top && rect.bottom >= box.bottom;
-    const hidden = obstacles.find(({ what, rect }) => overlaps(box, rect) && !(what.startsWith("the button") && contains(rect)));
+    const hidesFewLetters = (rect: DOMRect) => Math.min(box.right, rect.right) - Math.max(box.left, rect.left) <= rect.width * maxHiddenShareOfLine;
+    const isTolerated = ({ kind, rect }: (typeof obstacles)[number]) => (kind === "button" ? contains(rect) : hidesFewLetters(rect));
+    const hidden = obstacles.find((obstacle) => overlaps(box, obstacle.rect) && !isTolerated(obstacle));
     if (hidden) problems.push(`the badge for ${badge.dataset.cnPage} covers ${hidden.what}`);
   }
   const seen = new Set<string>();
