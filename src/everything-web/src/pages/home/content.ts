@@ -47,7 +47,7 @@ export const SCREENSHOTS: readonly Screenshot[] = [
   {
     src: rightClickSelection,
     alt: "A Pew Research Center article with a sentence selected. The browser's right-click menu is open on its Common Notes entry, which offers Write a Common Note on this and Check these words.",
-    caption: "Right-click selected text to write a note or have it checked",
+    caption: "Write notes yourself",
   },
 ];
 
