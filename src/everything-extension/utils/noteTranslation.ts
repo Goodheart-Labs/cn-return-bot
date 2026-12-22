@@ -48,17 +48,17 @@ export interface TranslationPlan {
 
 // One language under two codes: the detector still says "iw" for Hebrew, and
 // Norwegian is "no" to one browser part and "nb" or "nn" to another.
-const SAME_LANGUAGE: Record<string, string> = { iw: "he", nb: "no", nn: "no", in: "id", ji: "yi", jw: "jv" };
+const SAME_LANGUAGE: Record<string, string> = { iw: "he", nb: "no", nn: "no" };
 
 function primary(language: string): string {
   const code = language.toLowerCase().split("-", 1)[0] ?? language;
   return SAME_LANGUAGE[code] ?? code;
 }
 
-/** The language a translation is made into. Chinese keeps its region, because
- *  plain "zh" means the simplified script and a reader in Taiwan or Hong Kong
- *  reads the traditional one. */
-const target = (language: string) => (primary(language) === "zh" ? language : primary(language));
+/** The language a translation is made into. Plain "zh" means the simplified
+ *  script, so a reader in Taiwan, Hong Kong or Macau gets "zh-Hant", which is
+ *  what Chrome's translator calls the traditional one. */
+const target = (language: string) => (/^zh-(tw|hk|mo|hant)\b/i.test(language) ? "zh-Hant" : primary(language));
 
 /** Null when the note needs no translation: it is in one of the reader's
  *  languages, or the browser is not sure which language it is in. */
@@ -101,7 +101,7 @@ export async function translateNote(text: string, plan: TranslationPlan, transla
 
 /** The address that opens the note in Google Translate. */
 export function translateLink(text: string, plan: TranslationPlan): string {
-  return `https://translate.google.com/?${new URLSearchParams({ sl: plan.from, tl: plan.to, text, op: "translate" })}`;
+  return `https://translate.google.com/?${new URLSearchParams({ sl: plan.from, tl: plan.to === "zh-Hant" ? "zh-TW" : plan.to, text, op: "translate" })}`;
 }
 
 /** "Spanish" for "es", in the reader's own language. The code itself when the

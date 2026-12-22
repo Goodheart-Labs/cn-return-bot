@@ -53,8 +53,11 @@ test("one language under two codes is still the reader's language", async () => 
 
 test("a reader of traditional Chinese is not given the simplified script", async () => {
   const { pairs, built } = translator("available");
-  expect((await planTranslation(SPANISH, deps({ readerLanguages: ["zh-TW"], translator: built })))?.to).toBe("zh-TW");
-  expect(pairs).toEqual(["es>zh-TW"]);
+  const plan = await planTranslation(SPANISH, deps({ readerLanguages: ["zh-HK"], translator: built }));
+  expect(plan?.to).toBe("zh-Hant");
+  expect(pairs).toEqual(["es>zh-Hant"]);
+  expect(new URL(translateLink(SPANISH, plan!)).searchParams.get("tl")).toBe("zh-TW");
+  expect((await planTranslation(SPANISH, deps({ readerLanguages: ["zh-CN"] })))?.to).toBe("zh");
 });
 
 test("a note whose language the browser is not sure of is left alone", async () => {
