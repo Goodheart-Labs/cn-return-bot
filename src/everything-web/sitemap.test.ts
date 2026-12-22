@@ -16,5 +16,7 @@ test("a post quotes the note most likely to help, never a rejected or stale one"
   const row = (...claims: ItemRow["claims"]): ItemRow => ({ id: "i", title: null, created_at: "2026-12-17", project: { slug: "a", name: "A" }, claims });
   const page = itemPage(row({ notes: [note("stale", "stale", 0.9), note("fair", "needs_ratings", 0.3)] }, { notes: [note("good", "helpful", 0.6)] }));
   expect(page).toMatchObject({ bestNote: "good", noteCount: 3, title: "Untitled" });
-  expect(itemPage(row({ notes: [note("bad", "not_helpful", 0.1)] })).bestNote).toBeNull();
+  expect(itemPage(row({ notes: [note("bad", "not_helpful", 0.1)] }))).toMatchObject({ bestNote: null, notes: [] });
+  const quoted = itemPage(row({ context_quote: "first", notes: [note("low", "needs_ratings", 0.2)] }, { context_quote: "kept", notes: [note("high", "helpful", 0.8), note("stale", "stale", 0.9)] }));
+  expect(quoted.notes).toEqual([{ quote: "kept", note: "high" }, { quote: "first", note: "low" }]);
 });

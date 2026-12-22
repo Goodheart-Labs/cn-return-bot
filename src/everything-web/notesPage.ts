@@ -10,7 +10,10 @@ import { itemTitle, projectTitle } from "./src/lib/pageTitle";
 export type CreatorPage = { slug: string; name: string; note_count: number };
 
 /** One post, video or page with notes, and the note the crowd rates best. */
-export type ItemPage = { id: string; title: string; creator: { slug: string; name: string }; noteCount: number; bestNote: string | null };
+export type ItemPage = { id: string; title: string; creator: { slug: string; name: string }; noteCount: number; bestNote: string | null; notes: PageNote[] };
+
+/** A note as the page's HTML carries it: the passage it is about, and its text. */
+export type PageNote = { quote: string | null; note: string };
 
 export const creatorPath = (slug: string) => `/notes/${encodeURIComponent(slug)}`;
 export const itemPath = (item: ItemPage) => `${creatorPath(item.creator.slug)}/${item.id}`;
@@ -50,9 +53,21 @@ export function creatorPageHtml(indexHtml: string, creator: CreatorPage, origin:
   });
 }
 
+/** The post's notes as plain HTML inside the element the app draws in. The app
+ *  replaces it when it starts, so a reader sees it for a moment at most. A
+ *  search engine or a chat app that does not run the app reads the notes
+ *  here; without it the page's body is empty to them. */
+function notesHtml(item: ItemPage, heading: string): string {
+  const notes = item.notes.map(({ quote, note }) => `<article>${quote ? `<blockquote>${escapeHtml(quote)}</blockquote>` : ""}<p>${escapeHtml(note)}</p></article>`);
+  return `<main style="max-width:42rem;margin:0 auto;padding:6rem 1.5rem"><h1>${escapeHtml(heading)}</h1>${notes.join("")}</main>`;
+}
+
 export function itemPageHtml(indexHtml: string, item: ItemPage, origin: string): string {
   const notes = item.noteCount === 1 ? "1 note" : `${item.noteCount} notes`;
-  return pageHtml(indexHtml, {
+  const root = '<div id="root">';
+  if (!indexHtml.includes(`${root}</div>`)) throw new Error("index.html has no empty root element");
+  const withNotes = item.notes.length === 0 ? indexHtml : indexHtml.replace(`${root}</div>`, () => `${root}${notesHtml(item, `Notes on “${item.title}” by ${item.creator.name}`)}</div>`);
+  return pageHtml(withNotes, {
     title: itemTitle(item.title, item.creator.name),
     description: item.bestNote ? `${notes} on Common Notes. ${shorten(item.bestNote)}` : `${notes} on claims made here. Read and rate them on Common Notes.`,
     address: origin + itemPath(item),
