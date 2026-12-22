@@ -1,6 +1,7 @@
 import noteOnAPost from "../../assets/screenshots/note-on-a-post.webp";
 import noteOnAVideo from "../../assets/screenshots/note-on-a-video.webp";
 import requestNotes from "../../assets/screenshots/request-notes.webp";
+import rightClickSelection from "../../assets/screenshots/right-click-selection.webp";
 import writeANote from "../../assets/screenshots/write-a-note.webp";
 
 /* The words and pictures of the homepage. */
@@ -32,6 +33,11 @@ export const SCREENSHOTS: readonly Screenshot[] = [
     src: noteOnAVideo,
     alt: "A YouTube interview with a note card over the video. The note quotes the sentence it is about and is rated helpful.",
     caption: "A note on YouTube",
+  },
+  {
+    src: rightClickSelection,
+    alt: "A Pew Research Center article with a sentence selected. The browser's right-click menu is open on its Common Notes entry, which offers Write a Common Note on this and Check these words.",
+    caption: "Right-click selected text to write a note or have it checked",
   },
   {
     src: writeANote,
