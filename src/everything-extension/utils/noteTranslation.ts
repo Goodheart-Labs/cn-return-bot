@@ -19,7 +19,7 @@ interface LanguagePair {
 /** Chrome's `Translator`, as much of it as is used here. */
 export interface BuiltInTranslator {
   availability(pair: LanguagePair): Promise<Availability>;
-  create(pair: LanguagePair): Promise<{ translate(text: string): Promise<string> }>;
+  create(pair: LanguagePair): Promise<{ translate(text: string): Promise<string>; destroy?(): void }>;
 }
 
 /** The answer of `i18n.detectLanguage`. */
@@ -46,7 +46,19 @@ export interface TranslationPlan {
   how: "now" | "on_press" | "link";
 }
 
-const primary = (language: string) => language.toLowerCase().split("-", 1)[0] ?? language;
+// One language under two codes: the detector still says "iw" for Hebrew, and
+// Norwegian is "no" to one browser part and "nb" or "nn" to another.
+const SAME_LANGUAGE: Record<string, string> = { iw: "he", nb: "no", nn: "no", in: "id", ji: "yi", jw: "jv" };
+
+function primary(language: string): string {
+  const code = language.toLowerCase().split("-", 1)[0] ?? language;
+  return SAME_LANGUAGE[code] ?? code;
+}
+
+/** The language a translation is made into. Chinese keeps its region, because
+ *  plain "zh" means the simplified script and a reader in Taiwan or Hong Kong
+ *  reads the traditional one. */
+const target = (language: string) => (primary(language) === "zh" ? language : primary(language));
 
 /** Null when the note needs no translation: it is in one of the reader's
  *  languages, or the browser is not sure which language it is in. */
@@ -59,9 +71,9 @@ export async function planTranslation(text: string, deps: TranslationDeps): Prom
   const from = detected?.isReliable ? [...detected.languages].sort((a, b) => b.percentage - a.percentage)[0]?.language : undefined;
   if (!from || from === "und") return null;
   if (deps.readerLanguages.some((language) => primary(language) === primary(from))) return null;
-  const pair = { sourceLanguage: from, targetLanguage: primary(to) };
+  const pair = { sourceLanguage: from, targetLanguage: target(to) };
   const availability = deps.translator ? await deps.translator.availability(pair).catch(() => "unavailable" as const) : "unavailable";
-  return { from, to: primary(to), how: availability === "available" ? "now" : availability === "unavailable" ? "link" : "on_press" };
+  return { from, to: target(to), how: availability === "available" ? "now" : availability === "unavailable" ? "link" : "on_press" };
 }
 
 /** The note in the reader's language. Web addresses stay as they are, since a
@@ -70,15 +82,19 @@ export async function translateNote(text: string, plan: TranslationPlan, transla
   const made = await translator.create({ sourceLanguage: plan.from, targetLanguage: plan.to });
   const parts = text.split(URL_PART);
   const out: string[] = [];
-  for (const [i, part] of parts.entries()) {
-    const words = part.trim();
-    // Odd pieces are the addresses.
-    if (i % 2 || !/\p{L}/u.test(words)) {
-      out.push(part);
-      continue;
+  try {
+    for (const [i, part] of parts.entries()) {
+      const words = part.trim();
+      // Odd pieces are the addresses.
+      if (i % 2 || !/\p{L}/u.test(words)) {
+        out.push(part);
+        continue;
+      }
+      const start = part.indexOf(words);
+      out.push(part.slice(0, start) + (await made.translate(words)) + part.slice(start + words.length));
     }
-    const start = part.indexOf(words);
-    out.push(part.slice(0, start) + (await made.translate(words)) + part.slice(start + words.length));
+  } finally {
+    made.destroy?.();
   }
   return out.join("");
 }

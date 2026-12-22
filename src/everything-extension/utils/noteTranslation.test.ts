@@ -46,6 +46,17 @@ test("a note in one of the reader's languages is left alone", async () => {
   expect(await planTranslation(SPANISH, deps({ readerLanguages: ["en-US", "es-419"] }))).toBeNull();
 });
 
+test("one language under two codes is still the reader's language", async () => {
+  expect(await planTranslation(SPANISH, deps({ language: "iw", readerLanguages: ["he-IL"] }))).toBeNull();
+  expect(await planTranslation(SPANISH, deps({ language: "no", readerLanguages: ["nb-NO"] }))).toBeNull();
+});
+
+test("a reader of traditional Chinese is not given the simplified script", async () => {
+  const { pairs, built } = translator("available");
+  expect((await planTranslation(SPANISH, deps({ readerLanguages: ["zh-TW"], translator: built })))?.to).toBe("zh-TW");
+  expect(pairs).toEqual(["es>zh-TW"]);
+});
+
 test("a note whose language the browser is not sure of is left alone", async () => {
   expect(await planTranslation(SPANISH, deps({ isReliable: false }))).toBeNull();
   expect(await planTranslation(SPANISH, deps({ language: "und" }))).toBeNull();
