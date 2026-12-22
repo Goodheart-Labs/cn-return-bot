@@ -35,11 +35,6 @@ export const SCREENSHOTS: readonly Screenshot[] = [
     caption: "A note on YouTube",
   },
   {
-    src: rightClickSelection,
-    alt: "A Pew Research Center article with a sentence selected. The browser's right-click menu is open on its Common Notes entry, which offers Write a Common Note on this and Check these words.",
-    caption: "Right-click selected text to write a note or have it checked",
-  },
-  {
     src: writeANote,
     alt: "A news article with a sentence selected and a Write a note box open over it.",
     caption: "Write notes on any webpage",
@@ -48,6 +43,11 @@ export const SCREENSHOTS: readonly Screenshot[] = [
     src: requestNotes,
     alt: "A TIME article about AI's water use that we have not checked yet. The extension's toolbar menu offers to check this page.",
     caption: "Check any webpage",
+  },
+  {
+    src: rightClickSelection,
+    alt: "A Pew Research Center article with a sentence selected. The browser's right-click menu is open on its Common Notes entry, which offers Write a Common Note on this and Check these words.",
+    caption: "Right-click selected text to write a note or have it checked",
   },
 ];
 
