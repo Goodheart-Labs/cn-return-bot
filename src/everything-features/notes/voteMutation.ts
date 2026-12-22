@@ -67,12 +67,18 @@ export function voteMutation<T extends { id: string }, R>(client: QueryClient, {
       countUnsaved(client, votesKey(user.id), 1);
       await client.cancelQueries({ queryKey: votesKey(user.id) });
       setCachedVote(client, votesKey(user.id), target.id, isRetraction(vote, previousVote) ? undefined : vote);
+      return { counted: true };
     },
     onError: (err: Error, { target, previousVote, user }: VoteVariables<T>) => {
       console.error("[common-notes] vote failed:", err);
       setCachedVote(client, votesKey(user.id), target.id, previousVote);
     },
-    onSettled: async (_result: unknown, _error: unknown, { target, user }: VoteVariables<T>) => {
+    // The library settles a vote a second time when the first time fails,
+    // for example when the note cannot be read again. Nothing is left to do
+    // then, and the vote must come off the count only once.
+    onSettled: async (_result: unknown, _error: unknown, { target, user }: VoteVariables<T>, saving: { counted: boolean } | undefined) => {
+      if (!saving?.counted) return;
+      saving.counted = false;
       const lastUnsaved = countUnsaved(client, votesKey(user.id), -1) === 0;
       await Promise.all([refresh(client, target), lastUnsaved && client.invalidateQueries({ queryKey: votesKey(user.id) })]);
     },

@@ -19,8 +19,8 @@ function backend(saved: Map<string, Vote> = new Map()) {
   };
   const votes = new QueryObserver<ReadonlyMap<string, Vote>>(client, { queryKey: votesKey(user.id), queryFn });
   const stop = votes.subscribe(() => {});
-  const vote = (cast: () => Promise<void>, noteId = "note-1", refreshMs = 0) => {
-    const options = voteMutation<{ id: string }, void>(client, { votesKey, cast, clear: async () => {}, refresh: () => wait(refreshMs) });
+  const vote = (cast: () => Promise<void>, noteId = "note-1", refresh: number | Error = 0) => {
+    const options = voteMutation<{ id: string }, void>(client, { votesKey, cast, clear: async () => {}, refresh: () => (typeof refresh === "number" ? wait(refresh) : Promise.reject(refresh)) });
     return client.getMutationCache().build(client, options).execute({ target: { id: noteId }, vote: 1, previousVote: undefined, user });
   };
   const lit = (noteId: string) => votes.getCurrentResult().data?.get(noteId) === 1;
@@ -76,6 +76,19 @@ test("the reader's other votes come back once the vote is saved", async () => {
   await vote(async () => void saved.set("note-1", 1));
   await wait(100);
   expect([...(votes.getCurrentResult().data ?? [])]).toEqual([["note-0", -1], ["note-1", 1]]);
+  stop();
+});
+
+test("the votes are still read again after a vote whose note could not be read again", async () => {
+  const { saved, votes, stop, vote } = backend();
+  const error = console.error;
+  console.error = () => {};
+  await vote(async () => void saved.set("note-1", 1), "note-1", new Error("offline")).catch(() => {});
+  console.error = error;
+  saved.set("note-0", -1);
+  await vote(async () => void saved.set("note-2", 1), "note-2");
+  await wait(100);
+  expect(votes.getCurrentResult().data?.get("note-0")).toBe(-1);
   stop();
 });
 
