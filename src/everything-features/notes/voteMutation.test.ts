@@ -4,7 +4,7 @@ import type { User } from "@supabase/supabase-js";
 import type { Vote } from "@cn/core/votes";
 import { voteMutation } from "./voteMutation";
 
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 const user = { id: "reader-1" } as User;
 const votesKey = (userId: string) => ["ownVotes", "notes", userId] as const;
 
@@ -19,8 +19,8 @@ function backend(saved: Map<string, Vote> = new Map()) {
   };
   const votes = new QueryObserver<ReadonlyMap<string, Vote>>(client, { queryKey: votesKey(user.id), queryFn });
   const stop = votes.subscribe(() => {});
-  const vote = (cast: () => Promise<void>, noteId = "note-1") => {
-    const options = voteMutation<{ id: string }, void>(client, { votesKey, cast, clear: async () => {}, refresh: async () => {} });
+  const vote = (cast: () => Promise<void>, noteId = "note-1", refreshMs = 0) => {
+    const options = voteMutation<{ id: string }, void>(client, { votesKey, cast, clear: async () => {}, refresh: () => wait(refreshMs) });
     return client.getMutationCache().build(client, options).execute({ target: { id: noteId }, vote: 1, previousVote: undefined, user });
   };
   const lit = (noteId: string) => votes.getCurrentResult().data?.get(noteId) === 1;
@@ -57,6 +57,17 @@ test("a second vote stays lit while the first one settles", async () => {
   await Promise.all([first, second]);
   await wait(100);
   expect([lit("note-1"), lit("note-2")]).toEqual([true, true]);
+  stop();
+});
+
+test("the reader's other votes come back when one vote is saved while another's note is still being read again", async () => {
+  const { saved, votes, stop, vote } = backend(new Map([["note-0", -1]]));
+  const first = vote(async () => void saved.set("note-1", 1), "note-1", 150);
+  await wait(20);
+  const second = vote(async () => void saved.set("note-2", 1), "note-2");
+  await Promise.all([first, second]);
+  await wait(100);
+  expect([...(votes.getCurrentResult().data ?? [])].sort()).toEqual([["note-0", -1], ["note-1", 1], ["note-2", 1]]);
   stop();
 });
 

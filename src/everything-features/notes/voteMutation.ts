@@ -35,21 +35,36 @@ interface VoteVariables<T> {
   user: User;
 }
 
+/** How many votes are not yet saved, per client and per list of the reader's
+ *  own votes. */
+const unsaved = new WeakMap<QueryClient, Map<string, number>>();
+
+/** Counts one more (or one fewer) unsaved vote in the list under `key`, and
+ *  returns how many there are now. */
+function countUnsaved(client: QueryClient, key: readonly unknown[], change: 1 | -1): number {
+  const counts = unsaved.get(client) ?? new Map<string, number>();
+  unsaved.set(client, counts);
+  const count = (counts.get(JSON.stringify(key)) ?? 0) + change;
+  counts.set(JSON.stringify(key), count);
+  return count;
+}
+
 /** How a vote of one kind is saved. The pill lights up at once, and it goes
  *  dark again if saving fails.
  *
  *  A read of the reader's votes that began before this vote is saved answers
  *  without it and would turn the pill dark again. That happens on a browser's
  *  first vote, because its new account starts that read (CN-041). So the read
- *  is stopped before the pill lights, and made again once the vote settled.
- *  While another vote is still being saved the read waits for that one, or
- *  it would darken that vote's pill the same way. */
+ *  is stopped before the pill lights, and made again once the vote is saved
+ *  or has failed. While another vote in the same list is still unsaved, the
+ *  read waits for that one, or it would darken that vote's pill the same way. */
 export function voteMutation<T extends { id: string }, R>(client: QueryClient, { votesKey, cast, clear, refresh }: Voting<T, R>) {
   return {
     mutationKey: mutationKeys.vote,
     mutationFn: async ({ target, vote, previousVote, user }: VoteVariables<T>) =>
       isRetraction(vote, previousVote) ? (await clear(target.id), null) : cast(target, vote, previousVote, user),
     onMutate: async ({ target, vote, previousVote, user }: VoteVariables<T>) => {
+      countUnsaved(client, votesKey(user.id), 1);
       await client.cancelQueries({ queryKey: votesKey(user.id) });
       setCachedVote(client, votesKey(user.id), target.id, isRetraction(vote, previousVote) ? undefined : vote);
     },
@@ -58,9 +73,8 @@ export function voteMutation<T extends { id: string }, R>(client: QueryClient, {
       setCachedVote(client, votesKey(user.id), target.id, previousVote);
     },
     onSettled: async (_result: unknown, _error: unknown, { target, user }: VoteVariables<T>) => {
-      // This vote still counts as being saved here, so 1 means no other is.
-      const lastVote = client.isMutating({ mutationKey: mutationKeys.vote }) === 1;
-      await Promise.all([refresh(client, target), lastVote && client.invalidateQueries({ queryKey: votesKey(user.id) })]);
+      const lastUnsaved = countUnsaved(client, votesKey(user.id), -1) === 0;
+      await Promise.all([refresh(client, target), lastUnsaved && client.invalidateQueries({ queryKey: votesKey(user.id) })]);
     },
   };
 }
