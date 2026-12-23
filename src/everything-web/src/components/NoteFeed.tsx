@@ -101,9 +101,8 @@ const FeedCardItem = memo(FeedCardItemUnmemoised) as typeof FeedCardItemUnmemois
  *  other with the same label share a band, and a band with a label sits below
  *  a divider. `totalOf` says how many notes a labelled band holds in all.
  *  `byline` renders the top of each card, and `showPost` whether each card
- *  names its post. `afterFirst` sits below the first card. `byline` must keep
- *  its identity between renders, for example through useCallback, or every
- *  card renders again. */
+ *  names its post. `byline` must keep its identity between renders, for
+ *  example through useCallback, or every card renders again. */
 export function NoteFeed<TEntry extends { noteId: string }>({
   list,
   lead = NO_PAGES,
@@ -111,7 +110,6 @@ export function NoteFeed<TEntry extends { noteId: string }>({
   totalOf = () => null,
   byline,
   showPost = true,
-  afterFirst,
   emptyText,
 }: {
   list: PagedList<CardPage<TEntry>>;
@@ -120,7 +118,6 @@ export function NoteFeed<TEntry extends { noteId: string }>({
   totalOf?: (label: string) => number | null;
   byline?: (card: FeedCard<TEntry>, index: number) => ReactNode;
   showPost?: boolean;
-  afterFirst?: ReactNode;
   emptyText: string;
 }) {
   const pages = useMemo(() => list.pages && [...lead, ...list.pages], [lead, list.pages]);
@@ -139,17 +136,15 @@ export function NoteFeed<TEntry extends { noteId: string }>({
         <Fragment key={sectionIndex}>
           {label && <SectionDivider label={label} total={total} />}
           {sectionCards.map((card) => (
-            <Fragment key={card.note.id}>
-              <FeedCardItem
-                card={card}
-                index={index++}
-                byline={byline}
-                showPost={showPost}
-                improvements={improvements.get(card.note.id) ?? NO_NOTES}
-                nnnEntries={entries.get(card.note.claim_id) ?? NO_ENTRIES}
-              />
-              {card === cards[0] && afterFirst}
-            </Fragment>
+            <FeedCardItem
+              key={card.note.id}
+              card={card}
+              index={index++}
+              byline={byline}
+              showPost={showPost}
+              improvements={improvements.get(card.note.id) ?? NO_NOTES}
+              nnnEntries={entries.get(card.note.claim_id) ?? NO_ENTRIES}
+            />
           ))}
         </Fragment>
       ))}

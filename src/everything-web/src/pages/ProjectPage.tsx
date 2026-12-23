@@ -10,7 +10,6 @@ import { ChevronIcon } from "@cn/ui/icons";
 import { PageTitle } from "@cn/ui/typography";
 import { BackToProjects } from "../components/BackToProjects";
 import { CreatorLink } from "../components/CreatorLink";
-import { ExtensionCard } from "../components/ExtensionCard";
 import { ItemList } from "../components/ItemList";
 import { NoteFeed } from "../components/NoteFeed";
 import { ProjectAvatar } from "../components/ProjectAvatar";
@@ -182,7 +181,6 @@ export function ProjectPage({ project, itemId, noteId, navigate }: {
             labelOf={({ entry }) => BAND_LABELS[entry.band]}
             totalOf={(label) => bandTotal(summary.data, label)}
             showPost={!activeItem}
-            afterFirst={<ExtensionCard navigate={navigate} />}
             emptyText="No notes yet for this project."
           />
         )}

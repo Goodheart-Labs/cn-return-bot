@@ -50,8 +50,9 @@ export const trackStoreClick = (browser: Browser) => track("extension_store_clic
 
 /** The "Get the extension" buttons, by where they sit: the site header, the
  *  nudge that pops up after a while, the window that explains how to write a
- *  note, the homepage's main button, the card below a project's first note,
- *  and that card on a phone, which sends the link to a computer. */
+ *  note and the homepage's main button. `after_note` and `phone` were a card
+ *  below a project's first note, shown 2026-12-16 to 12-23; the names stay so
+ *  the dashboard can label those clicks. */
 export type GetExtensionButton = "header" | "nudge" | "write_note" | "home" | "after_note" | "phone";
 
 /** Counts a click on a "Get the extension" button (migration 154). The admin
