@@ -1,6 +1,5 @@
 import type { ContentScriptContext } from "#imports";
 import { browser } from "#imports";
-import { normalizePageUrl } from "@cn/core/pageUrls";
 import { progressIsTerminal } from "@cn/core/requestProgress";
 import { jumpToNextNote } from "./jumpBus";
 import { getLiveRequest, removeLiveRequest, saveLiveRequest, type LiveRequest } from "./liveRequests";
@@ -19,7 +18,8 @@ function notesShown(progress: RequestProgress): number {
   if (progress.kind === "checking" || progress.kind === "done") return progress.notes;
   return 0;
 }
-import { resolveReaderCanonical } from "./readerCanonical";
+import { getCoveredPageUrls } from "./coveredPages";
+import { resolvePageUrls } from "./pageIdentity";
 
 /** Wires the live-progress card into a page. Two things start it: the
  *  cn-request-live message the background or the popup sends right after a
@@ -103,8 +103,7 @@ export function listenForLiveRequests(ctx: ContentScriptContext): void {
   // request, and drops it again when a single-page-app navigation leaves the
   // requested page.
   const restore = async (href: string) => {
-    const readerCanonical = await resolveReaderCanonical(href);
-    const pageUrl = readerCanonical ? normalizePageUrl(readerCanonical) : normalizePageUrl(href, document);
+    const { pageUrl } = await resolvePageUrls(href, await getCoveredPageUrls());
     if (pageUrl === shownPageUrl) return;
     const entry = await getLiveRequest(pageUrl);
     if (entry) await start(entry);
