@@ -57,6 +57,7 @@ export function PostOnX({ draft, view, onClose }: { draft: ReviewDraft; view: Re
   const missingHandle = text.includes(MISSING_HANDLE);
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    if (missingHandle) return;
     sending.mutate();
   };
   return (
