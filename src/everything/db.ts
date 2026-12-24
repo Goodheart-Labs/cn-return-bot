@@ -574,7 +574,7 @@ export async function updateItemMeta(
   id: string,
   meta: { title: string; published_at: string | null; full_text: string },
 ): Promise<void> {
-  throwOnError(await getSupabaseClient().from("everything_items").update(meta).eq("id", id));
+  throwOnError(await getSupabaseClient().from("everything_items").update(stripNullChars(meta)).eq("id", id));
 }
 
 /** `skipReason` is why the item was finished without being checked, or null
