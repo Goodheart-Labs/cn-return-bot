@@ -132,7 +132,7 @@ async function nathanNotNeeded(): Promise<string[]> {
  *  readers reward and reject and not only what Jim and Nathan do. */
 async function publicVotes(): Promise<string[]> {
   const [votes, teamIds] = await Promise.all([
-    fetchAllRows<{ id: string; note_id: string; voter_id: string; vote: number }>(() => db.from("everything_votes").select("id, note_id, voter_id, vote"), "id"),
+    fetchAllRows<{ id: string; note_id: string; voter_id: string; vote: number; created_at: string }>(() => db.from("everything_votes").select("id, note_id, voter_id, vote, created_at"), "id"),
     teamVoterIds(),
   ]);
   const verdicts = publicVerdicts(votes, teamIds);
