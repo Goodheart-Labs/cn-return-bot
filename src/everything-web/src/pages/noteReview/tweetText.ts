@@ -30,18 +30,28 @@ export function taggedForX(link: string, noteId: string): string {
 
 /** The author of a tweet, read from its address. Null for any other page. */
 export function tweetAuthor(postUrl: string): string | null {
-  const match = /^https?:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com\/([A-Za-z0-9_]{1,15})\/status\/\d+/.exec(postUrl);
-  return match && match[1] !== "i" ? match[1]! : null;
+  const match = /^https?:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com\/([a-z0-9_]{1,15})\/status\/\d+(?:[/?#]|$)/i.exec(postUrl);
+  return match && match[1]!.toLowerCase() !== "i" ? match[1]! : null;
 }
 
-/** Who the claim is from. A tweet names its own author. "Around the web"
- *  (slug `web`) holds pages by hundreds of authors under one project, so its
- *  project handle is never the author: the site is named and the handle left
- *  missing, which keeps the tweet from being sent until someone fills it in. */
+function siteOf(postUrl: string): string {
+  try {
+    return new URL(postUrl).hostname.replace(/^www\./, "") || "Around the web";
+  } catch {
+    return "Around the web";
+  }
+}
+
+/** Who the claim is from. "Around the web" (slug `web`) holds pages by
+ *  hundreds of authors under one project, so its project handle is never the
+ *  author. A tweet there names its own author. Any other page names the site
+ *  and leaves the handle missing, and PostOnX offers no one-click send for a
+ *  text that holds MISSING_HANDLE. */
 function claimAuthor(draft: ReviewDraft): string {
-  const author = tweetAuthor(draft.post.url);
-  if (author) return `@${author}`;
-  if (draft.post.creatorSlug === "web") return `${MISSING_HANDLE} (${new URL(draft.post.url).hostname.replace(/^www\./, "")})`;
+  if (draft.post.creatorSlug === "web") {
+    const author = tweetAuthor(draft.post.url);
+    return author ? `@${author}` : `${MISSING_HANDLE} (${siteOf(draft.post.url)})`;
+  }
   if (draft.fields.creator_x === "found") return `@${draft.fields.creator_x_handle}`;
   return draft.fields.creator_x === "none" ? draft.post.creator : `${MISSING_HANDLE} (${draft.post.creator})`;
 }
