@@ -370,6 +370,7 @@ export const extensionChecks = (context: BrowserContext): SiteCheck[] => [
   },
   anchoringCheck(context, "Forums", "LessWrong post", pages.LESSWRONG_POST.url),
   anchoringCheck(context, "Forums", "EA Forum post", pages.EA_FORUM_POST_WITH_NOTES),
+  anchoringCheck(context, "Forums", "EA Forum link post, from its Substack original,", pages.EA_FORUM_LINK_POST),
   badgeCheck(context, "Forums", "a LessWrong author's page", pages.LESSWRONG_AUTHOR),
   badgeCheck(context, "Forums", "an EA Forum author's post list", pages.EA_FORUM_AUTHOR_WITH_NOTED_POST),
 ];

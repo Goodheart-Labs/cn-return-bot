@@ -18,6 +18,8 @@ import { buildPriorityAction, headline } from "../../utils/pageStatus";
 import { isSubstackCreatorPostPage } from "../../utils/pageShape";
 import { fetchPageCheckable } from "@cn/core/checkablePages";
 import { capturePageFromTab } from "../../utils/pageCapture";
+import { coveredLinkPostOriginalInTab } from "../../utils/linkPost";
+import { getCoveredPageUrls } from "../../utils/coveredPages";
 import { addRequestedPage, getRequestedPages, NOTE_DISPLAY_SETTING } from "../../utils/settings";
 import { ActionButton, type StatusAction } from "../../components/ActionButton";
 import { Brand } from "@cn/ui/Brand";
@@ -49,7 +51,9 @@ async function loadPageState(): Promise<PageState> {
   const url = tab?.url;
   if (!url || !/^https?:/.test(url)) return { kind: "unsupported" };
   const origin = new URL(url).origin;
-  const pageUrl = normalizePageUrl((await resolveReaderCanonical(url)) ?? url);
+  const ownUrl = normalizePageUrl((await resolveReaderCanonical(url)) ?? url);
+  const linkPostOriginal = tab.id != null ? await coveredLinkPostOriginalInTab(tab.id, url, ownUrl, await getCoveredPageUrls()) : null;
+  const pageUrl = linkPostOriginal ?? ownUrl;
   try {
     const [item, checkable] = await Promise.all([fetchItemForUrl(pageUrl), fetchPageCheckable(pageUrl)]);
     if (!item) return { kind: "no_item", origin, pageUrl, checkable };
