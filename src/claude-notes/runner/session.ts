@@ -66,11 +66,21 @@ export type ClaudeCommand = {
  *  of them, or none at all, as for the Pangram judge (GOO-880). */
 export type IsolatedTools = { kind: "default_without"; disallowed: string[] } | { kind: "none" };
 
+/** A Claude of the runner gets its own prompt and nothing from the person whose
+ *  login it runs on. Without these flags and variables it also loads that
+ *  person's MCP servers, settings, plugins, skills, CLAUDE.md and memory. The
+ *  MCP servers can include Gmail, and a Claude of the runner reads untrusted
+ *  posts without permission prompts (GOO-1022). An empty --tools does not keep
+ *  MCP tools out. The run folder's own settings.json still applies, because it
+ *  comes in through --settings. The same as wsdm-notewriter's #47. */
+const NO_PERSONAL_SETUP_FLAGS = ["--strict-mcp-config", "--setting-sources project,local", "--disable-slash-commands"];
+const NO_PERSONAL_SETUP_ENV = { CLAUDE_CODE_DISABLE_CLAUDE_MDS: "1", CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1" };
+
 const quoted = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`;
 
 function writerScript(runDir: string, command: ClaudeCommand): string[] {
   const file = (name: string) => path.join(runDir, name);
-  const exports = { ...(CLAUDE_CONFIG_DIR && { CLAUDE_CONFIG_DIR }), ...command.env };
+  const exports = { ...(CLAUDE_CONFIG_DIR && { CLAUDE_CONFIG_DIR }), ...NO_PERSONAL_SETUP_ENV, ...command.env };
   const flags = [
     `--model ${command.model}`,
     ...(command.effort ? [`--effort ${command.effort}`] : []),
@@ -81,6 +91,7 @@ function writerScript(runDir: string, command: ClaudeCommand): string[] {
     // into it again, which was half of what a tweet cost (GOO-836). This flag
     // moves those parts into the first user message.
     "--exclude-dynamic-system-prompt-sections",
+    ...NO_PERSONAL_SETUP_FLAGS,
     "--permission-mode bypassPermissions",
     `--settings ${file("settings.json")}`,
     "--output-format stream-json --verbose",
@@ -107,6 +118,7 @@ function isolatedScript(runDir: string, command: ClaudeCommand, isolated: NonNul
   const kept = [
     ...ISOLATED_ENV_NAMES.map((name) => `${name}="$${name}"`),
     ...(CLAUDE_CONFIG_DIR ? [`CLAUDE_CONFIG_DIR=${quoted(CLAUDE_CONFIG_DIR)}`] : []),
+    ...Object.entries(NO_PERSONAL_SETUP_ENV).map(([name, value]) => `${name}=${quoted(value)}`),
   ];
   const flags = [
     `--model ${command.model}`,
@@ -114,9 +126,15 @@ function isolatedScript(runDir: string, command: ClaudeCommand, isolated: NonNul
     ...(command.appendSystemPromptFile ? [`--append-system-prompt-file ${quoted(command.appendSystemPromptFile)}`] : []),
     "--permission-mode bypassPermissions --settings settings.json",
     isolated.tools.kind === "none" ? `--tools ""` : `--disallowedTools ${isolated.tools.disallowed.map(quoted).join(" ")}`,
+    ...NO_PERSONAL_SETUP_FLAGS,
     `--output-format json --json-schema "$(cat schema.json)" --no-session-persistence`,
   ];
   return [`cd ${runDir}`, `env -i ${kept.join(" ")} "${CLAUDE_BIN}" -p "$(cat prompt.md)" ${flags.join(" ")} > output.json 2> stderr.txt`];
+}
+
+/** The lines of run.sh that start the Claude, for a writer or an isolated Claude. */
+export function claudeScript(runDir: string, command: ClaudeCommand): string[] {
+  return command.isolated ? isolatedScript(runDir, command, command.isolated) : writerScript(runDir, command);
 }
 
 /** Starts the Claude in a detached tmux session. The secrets come from the env
@@ -124,7 +142,7 @@ function isolatedScript(runDir: string, command: ClaudeCommand, isolated: NonNul
 export function startSession(session: string, runDir: string, prompt: string, command: ClaudeCommand) {
   writeFileSync(path.join(runDir, "prompt.md"), prompt);
   guardedSettingsFile(runDir, RUN_SETTINGS, ENV_FILE);
-  const lines = command.isolated ? isolatedScript(runDir, command, command.isolated) : writerScript(runDir, command);
+  const lines = claudeScript(runDir, command);
   writeFileSync(path.join(runDir, "run.sh"), [...lines, `echo $? > ${path.join(runDir, "exit-code")}`].join("\n"));
   const started = spawnSync("tmux", ["new-session", "-d", "-s", session, "bash", path.join(runDir, "run.sh")]);
   if (started.status !== 0) throw new Error(`tmux could not start ${session}: ${started.stderr}`);
