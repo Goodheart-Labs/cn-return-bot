@@ -70,7 +70,6 @@ async function readUsageRenewingLogin(): Promise<UsageReading> {
  *  when it works again. */
 async function alertAboutUsage(err: unknown) {
   if (err === null) {
-    usageGoodAt = Date.now();
     await problemCleared("login", "The Claude login works again.");
     return problemCleared("usage", "The usage of the Claude plan can be read again.");
   }
@@ -123,6 +122,7 @@ export async function weeklyUsage(): Promise<number | null> {
     usageReadAt = Date.now();
     try {
       usage = await readUsageRenewingLogin();
+      usageGoodAt = Date.now();
       if (!POSTS_ONLY) await recordUsage(usage);
       await alertAboutUsage(null);
     } catch (err) {

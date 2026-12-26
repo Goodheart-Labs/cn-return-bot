@@ -34,7 +34,6 @@ export function weekLinePercent(weeklyResetsAt: string, now: Date): number {
   return 100 * weekGone * (msLeft <= LAST_DAY_MS ? SHARE_OF_LINE_ON_LAST_DAY : SHARE_OF_LINE);
 }
 
-/** Why a reading lets no Claude start, or null when it lets them. */
 /** The reading to go on after a failed read of the usage: none once the login
  *  is refused or the last good read is older than `maxAgeMs`, so the runner
  *  starts nothing, as its alerts say (planUsage.ts). */
@@ -42,6 +41,7 @@ export function readingAfterFailedRead(last: UsageReading | null, loginRefused: 
   return loginRefused || sinceGoodReadMs > maxAgeMs ? null : last;
 }
 
+/** Why a reading lets no Claude start, or null when it lets them. */
 export function usageHold(reading: UsageReading | null, now: Date, stopAt: number, lineOn: boolean): string | null {
   if (reading === null) return "the usage is unknown";
   const { weekly, weeklyResetsAt } = reading;
