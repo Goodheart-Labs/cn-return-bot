@@ -9,6 +9,7 @@ import { OPENROUTER_PRICING } from "../../pipeline/cost-tracking/pricing";
 import { MAX_PAGE_TEXT_CHARS } from "../../pipeline/fetch/readPage";
 import { OPENROUTER_NATIVE_WEB_SEARCH_TOOL, stripBrowserLineCitations } from "../../pipeline/tool-calling/tools";
 import { checked } from "../../api/supabaseResult";
+import { withCapturedText } from "../../everything/capturedText";
 
 const MODEL = "anthropic/claude-opus-5.5";
 const NO_COMMENTARY = "No commentary or reasoning, and nothing about the article or its authors (never \"this tests…\"); reasoning goes in your reply.";
@@ -112,8 +113,9 @@ export async function answerPassageQuestion(question: PassageQuestion, deps = {
   const save = async (values: Record<string, unknown>) => checked(await db.from("everything_passage_questions").update(values).eq("id", question.id));
   try {
     if (await deps.budgetExhausted()) throw new Error(QUESTION_BUDGET_ERROR);
-    const item = checked(await db.from("everything_items").select("title, url, full_text").eq("id", question.item_id).single());
-    if (!item) throw new Error("Article no longer available");
+    const row = checked(await db.from("everything_items").select("id, title, url, full_text, text_captured").eq("id", question.item_id).single());
+    if (!row) throw new Error("Article no longer available");
+    const item = await withCapturedText(db, row);
     const history = checked(await db.from("everything_passage_questions").select("question, answer")
       .eq("item_id", question.item_id).eq("author_id", question.author_id).eq("passage", question.passage)
       .eq("status", "done").lt("created_at", question.created_at).order("created_at", { ascending: false }).limit(10));

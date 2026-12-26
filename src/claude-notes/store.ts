@@ -15,6 +15,7 @@ import { fetchAllRows, fetchInBatches } from "../everything-core/paging";
 import { buildVideoLink, extractYoutubeVideoId } from "../everything-core/pageUrls";
 import { contextTimeSpan } from "../everything/pipeline/extractClaims";
 import { passagesOverlap } from "../everything/passageRequests";
+import { withCapturedText } from "../everything/capturedText";
 import type { SubtitleCue } from "../pipeline/media/youtubeCaptions";
 import type { NoteTallyFields } from "../everything-core/noteBelief";
 import { noteStatus } from "../everything-core/noteScore";
@@ -322,13 +323,16 @@ export async function readItem(itemId: string): Promise<QueueItem & {
   caption_cues: SubtitleCue[] | null;
   project: { name: string; slug: string } | null;
 }> {
-  return unwrap(
+  const item = unwrap(
     await db()
       .from("everything_items")
-      .select("id, url, title, status, full_text, checked_scope, first_checked_at, processed_at, update_recheck_at, caption_cues, published_at, created_at, project:everything_projects(name, slug)")
+      .select("id, url, title, status, full_text, text_captured, checked_scope, first_checked_at, processed_at, update_recheck_at, caption_cues, published_at, created_at, project:everything_projects(name, slug)")
       .eq("id", itemId)
       .single(),
-  ) as never;
+  );
+  // A page a reader's device sent us has its title and text in the closed
+  // table (migration 230); the note writer reads them from there.
+  return (await withCapturedText(db(), item)) as never;
 }
 
 /** Whether Nathan already wrote notes on this post. Jim asked that such posts
