@@ -112,7 +112,7 @@ function NoteLabel({ style, onOpen }: { style: CSSProperties; onOpen: () => void
         onOpen();
       }}
       style={style}
-      className={cn(cardVariants({ elevation: "floating" }), "absolute flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-fg hover:bg-surface-hover", focusRing)}
+      className={cn(cardVariants({ elevation: "floating" }), "absolute flex items-center gap-1.5 whitespace-nowrap px-3 py-1.5 text-sm font-semibold text-fg hover:bg-surface-hover", focusRing)}
     >
       <span className="text-primary"><NoteStackIcon size={16} /></span>
       Common Note here
