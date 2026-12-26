@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { usageHold, weekLineOn, weekLinePercent } from "./weekLine";
+import { readingAfterFailedRead, usageHold, weekLineOn, weekLinePercent } from "./weekLine";
 
 const RESET = "2026-12-21T17:00:00.000Z";
 const limitAt = (now: string) => weekLinePercent(RESET, new Date(now));
@@ -55,4 +55,13 @@ describe("usageHold", () => {
     expect(usageHold({ ...reading, weeklyResetsAt }, now, 95, true)).toBe("the plan's reset time is unknown");
     expect(usageHold({ ...reading, weekly: 0, weeklyResetsAt }, now, 95, true)).toBeNull();
   });
+});
+
+test("a failed usage read keeps the last reading for 30 minutes, and not at all once the login is refused", () => {
+  const last = { weekly: 40, weeklyResetsAt: RESET } as Parameters<typeof usageHold>[0];
+  const half = 30 * 60_000;
+  expect(readingAfterFailedRead(last, false, half, half)).toBe(last);
+  expect(readingAfterFailedRead(last, false, half + 1, half)).toBeNull();
+  expect(readingAfterFailedRead(last, true, 0, half)).toBeNull();
+  expect(usageHold(readingAfterFailedRead(last, true, 0, half), new Date("2026-12-18T05:00:00Z"), 95, false)).toBe("the usage is unknown");
 });

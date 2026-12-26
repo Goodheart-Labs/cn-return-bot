@@ -35,6 +35,13 @@ export function weekLinePercent(weeklyResetsAt: string, now: Date): number {
 }
 
 /** Why a reading lets no Claude start, or null when it lets them. */
+/** The reading to go on after a failed read of the usage: none once the login
+ *  is refused or the last good read is older than `maxAgeMs`, so the runner
+ *  starts nothing, as its alerts say (planUsage.ts). */
+export function readingAfterFailedRead(last: UsageReading | null, loginRefused: boolean, sinceGoodReadMs: number, maxAgeMs: number): UsageReading | null {
+  return loginRefused || sinceGoodReadMs > maxAgeMs ? null : last;
+}
+
 export function usageHold(reading: UsageReading | null, now: Date, stopAt: number, lineOn: boolean): string | null {
   if (reading === null) return "the usage is unknown";
   const { weekly, weeklyResetsAt } = reading;

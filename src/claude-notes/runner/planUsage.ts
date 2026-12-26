@@ -13,7 +13,7 @@ import { claudeQueue, type ClaudePace } from "../queue";
 import { recordUsage } from "../store";
 import { readUsage, type UsageReading } from "../usage";
 import { renewClaudeLogin } from "./session";
-import { usageHold, weekLineOn } from "./weekLine";
+import { readingAfterFailedRead, usageHold, weekLineOn } from "./weekLine";
 
 /** The usage endpoint is rate limited. */
 const USAGE_READ_EVERY_MS = 5 * 60_000;
@@ -116,7 +116,8 @@ async function updatePace(weekly: number | null, paused: boolean): Promise<void>
 }
 
 /** The latest reading, at most 5 minutes old. A failed read keeps the last
- *  one, and with no reading at all nothing starts. */
+ *  one for up to 30 minutes, or drops it at once when the login is refused,
+ *  and with no reading nothing starts. */
 export async function weeklyUsage(): Promise<number | null> {
   if (Date.now() - usageReadAt > USAGE_READ_EVERY_MS) {
     usageReadAt = Date.now();
@@ -126,6 +127,7 @@ export async function weeklyUsage(): Promise<number | null> {
       await alertAboutUsage(null);
     } catch (err) {
       console.error(`Could not read the usage: ${(err as Error).message}`);
+      usage = readingAfterFailedRead(usage, isUnauthorized(err), Date.now() - usageGoodAt, USAGE_ALERT_AFTER_MS);
       await alertAboutUsage(err);
     }
     await updatePace(usage?.weekly ?? null, existsSync(PAUSE_FILE));
