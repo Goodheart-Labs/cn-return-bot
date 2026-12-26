@@ -760,6 +760,35 @@ export type Database = {
         }
         Relationships: []
       }
+      everything_item_captures: {
+        Row: {
+          full_text: string | null
+          item_id: string
+          title: string | null
+          updated_at: string
+        }
+        Insert: {
+          full_text?: string | null
+          item_id: string
+          title?: string | null
+          updated_at?: string
+        }
+        Update: {
+          full_text?: string | null
+          item_id?: string
+          title?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "everything_item_captures_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: true
+            referencedRelation: "everything_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       everything_items: {
         Row: {
           caption_cues: Json | null
@@ -793,6 +822,7 @@ export type Database = {
           source: string
           started_at: string | null
           status: string
+          text_captured: boolean
           title: string | null
           update_recheck_at: string | null
           url: string
@@ -829,6 +859,7 @@ export type Database = {
           source: string
           started_at?: string | null
           status?: string
+          text_captured?: boolean
           title?: string | null
           update_recheck_at?: string | null
           url: string
@@ -865,6 +896,7 @@ export type Database = {
           source?: string
           started_at?: string | null
           status?: string
+          text_captured?: boolean
           title?: string | null
           update_recheck_at?: string | null
           url?: string

@@ -13,7 +13,7 @@ mock.module("./pipeline/cleanCapturedText", () => ({
 let readerBudgetSpent = false;
 mock.module("./spendCap", () => ({ requestBudgetExhausted: () => Promise.resolve(readerBudgetSpent) }));
 
-const { consumeNoteRequest } = await import("./consumeRequests");
+const { consumeNoteRequest, NOT_PUBLIC_POST_REASON, VISIBILITY_UNKNOWN_REASON } = await import("./consumeRequests");
 
 const request = (overrides: Record<string, unknown> = {}) => ({
   id: "req-1",
@@ -107,6 +107,9 @@ describe("consumeNoteRequest", () => {
     const row = dbState.calls.insertQueuedItem?.[0]?.[0] as Record<string, unknown>;
     expect(row.checked_scope).toBe("page");
     expect(row.full_text).toBe("cleaned:body");
+    // The mark is what makes the database keep the title and text closed (CN-039).
+    expect(row.text_captured).toBe(true);
+    expect(row.title).toBe("A post");
     expect(dbState.calls.insertItemRun?.[0]).toEqual(["new-item-id", "capture_cleanup", 0.004, "reader"]);
   });
 
@@ -123,6 +126,7 @@ describe("consumeNoteRequest", () => {
     const row = dbState.calls.insertQueuedItem?.[0]?.[0] as Record<string, unknown>;
     expect(row.checked_scope).toBe("paragraph");
     expect(row.full_text).toBe("just this bit");
+    expect(row.text_captured).toBe(true);
     expect(dbState.calls.insertItemRun).toBeUndefined();
     expect(dbState.calls.resolveNoteRequest?.[0]).toEqual(["req-1", "enqueued", PASSAGE_CHECK.running, "new-item-id"]);
   });
@@ -160,5 +164,104 @@ describe("the project a new requested page goes under", () => {
   test("a page with no creator goes to Around the web", async () => {
     await consumeNoteRequest(request() as never);
     expect(projectLookup()).toEqual({ slug: "web" });
+  });
+  describe("what a reader's device sent stays out of the public row (CN-039)", () => {
+    test("a request without captured text passes on no title: the worker takes it from its own read", async () => {
+      await consumeNoteRequest(request({ page_title: "My private tab title" }) as never);
+      const row = dbState.calls.insertQueuedItem?.[0]?.[0] as Record<string, unknown>;
+      expect(row.text_captured).toBe(false);
+      expect(row.title).toBeUndefined();
+      expect(row.full_text).toBeUndefined();
+    });
+
+    test("a YouTube request is not a capture and carries neither the tab's title nor its text", async () => {
+      await consumeNoteRequest(request({ page_url: "https://www.youtube.com/watch?v=abcdefghijk", page_title: "A video - YouTube", page_text: "player chrome" }) as never);
+      const row = dbState.calls.insertQueuedItem?.[0]?.[0] as Record<string, unknown>;
+      expect(row.text_captured).toBe(false);
+      expect(row.title).toBeUndefined();
+      expect(row.full_text).toBeUndefined();
+    });
+  });
+
+  describe("posts on X", () => {
+    const tweet = { page_url: "https://x.com/someone/status/1234567890", page_text: "the tweet's words" };
+    const noPause = () => Promise.resolve();
+
+    test("a post X shows to everyone is queued as a capture", async () => {
+      const outcome = await consumeNoteRequest(request(tweet) as never, () => Promise.resolve("public"));
+      expect(outcome.kind).toBe("queued");
+      expect((dbState.calls.insertQueuedItem?.[0]?.[0] as Record<string, unknown>).text_captured).toBe(true);
+    });
+
+    test("a post that is not public is refused, and nothing of it is stored", async () => {
+      const outcome = await consumeNoteRequest(request(tweet) as never, () => Promise.resolve("not_public"));
+      expect(outcome.kind).toBe("refused");
+      expect(dbState.calls.resolveNoteRequest?.[0]).toEqual(["req-1", "skipped", NOT_PUBLIC_POST_REASON, null]);
+      expect(dbState.calls.insertQueuedItem).toBeUndefined();
+      expect(dbState.calls.promoteItemToWholePage).toBeUndefined();
+      expect(dbState.calls.markItemRequested).toBeUndefined();
+    });
+
+    test("a post that is not public is refused even when we already have an item for it", async () => {
+      dbState.existingItem = { id: "item-1", status: "done", checked_scope: null, first_checked_at: null };
+      const outcome = await consumeNoteRequest(request(tweet) as never, () => Promise.resolve("not_public"));
+      expect(outcome.kind).toBe("refused");
+      expect(dbState.calls.promoteItemToWholePage).toBeUndefined();
+    });
+
+    test("while X does not answer, the request waits and nothing is stored", async () => {
+      const outcome = await consumeNoteRequest(request(tweet) as never, () => Promise.resolve("unknown"), new Date(), noPause);
+      expect(outcome.kind).toBe("deferred");
+      expect(dbState.calls.resolveNoteRequest).toBeUndefined();
+      expect(dbState.calls.insertQueuedItem).toBeUndefined();
+    });
+
+    test("a request X would not answer for in 30 minutes fails, so the reader gets an answer", async () => {
+      const asked = { ...tweet, created_at: "2026-12-26T10:00:00Z" };
+      const early = await consumeNoteRequest(request(asked) as never, () => Promise.resolve("unknown"), new Date("2026-12-26T10:29:00Z"), noPause);
+      expect(early.kind).toBe("deferred");
+      const late = await consumeNoteRequest(request(asked) as never, () => Promise.resolve("unknown"), new Date("2026-12-26T10:31:00Z"), noPause);
+      expect(late.kind).toBe("refused");
+      expect(dbState.calls.resolveNoteRequest?.[0]).toEqual(["req-1", "error", VISIBILITY_UNKNOWN_REASON, null]);
+      expect(dbState.calls.insertQueuedItem).toBeUndefined();
+    });
+
+    test("one hiccup does not decide it: X is asked a second time", async () => {
+      const answers = ["unknown", "public"] as const;
+      let asked = 0;
+      const old = { ...tweet, created_at: "2026-12-26T08:00:00Z" };
+      const outcome = await consumeNoteRequest(request(old) as never, () => Promise.resolve(answers[asked++]!), new Date("2026-12-26T10:00:00Z"), noPause);
+      expect(asked).toBe(2);
+      expect(outcome.kind).toBe("queued");
+    });
+
+    test("an article on X, which nothing can vouch for, is queued without the words the reader's session showed", async () => {
+      let asked = 0;
+      const article = { page_url: "https://x.com/someone/article/1813948213460926465", page_text: "the article's words", selection: "selected words" };
+      const outcome = await consumeNoteRequest(request(article) as never, () => { asked++; return Promise.resolve("public"); });
+      expect(outcome.kind).toBe("queued");
+      expect(asked).toBe(0);
+      const row = dbState.calls.insertQueuedItem?.[0]?.[0] as Record<string, unknown>;
+      expect(row.full_text).toBeUndefined();
+      expect(row.title).toBeUndefined();
+      expect(row.text_captured).toBe(false);
+      expect(row.checked_scope).toBe("page");
+    });
+
+    test("a Google Doc is queued without the reader's capture, so only a doc everyone can open gets checked", async () => {
+      const doc = { page_url: "https://docs.google.com/document/d/1x/edit", page_title: "Private plan", page_text: "the doc's words" };
+      await consumeNoteRequest(request(doc) as never);
+      const row = dbState.calls.insertQueuedItem?.[0]?.[0] as Record<string, unknown>;
+      expect(row.full_text).toBeUndefined();
+      expect(row.title).toBeUndefined();
+      expect(row.text_captured).toBe(false);
+    });
+
+    test("a page that is not a post on X is never asked about", async () => {
+      let asked = 0;
+      await consumeNoteRequest(request({ page_text: "body" }) as never, () => { asked++; return Promise.resolve("not_public"); });
+      expect(asked).toBe(0);
+      expect(dbState.calls.insertQueuedItem).toHaveLength(1);
+    });
   });
 });
