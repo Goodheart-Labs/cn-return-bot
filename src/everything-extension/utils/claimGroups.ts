@@ -1,11 +1,12 @@
 import { queryOptions } from "@tanstack/react-query";
 import { fetchNnnForClaims } from "@cn/core/noteNotNeeded";
 import { fetchNotesForItem } from "@cn/core/notes";
+import type { NoteTallyFields } from "@cn/core/noteBelief";
 import { noteStatus, originalsFirst, type NoteStatus } from "@cn/core/noteScore";
 import type { ClaimRef, NnnRow, NoteRow } from "@cn/core/types";
 import { noteSetOf, type NoteSet } from "@cn/features/notes/noteSet";
 import { queryKeys } from "@cn/features/query/queryKeys";
-import type { NoteDisplay, NoteDisplaySettings } from "./settings";
+import type { NoteDisplay, NoteDisplaySettings, NoteStanding } from "./settings";
 
 /** The notes the extension shows on a page. A note whose passage the author
  *  has since changed is left out, because the page no longer says what the
@@ -26,6 +27,29 @@ export const itemNoteSetQuery = (itemId: string) =>
       return noteSetOf(notes, await fetchNnnForClaims([...new Set(notes.map((n) => n.claim_id))]));
     },
   });
+
+/** A note rated not helpful counts as voted down from this many Not helpful
+ *  votes on. Two such votes are enough to rate a note not helpful. */
+const VOTED_DOWN_AT_VOTES = 3;
+
+export function noteStanding(note: NoteTallyFields): NoteStanding {
+  const status = noteStatus(note);
+  return status === "not_helpful" && note.not_helpful_count >= VOTED_DOWN_AT_VOTES ? "voted_down" : status;
+}
+
+/** The notes this page has had before they were voted down. */
+const hadBeforeVotedDown = new Set<string>();
+
+/** How a note shows under the reader's display choices. A note that becomes
+ *  voted down while the page is open keeps showing like any note rated not
+ *  helpful until the page is loaded again. Otherwise the reader whose vote
+ *  tips it would see the card vanish under their pointer. */
+export function noteDisplay(note: NoteTallyFields & { id: string }, display: NoteDisplaySettings): NoteDisplay {
+  const standing = noteStanding(note);
+  if (standing !== "voted_down") hadBeforeVotedDown.add(note.id);
+  else if (hadBeforeVotedDown.has(note.id)) return display.not_helpful;
+  return display[standing];
+}
 
 /** The notes on one claim with the original first, and that claim's
  *  note-not-needed entries. `status` is the best status among those notes,
@@ -54,12 +78,12 @@ const DISPLAY_RANK = ["open", "collapse", "dot"] as const;
 export function claimGroups({ notes, nnn }: NoteSet, display: NoteDisplaySettings): ClaimGroup[] {
   const byClaim = new Map<string, NoteRow[]>();
   for (const note of notes.values()) {
-    if (display[noteStatus(note)] === "hide") continue;
+    if (noteDisplay(note, display) === "hide") continue;
     byClaim.set(note.claim_id, [...(byClaim.get(note.claim_id) ?? []), note]);
   }
   return [...byClaim].map(([claimId, claimNotes]) => {
     const statuses = claimNotes.map(noteStatus);
-    const displays = statuses.map((status) => display[status]);
+    const displays = claimNotes.map((note) => noteDisplay(note, display));
     return {
       claimId,
       claim: claimNotes[0]!.claim,
@@ -86,7 +110,7 @@ export function noteCounts(notes: Iterable<NoteRow>, display: NoteDisplaySetting
     if (status === "helpful") counts.helpful += 1;
     else if (status === "needs_ratings") counts.needsRatings += 1;
     else counts.notHelpful += 1;
-    if (display[status] !== "hide") counts.visible += 1;
+    if (noteDisplay(note, display) !== "hide") counts.visible += 1;
   }
   return counts;
 }

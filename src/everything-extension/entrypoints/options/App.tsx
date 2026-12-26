@@ -8,7 +8,6 @@ import { Checkbox } from "@cn/ui/Field";
 import { PageTitle } from "@cn/ui/typography";
 import { signOut } from "@cn/core/auth";
 import type { CardPlacement } from "@cn/core/marginCards";
-import type { NoteStatus } from "@cn/core/noteScore";
 import type { XStanding } from "@cn/core/tweetNotes";
 import { useSession } from "@cn/features/auth/useSession";
 import { LoginPanel } from "../../components/LoginPanel";
@@ -24,6 +23,7 @@ import {
   markWelcomeSeen,
   updateSettings,
   type ExtensionSettings,
+  type NoteStanding,
   type SettingsPatch,
   type VisitSiteKind,
 } from "../../utils/settings";
@@ -61,10 +61,11 @@ const VISIT_SITES: { kind: VisitSiteKind; label: string }[] = [
  *  size. */
 const Setting = (props: ComponentProps<typeof Checkbox>) => <Checkbox className="text-sm text-fg-secondary" {...props} />;
 
-const NOTE_STATUS_ROWS: { status: NoteStatus; label: string }[] = [
+const NOTE_STANDING_ROWS: { status: NoteStanding; label: string }[] = [
   { status: "helpful", label: "Notes rated helpful" },
   { status: "needs_ratings", label: "Notes that need more ratings" },
   { status: "not_helpful", label: "Notes rated not helpful" },
+  { status: "voted_down", label: "Notes rated not helpful, with 3 or more Not helpful votes" },
 ];
 
 const X_STANDING_ROWS: { status: XStanding; label: string }[] = [
@@ -179,8 +180,8 @@ function AdvancedSettings({ settings, onToggle }: {
         {display && (
           <NoteDisplayChoices
             name="note-display"
-            intro="How notes appear on the page. Open notes show beside the text, or over a video when it reaches them. Collapsed notes show a dot and a highlighted passage, and open when you click either. Dot only shows just the dot. Hidden notes don't show at all."
-            rows={NOTE_STATUS_ROWS}
+            intro="How notes appear on the page. Open notes show beside the text, or over a video when it reaches them. Collapsed notes show a dot and a highlighted passage, or a small label over a video, and open when you click them. Dot only shows just the dot. Hidden notes don't show at all."
+            rows={NOTE_STANDING_ROWS}
             choices={NOTE_DISPLAYS}
             display={display}
             onChange={changeDisplay}

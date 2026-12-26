@@ -53,17 +53,23 @@ const NOTE_DISPLAY_KEY = "cn:noteDisplay";
 
 /** "open" puts the note's card on screen without a click: beside its passage
  *  in the margin, or over the video while playback is in the note's part.
- *  "collapse" draws the marker and tints the passage, and the card opens when
- *  the reader clicks either. "dot" draws only the marker, with no tint. "hide"
+ *  "collapse" draws the marker and tints the passage, or shows a small label
+ *  over the video, and the card opens when the reader clicks one of them. "dot" draws only the marker, with no tint. "hide"
  *  leaves the note off the page. */
 export type NoteDisplay = "open" | "collapse" | "dot" | "hide";
-export type NoteDisplaySettings = Record<NoteStatus, NoteDisplay>;
+
+/** What the display choices are made for: a note's status, with the notes
+ *  rated not helpful split in two. "voted_down" is one that several readers
+ *  voted Not helpful, see `noteStanding` in claimGroups.ts. */
+export type NoteStanding = NoteStatus | "voted_down";
+export type NoteDisplaySettings = Record<NoteStanding, NoteDisplay>;
 
 export const NOTE_DISPLAYS: readonly NoteDisplay[] = ["open", "collapse", "dot", "hide"];
 
 // Jim's call on 2026-09-29: helpful notes are open, notes that need ratings
-// wait for a click, and unhelpful notes only leave their dot.
-export const DEFAULT_NOTE_DISPLAY: NoteDisplaySettings = { helpful: "open", needs_ratings: "collapse", not_helpful: "dot" };
+// wait for a click, and unhelpful notes only leave their dot. Nathan's call on
+// 2026-12-26: an unhelpful note that several readers voted down is hidden.
+export const DEFAULT_NOTE_DISPLAY: NoteDisplaySettings = { helpful: "open", needs_ratings: "collapse", not_helpful: "dot", voted_down: "hide" };
 
 /** A display choice per note status, kept in sync storage under one key. */
 export interface DisplaySetting<S extends string> {
@@ -87,7 +93,7 @@ function displaySetting<S extends string>(key: string, defaults: Record<S, NoteD
   };
 }
 
-export const NOTE_DISPLAY_SETTING = displaySetting<NoteStatus>(NOTE_DISPLAY_KEY, DEFAULT_NOTE_DISPLAY, NOTE_DISPLAYS);
+export const NOTE_DISPLAY_SETTING = displaySetting<NoteStanding>(NOTE_DISPLAY_KEY, DEFAULT_NOTE_DISPLAY, NOTE_DISPLAYS);
 export const { get: getNoteDisplay, update: updateNoteDisplay, onChanged: onNoteDisplayChanged } = NOTE_DISPLAY_SETTING;
 
 // The cards under tweets on x.com have their own choices, keyed by what X
