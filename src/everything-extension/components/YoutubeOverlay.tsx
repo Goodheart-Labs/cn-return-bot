@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { browser } from "#imports";
 import { Quote } from "@cn/ui/typography";
@@ -7,9 +7,10 @@ import { claimGroups, itemNoteSetQuery, type ClaimGroup } from "../utils/claimGr
 import { listenForDismissingClicks } from "../utils/inertClick";
 import { setJumpHandler } from "../utils/jumpBus";
 import { NextNoteButton } from "@cn/features/notes/NextNoteButton";
+import { cardVariants } from "@cn/ui/Card";
 import { cn } from "@cn/ui/cn";
 import { focusRing } from "@cn/ui/focusRing";
-import { PlayIcon } from "@cn/ui/icons";
+import { NoteStackIcon, PlayIcon } from "@cn/ui/icons";
 import { formatVideoTime } from "@cn/core/videoTime";
 import { ClaimNoteStack, NOTE_POPOVER_WIDTH } from "./ClaimNoteStack";
 import { OverlayLoginGate } from "./OverlayLoginGate";
@@ -64,13 +65,15 @@ function seek(video: HTMLVideoElement, seconds: number) {
   video.currentTime = seconds;
 }
 
-/** Whether a claim's card appears by itself while playback is inside its part
- *  of the video. On a video, Open and Collapsed both pop up, because a video
- *  has no text beside it where a collapsed card could wait. Dot only leaves
- *  just the pin on the scrub bar, which is the default for unhelpful notes. */
-function popsUpDuringPlayback(group: TimedGroup): boolean {
-  return group.display === "open" || group.display === "collapse";
-}
+/** What a claim shows by itself while playback is inside its part of the
+ *  video. An open claim's card pops up. A collapsed claim shows a small label
+ *  that opens the card on a click, because a video has no text beside it
+ *  where a marker could wait. Dot only leaves just the pin on the scrub bar. */
+const SHOWN_DURING_PLAYBACK: Record<TimedGroup["display"], "card" | "label" | "nothing"> = {
+  open: "card",
+  collapse: "label",
+  dot: "nothing",
+};
 
 /** Whether playback at `seconds` is inside the claim's part of the video. */
 function playheadInClaim(group: TimedGroup, seconds: number): boolean {
@@ -91,6 +94,28 @@ function PlayFromButton({ seconds, onPlay }: { seconds: number; onPlay: () => vo
     >
       <PlayIcon size={14} aria-hidden />
       {time}
+    </button>
+  );
+}
+
+/** The label a collapsed claim shows over the video. It says only that there
+ *  is a note, so a note readers have not rated yet never puts its words on
+ *  the video by itself. */
+function NoteLabel({ style, onOpen }: { style: CSSProperties; onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      // As on the card, the page must not see these clicks.
+      onMouseDown={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        e.stopPropagation();
+        onOpen();
+      }}
+      style={style}
+      className={cn(cardVariants({ elevation: "floating" }), "absolute flex items-center gap-1.5 whitespace-nowrap px-3 py-1.5 text-sm font-semibold text-fg hover:bg-surface-hover", focusRing)}
+    >
+      <span className="text-primary"><NoteStackIcon size={16} /></span>
+      Common Note here
     </button>
   );
 }
@@ -120,7 +145,8 @@ function usePlayerBox(player: HTMLElement) {
  *  next note on the same video opens where the reader left it. A card that
  *  popped up during playback fades out as soon as playback leaves the claim's
  *  span. It stays up while the pointer is on it and the reader is
- *  mid-interaction. Pins on the scrub bar mark every claim. Clicking one opens
+ *  mid-interaction. A collapsed claim shows a small label instead, and a
+ *  click on it opens the card. Pins on the scrub bar mark every claim. Clicking one opens
  *  that claim's card without moving the video, and double-clicking one moves
  *  the video to the claim. */
 export function YoutubeOverlayApp({ itemId, projectSlug, video, player }: {
@@ -150,10 +176,11 @@ export function YoutubeOverlayApp({ itemId, projectSlug, video, player }: {
   // claim's window: leave the passage and come back, and the note shows
   // again. Nothing removes a note for the rest of the video.
   const hushed = useRef<string | null>(null);
-  // Only an open or collapsed claim's card pops up on its own during playback.
-  // A claim set to dot only shows its card while playback is inside its window
-  // only after the reader asked for it, and that request lasts while playback
-  // stays inside the claim's window.
+  // The collapsed claim whose label is on screen.
+  const [labelled, setLabelled] = useState<string | null>(null);
+  // Only an open claim's card pops up on its own during playback. Any other
+  // claim shows its card only after the reader asked for it, and that request
+  // lasts while playback stays inside the claim's window.
   const summoned = useRef<string | null>(null);
   // The claim the reader opened while playback was somewhere else, with its
   // pin, the note count or the popup. Its card stays up wherever playback
@@ -223,7 +250,11 @@ export function YoutubeOverlayApp({ itemId, projectSlug, video, player }: {
       const hit =
         groups.find((g) => g.claimId === pinned.current) ??
         groups.find((g) => g.claimId === summoned.current) ??
-        groups.find((g) => inClaimWindow(g) && popsUpDuringPlayback(g));
+        groups.find((g) => inClaimWindow(g) && SHOWN_DURING_PLAYBACK[g.display] === "card");
+      // A card takes the label's place. A card the reader closed also keeps
+      // the label away until playback leaves the claim.
+      const waiting = hit ? undefined : groups.find((g) => inClaimWindow(g) && SHOWN_DURING_PLAYBACK[g.display] === "label");
+      setLabelled(waiting?.claimId ?? null);
       cardWanted.current = !!hit;
       setPlayheadAtClaim(!!hit && inClaimWindow(hit));
       // A claim hushed by an outside click stays hidden while playback is
@@ -244,6 +275,7 @@ export function YoutubeOverlayApp({ itemId, projectSlug, video, player }: {
   }, [groups, video]);
 
   const group = groups.find((g) => g.claimId === displayed);
+  const labelledGroup = groups.find((g) => g.claimId === labelled);
 
   /** Closes the claim's card. If playback is inside the claim's window, the
    *  hush keeps the card down until playback leaves it. */
@@ -353,10 +385,12 @@ export function YoutubeOverlayApp({ itemId, projectSlug, video, player }: {
   // the overlay, which is remounted on every video, so the next video starts
   // at the player's right edge again.
   const [placement, setPlacement] = useState<Omit<Box, "height"> | null>(null);
+  const atPlayerEdge: CSSProperties = { left: playerBox.right - PLAYER_EDGE_INSET_PX, top: playerBox.centreY, transform: "translate(-100%, -50%)" };
 
   return (
     <div className="pointer-events-auto text-left">
       <ScrubberPins groups={groups} video={video} player={player} onPinClick={onPinClick} />
+      {labelledGroup && !group && <NoteLabel style={atPlayerEdge} onOpen={() => openClaim(labelledGroup)} />}
       {group && (
         <FloatingWindow
           // A new claim gets a fresh card, which opens where the reader left
@@ -372,7 +406,7 @@ export function YoutubeOverlayApp({ itemId, projectSlug, video, player }: {
           dismissLabel="Dismiss for this video"
           onDismiss={dismiss}
           onPlaced={({ left, top, width }) => setPlacement({ left, top, width })}
-          restingStyle={placement ?? { left: playerBox.right - PLAYER_EDGE_INSET_PX, top: playerBox.centreY, width: NOTE_POPOVER_WIDTH, transform: "translate(-100%, -50%)" }}
+          restingStyle={placement ?? { ...atPlayerEdge, width: NOTE_POPOVER_WIDTH }}
           // Clicks on the card must not reach the page's own handlers. They
           // are retargeted to the shadow host element, so the page would read
           // them as clicks on empty surface.
@@ -391,8 +425,9 @@ export function YoutubeOverlayApp({ itemId, projectSlug, video, player }: {
           }}
           className={`transition-opacity duration-[400ms] ease-out ${visible ? "opacity-100" : "opacity-0"}`}
         >
-          {/* The pins on the scrubber stand for every note on the video, so
-              only the card counts as a note being seen. */}
+          {/* The pins on the scrubber stand for every note on the video,
+              and the label shows none of a note's words, so only the card
+              counts as a note being seen. */}
           <div ref={(el) => watchSeen(el, "youtube", group.notes.map((note) => note.id))}>
             <OverlayLoginGate open={loginOpen} onOpenChange={setLoginOpen}>
               {quotePreview(group) && (

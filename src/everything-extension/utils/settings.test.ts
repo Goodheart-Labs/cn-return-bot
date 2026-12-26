@@ -39,13 +39,13 @@ describe("updateSettings", () => {
 });
 
 describe("note display", () => {
-  test("helpful notes are open, notes needing ratings collapsed and unhelpful ones a dot by default", async () => {
-    expect(await getNoteDisplay()).toEqual({ helpful: "open", needs_ratings: "collapse", not_helpful: "dot" });
+  test("helpful notes are open, notes needing ratings collapsed and unhelpful ones a dot by default, and voted-down ones hidden", async () => {
+    expect(await getNoteDisplay()).toEqual({ helpful: "open", needs_ratings: "collapse", not_helpful: "dot", voted_down: "hide" });
   });
 
   test("a stored choice that no longer exists falls back to the default", async () => {
     await browser.storage.sync.set({ "cn:noteDisplay": { helpful: "show", needs_ratings: "faint", not_helpful: "hide" } });
-    expect(await getNoteDisplay()).toEqual({ helpful: "open", needs_ratings: "collapse", not_helpful: "hide" });
+    expect(await getNoteDisplay()).toEqual({ helpful: "open", needs_ratings: "collapse", not_helpful: "hide", voted_down: "hide" });
   });
 
   test("a change stores only the status it names", async () => {
