@@ -2,6 +2,7 @@
  *  the service key. */
 
 import { getSupabaseClient } from "../api/supabaseClient";
+import { withCapturedText } from "./capturedText";
 import { extractYoutubeVideoId } from "../everything-core/pageUrls";
 import { fetchAllRows, fetchInBatches } from "../everything-core/paging";
 import { SOURCE_UNREACHABLE_TEXT } from "../pipeline/media/youtubeCaptions";
@@ -31,6 +32,10 @@ export interface EverythingItem {
    *  item has been ingested this column also holds the text that the public
    *  write-note flow searches. */
   full_text: string | null;
+  /** True when the text came from a reader's device (migration 230). The row
+   *  then holds no title and the empty string as its text, and both are in the
+   *  closed table everything_item_captures. fetchItem puts them back in. */
+  text_captured: boolean;
   /** How many repeat attempts this item has been given after failing. */
   retries: number;
   checked_scope: CheckedScope;
@@ -38,7 +43,7 @@ export interface EverythingItem {
   first_checked_at: string | null;
 }
 
-const ITEM_COLUMNS = "id, project_id, source, url, title, published_at, status, requested_since, full_text, checked_scope, first_checked_at, retries";
+const ITEM_COLUMNS = "id, project_id, source, url, title, published_at, status, requested_since, full_text, text_captured, checked_scope, first_checked_at, retries";
 
 export type ClaimStatus = "pending" | "skipped" | "no_note" | "note" | "error";
 
@@ -208,6 +213,7 @@ export interface EnqueueRow {
   url: string;
   title?: string; // We know this when the body is supplied. A live URL gets its title from the worker's fetch.
   full_text?: string; // The body we already have. A live URL carries none here.
+  text_captured?: boolean; // The title and body came from a reader's device, so the database keeps them in the closed table (migration 230).
   published_at?: string; // We know this at enqueue for an RSS-fed item. Otherwise the worker sets it.
   published_time?: string; // The exact moment of publication, when the walk's listing gives one.
   requested_since?: string; // Set for a page a reader asked for, so it goes to the top of the list.
@@ -287,12 +293,14 @@ export async function findItemForPageUrl(
  *  the worker redoes only the unfinished ones. full_text is always
  *  overwritten. Keeping a paragraph item's old text would make the worker
  *  re-check the same paragraph and then record it as a whole-page check. Null
- *  makes the worker fetch the page itself. */
+ *  makes the worker fetch the page itself. A text is always a reader's
+ *  capture here, so the item is marked and the database closes its title and
+ *  text; null takes the mark off, because our own fetch replaces the capture. */
 export async function promoteItemToWholePage(id: string, fullText: string | null, options: { requested: boolean }): Promise<void> {
   throwOnError(
     await getSupabaseClient()
       .from("everything_items")
-      .update({ checked_scope: "page", full_text: fullText, status: "queued", error: null })
+      .update({ checked_scope: "page", full_text: fullText, text_captured: fullText !== null, status: "queued", error: null })
       .eq("id", id),
   );
   if (options.requested) await markItemRequested(id);
@@ -566,8 +574,12 @@ export async function fetchUsageSnapshot(): Promise<UsageSnapshot> {
   };
 }
 
+/** An item as the pipeline reads it: a captured item comes with its title and
+ *  text from the closed table. Whatever is written back to such an item goes
+ *  to the closed table again, which the database sees to. */
 export async function fetchItem(id: string): Promise<EverythingItem> {
-  return throwOnError(await getSupabaseClient().from("everything_items").select(ITEM_COLUMNS).eq("id", id).single()) as EverythingItem;
+  const item = throwOnError(await getSupabaseClient().from("everything_items").select(ITEM_COLUMNS).eq("id", id).single()) as EverythingItem;
+  return withCapturedText(getSupabaseClient(), item);
 }
 
 export async function updateItemMeta(
@@ -732,6 +744,8 @@ export interface NoteRequestRow {
   page_title: string;
   selection: string | null;
   page_text: string | null;
+  /** When the request came in. */
+  created_at?: string;
   /** The reader's own words on why the selected passage needs a note. */
   steer?: string | null;
   /** The creator's feed URL as the extension worked it out. Untrusted input:
@@ -778,7 +792,7 @@ export async function fetchPendingNoteRequests(): Promise<NoteRequestRow[]> {
   return throwOnError(
     await getSupabaseClient()
       .from("everything_note_requests")
-      .select("id, page_url, page_title, selection, page_text, steer, feed_url")
+      .select("id, page_url, page_title, selection, page_text, steer, feed_url, created_at")
       .eq("status", "pending")
       .order("created_at"),
   ) as NoteRequestRow[];

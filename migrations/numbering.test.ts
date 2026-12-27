@@ -21,7 +21,7 @@ const NUMBERS_USED_TWICE_BEFORE_THIS_CHECK = new Set([
 /** A migration can come with helper files that share its number, such as
  *  `086_creators.fixture.sql` and `086_creators.verify.sql`. Only the migration
  *  itself counts. */
-const HELPER_FILE = /\.(fixture|verify)\.sql$/;
+const HELPER_FILE = /\.(fixture|verify|undo)\.sql$/;
 
 function migrationFilesByNumber(): Map<string, string[]> {
   const byNumber = new Map<string, string[]>();

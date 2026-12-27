@@ -56,13 +56,14 @@ export async function fetchFeedItem(id: string): Promise<FeedItemRow | null> {
   return data;
 }
 
-/** An ItemRow plus the two extra fields the extension needs. `full_text` is the
- *  transcript or article body, which the write-note flow searches to check its
- *  anchor. `projectSlug` is what share links are built from. */
-export type PageItem = ItemRow & { full_text: string | null; projectSlug: string | null };
+/** An ItemRow plus `projectSlug`, which share links are built from. Until
+ *  CN-039 the lookup also asked for `full_text`, the item's whole body, which
+ *  no code read. Every released extension up to 0.7.2 still asks for it, so
+ *  the column must stay readable by the public key; never revoke it. */
+export type PageItem = ItemRow & { projectSlug: string | null };
 
 export const PAGE_ITEM_SELECT =
-  "id, project_id, source, url, title, published_at, status, error, created_at, full_text, checked_scope, first_checked_at, project:everything_projects(slug)";
+  "id, project_id, source, url, title, published_at, status, error, created_at, checked_scope, first_checked_at, project:everything_projects(slug)";
 
 /** Resolves a page URL to its everything_items row. Returns null when the page
  *  has never been ingested, and throws when the lookup itself failed. Treating
@@ -89,7 +90,7 @@ export async function fetchItemForUrl(pageUrl: string): Promise<PageItem | null>
   const hit = videoId ? data.find((row) => extractYoutubeVideoId(row.url) === videoId) : data[0];
   if (!hit) return null;
   const { project, ...item } = hit;
-  return { ...(item as ItemRow & { full_text: string | null }), projectSlug: project?.slug ?? null };
+  return { ...(item as ItemRow), projectSlug: project?.slug ?? null };
 }
 
 /** The extension's coverage lists: every ingested page, and the subset the
