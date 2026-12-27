@@ -39,7 +39,7 @@ export const REVIEW_FIELDS: FieldDef[] = [
   {
     id: "suggested_x",
     label: "Suggested for X",
-    hint: "Up to five notes that look most worth posting next (migration 228): no X mark, no Not helpful vote from Jim or Nathan, on the leaderboard or written in the last 14 days, three or more Helpful votes from readers, and Not helpful from at most a quarter of them",
+    hint: "Up to five notes that look most worth posting next (migration 232): no X mark, no Not helpful vote from Jim or Nathan, on the leaderboard or written in the last 14 days, three or more Helpful votes from readers, and Not helpful from at most a quarter of them",
     kind: "choice",
     multiple: false,
     sortable: true,

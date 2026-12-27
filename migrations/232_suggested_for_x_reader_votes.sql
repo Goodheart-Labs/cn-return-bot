@@ -1,4 +1,4 @@
--- 228: "Suggested for X" needs three Helpful votes from readers.
+-- 232: "Suggested for X" needs three Helpful votes from readers.
 --
 -- Migrations 175 and 176 suggested a note with a crowd chance of 0.74, which
 -- two Helpful votes reach, and counted Jim's and Nathan's own votes. On

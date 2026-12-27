@@ -1,4 +1,4 @@
--- Checks for migration 228 against the live data. It only reads. Each column
+-- Checks for migration 232 against the live data. It only reads. Each column
 -- should be true; a false one names the part of the rule a suggestion breaks.
 with s as (
   select n.*, b.note_id is not null as on_leaderboard,
