@@ -65,5 +65,10 @@ export const EA_FORUM_NEWEST_POSTS_QUERY = `https://forum.effectivealtruism.org/
 export const EA_FORUM_TOPIC_PAGE = "https://forum.effectivealtruism.org/topics/ai-safety";
 
 /** An ordinary article on a site without an API of its own, for the fetch
- *  ladder and Jina. */
+ *  ladder and the Wayback Machine. */
 export const PLAIN_ARTICLE = "https://en.wikipedia.org/wiki/Community_Notes";
+/** An ordinary article for Jina Reader. It is not PLAIN_ARTICLE, because
+ *  since 2026-12-27 Wikipedia answers Jina's fetcher with HTTP 429. Paul
+ *  Graham's site is plain HTML without a bot check, and his essays have
+ *  stayed at their addresses for decades. */
+export const JINA_ARTICLE = "https://paulgraham.com/greatwork.html";

@@ -249,7 +249,7 @@ export const serverChecks: SiteCheck[] = [
     name: "Jina Reader reads an article",
     code: "fetchWithJinaReader (src/pipeline/fetch/jinaReader.ts)",
     run: async () => {
-      const jina = await fetchWithJinaReader(pages.PLAIN_ARTICLE);
+      const jina = await fetchWithJinaReader(pages.JINA_ARTICLE);
       must(jina.type === "page", `Jina answered ${JSON.stringify(jina)}`);
       must(classifyMarkdown(jina.markdown) === "good", `Jina's text counts as "${classifyMarkdown(jina.markdown)}"`);
       return `${jina.markdown.length} characters`;
