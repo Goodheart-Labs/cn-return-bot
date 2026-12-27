@@ -3,6 +3,7 @@ import { parseHTML } from "linkedom";
 import TurndownService from "turndown";
 import { extractText, getDocumentProxy } from "unpdf";
 import type { LadderAnswer } from "../../service/contract";
+import { stripNullChars } from "../../utils/stripNullChars";
 import { getBrowser } from "../utils/browserManager";
 import { isWebUrl } from "../utils/webUrl";
 import { openPastBotCheck } from "./botCheck";
@@ -173,11 +174,17 @@ async function pdfBytesToText(bytes: Uint8Array): Promise<string> {
   try {
     const pdf = await getDocumentProxy(bytes);
     const { text } = await extractText(pdf, { mergePages: true });
-    const merged = Array.isArray(text) ? text.join("\n") : text;
-    return merged.trim();
+    return pdfPagesToText(text);
   } catch {
     return "";
   }
+}
+
+/** Joins a PDF's pages into one text. Some PDFs carry U+0000 inside their text
+ *  (Cyrillic lecture slides did on 2026-12-23), and Postgres refuses to store it,
+ *  so the post failed on every try with `unsupported Unicode escape sequence`. */
+export function pdfPagesToText(text: string | string[]): string {
+  return stripNullChars(Array.isArray(text) ? text.join("\n") : text).trim();
 }
 
 function escapeHtml(s: string): string {

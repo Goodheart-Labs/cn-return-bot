@@ -35,6 +35,7 @@ import { PIPELINE_NOTEWRITER } from "../notewriters/ids";
 import { fail, finish, nextPost, type HandedOutPost, type NextPost } from "../notewriters/v1";
 import { describeTodaySpend, feedBudgetExhausted, requestBudgetExhausted, todaySpendUsd } from "./spendCap";
 import type { FetchedContent } from "./types";
+import { stripNullChars } from "../utils/stripNullChars";
 
 /** An image whose CDN URL asks for a rendered size this small is interface
  *  furniture, an avatar or an icon, not article content worth describing. */
@@ -118,14 +119,16 @@ export async function fetchContent(item: ItemToRead): Promise<FetchedContent> {
   }
   const page = pageOrThrow(item.url, await readPage(item.url));
   if (page.source.kind === "youtube") return videoContent(item, page, page.source.cues, page.source.videoId);
-  return {
+  // Scrubbed here, where every article read passes, so a NUL in a page's title or
+  // text cannot reach the claims and runs saved from this content either.
+  return stripNullChars<FetchedContent>({
     kind: "substack", // The plain article-text content kind, whatever the site.
     url: item.url,
     title: item.title ?? page.title ?? "Untitled",
     publishedAt: page.publishedAt ?? item.published_at ?? undefined,
     text: articleText(page),
     authorName: page.authorName ?? undefined,
-  };
+  });
 }
 
 /** An item's text as a notewriter reads it. */

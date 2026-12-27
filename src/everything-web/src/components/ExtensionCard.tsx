@@ -1,10 +1,7 @@
 import { useState } from "react";
 import { COMMONNOTES_ORIGIN } from "@cn/core/pageUrls";
-import { Button, buttonVariants } from "@cn/ui/Button";
-import { browserById, canInstallExtensions, detectBrowser, extensionInstalled, isListed, trackGetExtensionClick } from "../lib/extensionStores";
-import { INSTALL, type Route } from "../lib/routing";
-import { RouteLink } from "./RouteLink";
-import { StoreButton } from "./StoreButton";
+import { Button } from "@cn/ui/Button";
+import { canInstallExtensions, extensionInstalled, trackGetExtensionClick } from "../lib/extensionStores";
 
 /** The install page, tagged so a visit from this link can be counted. */
 const PHONE_LINK = `${COMMONNOTES_ORIGIN}/install?utm_source=phone`;
@@ -41,37 +38,18 @@ function SendToComputer() {
   );
 }
 
-/** Says what the extension does, below the first note of a project, which is
- *  where links from X and from creators lead. A computer gets the button of
- *  its own store and a phone a way to send the link to a computer. A reader
- *  who has the extension sees nothing. */
-export function ExtensionCard({ navigate }: { navigate: (route: Route) => void }) {
+/** Tells a phone reader that the extension exists, below the first note of a
+ *  project, which is where links from X and from creators lead. A phone cannot
+ *  install it, and no other part of the page mentions it there, so the card
+ *  sends the install link to a computer. A computer, which has the header's
+ *  button, sees nothing, and neither does a reader who has the extension. */
+export function ExtensionCard() {
   const [onComputer] = useState(canInstallExtensions);
-  if (extensionInstalled()) return null;
-  const browser = browserById(detectBrowser());
+  if (onComputer || extensionInstalled()) return null;
   return (
     <div className="mx-auto max-w-feed rounded-card border border-line bg-surface p-4">
-      <p className="mb-3 text-base text-fg-secondary">
-        Our browser extension shows notes like this one next to the text as you read.{!onComputer && " It runs on a computer."}
-      </p>
-      {!onComputer ? (
-        <SendToComputer />
-      ) : isListed(browser) ? (
-        <StoreButton browser={browser} size="md" onClick={() => trackGetExtensionClick("after_note")}>
-          Add to {browser.name}
-        </StoreButton>
-      ) : (
-        <RouteLink
-          to={INSTALL}
-          navigate={(route) => {
-            trackGetExtensionClick("after_note");
-            navigate(route);
-          }}
-          className={buttonVariants({ variant: "primary" })}
-        >
-          Get the extension
-        </RouteLink>
-      )}
+      <p className="mb-3 text-base text-fg-secondary">Our browser extension shows notes like this one next to the text as you read. It runs on a computer.</p>
+      <SendToComputer />
     </div>
   );
 }

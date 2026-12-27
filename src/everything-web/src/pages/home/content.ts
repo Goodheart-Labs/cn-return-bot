@@ -1,6 +1,7 @@
 import noteOnAPost from "../../assets/screenshots/note-on-a-post.webp";
 import noteOnAVideo from "../../assets/screenshots/note-on-a-video.webp";
 import requestNotes from "../../assets/screenshots/request-notes.webp";
+import rightClickSelection from "../../assets/screenshots/right-click-selection.webp";
 import writeANote from "../../assets/screenshots/write-a-note.webp";
 
 /* The words and pictures of the homepage. */
@@ -42,6 +43,11 @@ export const SCREENSHOTS: readonly Screenshot[] = [
     src: requestNotes,
     alt: "A TIME article about AI's water use that we have not checked yet. The extension's toolbar menu offers to check this page.",
     caption: "Check any webpage",
+  },
+  {
+    src: rightClickSelection,
+    alt: "A Pew Research Center article with a sentence selected. The browser's right-click menu is open on its Common Notes entry, which offers Write a Common Note on this and Check these words.",
+    caption: "Write notes yourself",
   },
 ];
 

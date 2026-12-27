@@ -182,7 +182,7 @@ export function ProjectPage({ project, itemId, noteId, navigate }: {
             labelOf={({ entry }) => BAND_LABELS[entry.band]}
             totalOf={(label) => bandTotal(summary.data, label)}
             showPost={!activeItem}
-            afterFirst={<ExtensionCard navigate={navigate} />}
+            afterFirst={<ExtensionCard />}
             emptyText="No notes yet for this project."
           />
         )}

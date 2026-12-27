@@ -177,7 +177,7 @@ the colour of the box's top-left pixel until the shape is 16:10, and only then
 scales evenly. So choose a crop box that cuts away empty page or a black video
 bar, and let the padding handle the rest.
 
-The order as of version 0.5.0:
+The order:
 
 1. A note card next to a Substack post.
 2. A note on a Dwarkesh Podcast video on YouTube.
@@ -185,3 +185,7 @@ The order as of version 0.5.0:
 4. The toolbar popup on a TIME article about AI's water use that we have not
    checked yet, offering "Check this page". The commonnotes.net homepage shows
    the same picture as `src/everything-web/src/assets/screenshots/request-notes.webp`.
+5. The right-click menu on a selected sentence of a Pew Research Center article,
+   with "Write a Common Note on this" and "Check these words". The homepage
+   shows the same picture as
+   `src/everything-web/src/assets/screenshots/right-click-selection.webp`.

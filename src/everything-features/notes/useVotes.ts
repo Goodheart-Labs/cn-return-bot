@@ -1,5 +1,4 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import type { User } from "@supabase/supabase-js";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { track } from "@cn/core/analytics";
 import { castVoteWithDonation, type MintedDonation } from "@cn/core/donations";
 import { currentPlatform } from "@cn/core/extensionStorage";
@@ -10,8 +9,9 @@ import type { NnnRow, NoteRow } from "@cn/core/types";
 import { castVote, clearVote, fetchMyVotes, type Vote } from "@cn/core/votes";
 import { useActingUser } from "../auth/useActingUser";
 import { useSession } from "../auth/useSession";
-import { mutationKeys, queryKeys } from "../query/queryKeys";
+import { queryKeys } from "../query/queryKeys";
 import { upsertNnnInNoteSets, updateNoteInNoteSets } from "./noteSet";
+import { voteMutation, type Voting } from "./voteMutation";
 
 const NO_VOTES: ReadonlyMap<string, Vote> = new Map();
 
@@ -37,31 +37,6 @@ export function useMyNnnVotes(): ReadonlyMap<string, Vote> {
   return useQuery({ queryKey: queryKeys.myNnnVotes(userId), queryFn: fetchMyNnnVotes, enabled: !!userId }).data ?? NO_VOTES;
 }
 
-/** Writes one vote into the cached vote map, or removes it when `vote` is
- *  undefined. */
-function setCachedVote(client: QueryClient, key: readonly unknown[], id: string, vote: Vote | undefined) {
-  client.setQueryData<ReadonlyMap<string, Vote>>(key, (votes) => {
-    const next = new Map(votes);
-    if (vote === undefined) next.delete(id);
-    else next.set(id, vote);
-    return next;
-  });
-}
-
-/** Pressing the pill that is already lit retracts the vote. */
-const isRetraction = (vote: Vote, previousVote: Vote | undefined) => vote === previousVote;
-
-/** What one kind of vote needs: where the reader's own votes of that kind are
- *  cached, how a vote is saved and retracted, and how the target is read
- *  again once it is saved. */
-interface Voting<T, R> {
-  votesKey: (userId: string) => readonly unknown[];
-  cast: (target: T, vote: Vote, previousVote: Vote | undefined, user: User) => Promise<R>;
-  clear: (targetId: string) => Promise<void>;
-  refresh: (client: QueryClient, target: T) => Promise<void>;
-  onSignedOut?: (target: T) => void;
-}
-
 /** Returns the function that casts, changes or retracts a vote of one kind.
  *  The pill lights up at once, and it goes dark again if saving fails. Once
  *  saved, the target is read again, because database triggers compute the
@@ -70,20 +45,11 @@ interface Voting<T, R> {
  *  The function resolves to what saving the vote returned. It resolves to null
  *  when the vote was retracted, when it failed, and when the reader has to
  *  sign in first. */
-function useVoting<T extends { id: string }, R>({ votesKey, cast, clear, refresh, onSignedOut }: Voting<T, R>): (target: T, vote: Vote) => Promise<R | null> {
+function useVoting<T extends { id: string }, R>(voting: Voting<T, R>): (target: T, vote: Vote) => Promise<R | null> {
+  const { votesKey, onSignedOut } = voting;
   const client = useQueryClient();
   const actingUser = useActingUser();
-  const { mutateAsync } = useMutation({
-    mutationKey: mutationKeys.vote,
-    mutationFn: async ({ target, vote, previousVote, user }: { target: T; vote: Vote; previousVote: Vote | undefined; user: User }) =>
-      isRetraction(vote, previousVote) ? (await clear(target.id), null) : cast(target, vote, previousVote, user),
-    onMutate: ({ target, vote, previousVote, user }) => setCachedVote(client, votesKey(user.id), target.id, isRetraction(vote, previousVote) ? undefined : vote),
-    onError: (err, { target, previousVote, user }) => {
-      console.error("[common-notes] vote failed:", err);
-      setCachedVote(client, votesKey(user.id), target.id, previousVote);
-    },
-    onSettled: (_result, _error, { target }) => refresh(client, target),
-  });
+  const { mutateAsync } = useMutation(voteMutation(client, voting));
   return async (target, vote) => {
     const user = await actingUser();
     if (!user) {

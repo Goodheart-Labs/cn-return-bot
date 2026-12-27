@@ -1,5 +1,6 @@
 import { useLayoutEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { browser } from "#imports";
 import { fetchNoteTallies, type NoteTally } from "@cn/core/notes";
 import { noteStatus, noteTallyVisible, type NoteStatus } from "@cn/core/noteScore";
 import { xStanding, type TweetNote } from "@cn/core/tweetNotes";
@@ -12,6 +13,7 @@ import { focusRing } from "@cn/ui/focusRing";
 import { ChevronIcon, NoteStackIcon } from "@cn/ui/icons";
 import { LinkifiedText } from "../../dashboard-shared/LinkifiedText";
 import { noteOpened, watchSeen } from "../utils/noteViews";
+import { languageName, planTranslation, translateLink, translateNote, type BuiltInTranslator } from "../utils/noteTranslation";
 import type { NoteDisplay, NoteDisplaySettings, XNoteDisplaySettings } from "../utils/settings";
 import { EventShield } from "./EventShield";
 import { OverlayLoginGate } from "./OverlayLoginGate";
@@ -28,6 +30,63 @@ function Name() {
       </span>
       Common Notes
     </span>
+  );
+}
+
+const LINK = "text-link visited:text-link-visited hover:underline [overflow-wrap:anywhere]";
+
+/** The note's words. A note in a language the reader's browser is not set to
+ *  is shown translated, with the original one press away, when the browser
+ *  can translate on the device. See utils/noteTranslation.ts. */
+function NoteText({ text }: { text: string }) {
+  const translator = (globalThis as { Translator?: BuiltInTranslator }).Translator;
+  const plan = useQuery({
+    queryKey: queryKeys.noteTranslationPlan(text),
+    queryFn: () => planTranslation(text, { readerLanguages: navigator.languages, detect: (words) => browser.i18n.detectLanguage(words), translator }),
+    staleTime: Infinity,
+    retry: false,
+  }).data;
+  const [pressed, setPressed] = useState(false);
+  const [original, setOriginal] = useState(false);
+  const translation = useQuery({
+    queryKey: queryKeys.noteTranslation(text, plan?.to),
+    queryFn: () => translateNote(text, plan!, translator!),
+    enabled: !!plan && !!translator && (plan.how === "now" || (plan.how === "on_press" && pressed)),
+    staleTime: Infinity,
+    retry: false,
+  });
+  const translated = translation.data;
+  const control = cn("rounded-control text-link hover:underline", focusRing);
+  return (
+    <>
+      <LinkifiedText className="mt-2 text-sm text-fg whitespace-pre-wrap [overflow-wrap:anywhere]" linkClassName={LINK} text={translated && !original ? translated : text} />
+      {plan && (
+        <div className="mt-1 text-xs text-fg-muted">
+          {translated ? (
+            <>
+              Translated from {languageName(plan)} by your browser.{" "}
+              <button type="button" className={control} onClick={() => setOriginal(!original)}>
+                {original ? "Show translation" : "Show original"}
+              </button>
+            </>
+          ) : plan.how === "on_press" && !pressed ? (
+            <button type="button" className={control} onClick={() => setPressed(true)}>
+              Translate from {languageName(plan)}
+            </button>
+          ) : (
+            // The browser cannot translate, failed, or is still at it: a
+            // language it has to download first can take a while, or never
+            // arrive, so the way out is there from the start.
+            <>
+              {translation.isFetching && "Translating… "}
+              <a className={control} href={translateLink(text, plan)} target="_blank" rel="noreferrer">
+                {translation.isFetching ? "Open in Google Translate" : `Translate from ${languageName(plan)}`}
+              </a>
+            </>
+          )}
+        </div>
+      )}
+    </>
   );
 }
 
@@ -71,7 +130,7 @@ function OneNote({ note, tally, status, startOpen }: { note: TweetNote; tally: N
       </button>
       {open && (
         <>
-          <LinkifiedText className="mt-2 text-sm text-fg whitespace-pre-wrap [overflow-wrap:anywhere]" linkClassName="text-link visited:text-link-visited hover:underline [overflow-wrap:anywhere]" text={note.note} />
+          <NoteText text={note.note} />
           <div className="mt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
             <StatusBadge status={status} footnote />
             <span className="shrink-0 text-xs text-fg-muted">Written by AI</span>

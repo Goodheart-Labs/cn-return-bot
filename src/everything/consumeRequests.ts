@@ -19,6 +19,12 @@
  * Nothing is retried silently; a human can set a row back to "pending" after
  * fixing the cause.
  *
+ * What a reader's device sent (the page's title, its text, selected words) is
+ * never written where the public can read it (CN-039). An item made from it is
+ * marked `text_captured`, and the database keeps its title and text in the
+ * closed table everything_item_captures (migration 230). A post on X is only
+ * taken when X shows it to everyone.
+ *
  * Usage:
  *   bun run src/everything/consumeRequests.ts
  */
@@ -32,6 +38,7 @@ import { isWholePageChecked } from "../everything-core/wholePageChecked";
 import { group } from "./logFormat";
 import { cleanCapturedPageText } from "./pipeline/cleanCapturedText";
 import { requestBudgetExhausted } from "./spendCap";
+import { isOnX, tweetAddress, tweetVisibility } from "./tweetVisibility";
 import {
   fetchPendingNoteRequests,
   findItemForPageUrl,
@@ -74,22 +81,74 @@ export async function projectForRequest(request: Pick<NoteRequestRow, "feed_url"
     : resolveProjectId({ slug: WEB_PROJECT_SLUG });
 }
 
+/** A Google Doc, the one kind of Google page the rule lets through. */
+const isGoogleDoc = (pageUrl: string) => /^https?:\/\/docs\.google\.com\//i.test(pageUrl);
+
 /** What became of one reader request. `queued` covers every way a page ends up
  *  waiting for the worker: enqueued fresh, promoted to a whole-page check, or
- *  bumped up the queue. `deferred` is a page a worker is holding right now, so
- *  the request stays pending for the next cycle. */
+ *  bumped up the queue. `deferred` is a page a worker is holding right now, or
+ *  a post on X that X could not vouch for just now, so the request stays
+ *  pending for the next cycle. `refused` is a post on X that is not public. */
 export type NoteRequestOutcome = {
-  kind: "queued" | "already_checked" | "deferred";
+  kind: "queued" | "already_checked" | "deferred" | "refused";
   detail: string;
 };
 
+/** The status_reason of a request for a post on X that not everyone can see. */
+export const NOT_PUBLIC_POST_REASON = "this post is not public, so we do not check it";
+
+/** The status_reason of a request that is this old while X still does not say
+ *  whether its post is public. It fails then, so the reader gets an answer and
+ *  a person sees the row. The age counts from when the request came in, so a
+ *  request that was already old when intake first saw it, or one set back to
+ *  "pending" by hand, gets only the two asks of one cycle. */
+export const VISIBILITY_UNKNOWN_REASON = "X did not say whether this post is public";
+const VISIBILITY_WAIT_MS = 30 * 60_000;
+const VISIBILITY_SECOND_ASK_MS = 2_000;
+
 /** Consumes one note request. Exported for the tests, which mock the db module
- *  underneath it. */
-export async function consumeNoteRequest(rawRequest: NoteRequestRow): Promise<NoteRequestOutcome> {
+ *  underneath it and pass their own answer for whether a post on X is public. */
+export async function consumeNoteRequest(
+  rawRequest: NoteRequestRow,
+  isPublicTweet: typeof tweetVisibility = tweetVisibility,
+  now: Date = new Date(),
+  pause: (ms: number) => Promise<unknown> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+): Promise<NoteRequestOutcome> {
   // Older extension versions and other clients may send an address that still
   // carries tracking parameters, such as The New Yorker's _sp. Stored that
   // way, the page is never found under its plain address (GOO-507).
   const request = { ...rawRequest, page_url: canonicalizePageUrl(rawRequest.page_url, null) };
+  // A reader who follows a protected account sees its posts, and so does the
+  // extension. Such a post is refused, with whatever the request carried, and
+  // while X does not answer the request waits: an unknown is never public.
+  if (tweetAddress(request.page_url)) {
+    let visibility = await isPublicTweet(request.page_url);
+    if (visibility === "unknown") {
+      // One hiccup must not decide it, least of all for a request that is
+      // already past the age limit.
+      await pause(VISIBILITY_SECOND_ASK_MS);
+      visibility = await isPublicTweet(request.page_url);
+    }
+    if (visibility === "not_public") {
+      await resolveNoteRequest(request.id, "skipped", NOT_PUBLIC_POST_REASON, null);
+      return { kind: "refused", detail: `not a public post, refused: ${request.page_url}` };
+    }
+    if (visibility === "unknown") {
+      const waitedMs = request.created_at ? now.getTime() - new Date(request.created_at).getTime() : 0;
+      if (waitedMs < VISIBILITY_WAIT_MS) {
+        return { kind: "deferred", detail: `X did not say whether the post is public, request stays pending: ${request.page_url}` };
+      }
+      await resolveNoteRequest(request.id, "error", VISIBILITY_UNKNOWN_REASON, null);
+      return { kind: "refused", detail: `the request is over 30 minutes old and X still does not say whether the post is public, failed: ${request.page_url}` };
+    }
+  } else if (isOnX(request.page_url) || isGoogleDoc(request.page_url)) {
+    // Any other page on X the rule lets through is a long-form article, and a
+    // Google Doc is as often private as shared. Nothing vouches for either,
+    // so the words the reader's session showed are dropped and the worker
+    // reads the page itself, which only works for one everyone can open.
+    request.page_text = null;
+    request.selection = null;
+  }
   const existing = await findItemForPageUrl(request.page_url);
   // The note writer finds the passages readers asked about by this reason,
   // reads their own words on why, and resolves each request once it is done.
@@ -161,12 +220,18 @@ export async function consumeNoteRequest(rawRequest: NoteRequestRow): Promise<No
     captureCostUsd = cleaned.costUsd;
   }
 
+  // A text here came from the reader's device, so the item is marked and the
+  // database closes its title and text. Without one the worker reads the page
+  // itself and takes the title from that read: the reader's own tab title
+  // never goes into the public row.
+  const captured = fullText !== undefined;
   const itemId = await insertQueuedItem({
     project_id: await projectForRequest(request),
     source,
     url: request.page_url,
-    title: request.page_title || undefined,
+    title: captured ? request.page_title || undefined : undefined,
     full_text: fullText,
+    text_captured: captured,
     requested_since: new Date().toISOString(),
     checked_scope: request.selection ? "paragraph" : "page",
   });
@@ -199,7 +264,7 @@ export async function consumeNoteRequests(): Promise<void> {
     console.log("  none");
     return;
   }
-  const counts = { queued: 0, already_checked: 0, deferred: 0 };
+  const counts = { queued: 0, already_checked: 0, deferred: 0, refused: 0 };
   let failed = 0;
   const detail: string[] = [];
   for (const request of pending) {
@@ -216,13 +281,16 @@ export async function consumeNoteRequests(): Promise<void> {
       detail.push(`     could not read ${request.page_url}: ${err?.message}`);
     }
   }
-  const { queued, already_checked, deferred } = counts;
+  const { queued, already_checked, deferred, refused } = counts;
   console.log(`  ${queued} page${queued === 1 ? "" : "s"} readers asked for ${queued === 1 ? "is" : "are"} now in the queue`);
   if (already_checked > 0) {
     console.log(`  ${already_checked} pointed at a page we had already checked, so we answered without redoing it`);
   }
   if (deferred > 0) {
-    console.log(`  ${deferred} pointed at a page a worker is checking right now, so ${deferred === 1 ? "it waits" : "they wait"} for the next cycle`);
+    console.log(`  ${deferred} pointed at a page a worker is checking right now, or at a post X did not answer for, so ${deferred === 1 ? "it waits" : "they wait"} for the next cycle`);
+  }
+  if (refused > 0) {
+    console.log(`  ${refused} pointed at a post on X that is not public, or that X would not answer for, so we refused ${refused === 1 ? "it" : "them"}`);
   }
   console.log(`  ${failed} could not be read`);
   const detailLog = group(`each of the ${pending.length}`, detail);

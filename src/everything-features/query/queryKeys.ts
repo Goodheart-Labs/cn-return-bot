@@ -7,6 +7,10 @@ export const queryKeys = {
   myVotes: (userId: string | undefined) => ["ownVotes", "notes", userId] as const,
   myNnnVotes: (userId: string | undefined) => ["ownVotes", "nnn", userId] as const,
   sourceDetails: (noteId: string) => ["sourceDetails", noteId] as const,
+  /** Whether and how the extension translates a note for this reader, and
+   *  the translation. Both are made on the device. */
+  noteTranslationPlan: (text: string) => ["noteTranslation", "plan", text] as const,
+  noteTranslation: (text: string, to: string | undefined) => ["noteTranslation", "text", text, to] as const,
   /** Every cached NoteSet, whatever it is scoped to. */
   noteSets: ["noteSet"] as const,
   itemNoteSet: (itemId: string) => ["noteSet", "item", itemId] as const,

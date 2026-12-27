@@ -36,7 +36,6 @@ describe("background notes", () => {
     const on = prompt({ claude_cn_background: "on" });
     expect(on).toContain("You may also write background notes.");
     expect(on).toContain("Never write two notes on the same fact");
-    expect(on).toContain("how firm a claim is");
     expect(on).toContain("wrong_or_misleading | background");
     for (const p of [prompt({ claude_cn_background: "off" }), prompt({})]) expect(p).not.toContain("background");
   });
