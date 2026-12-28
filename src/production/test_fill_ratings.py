@@ -47,6 +47,8 @@ class ReadsOneDay(unittest.TestCase):
         self.asked.append((file_type, partition, date_str))
         if partition == "ratings-00001.tsv" and self.rated_note is None:
             return False
+        if (self.dir / partition).exists():  # as the real one does: a file on disk is kept
+            return True
         note = self.rated_note if partition == "ratings-00001.tsv" else "someone-elses"
         (self.dir / partition).write_text(f"noteId\thelpfulnessLevel\thelpfulClear\n{note}\tHELPFUL\t1\n")
         return True
@@ -64,8 +66,8 @@ class ReadsOneDay(unittest.TestCase):
 
     def test_a_missing_shard_fails(self):
         self.rated_note = None
-        with self.assertRaises(SystemExit):
-            fill_ratings.aggregate_ratings({"n1"}, ("2026/12/26", 5, 2))
+        with self.assertRaisesRegex(SystemExit, "failed to download ratings-00001.tsv"):
+            fill_ratings.aggregate_ratings({"n1", "someone-elses"}, ("2026/12/26", 5, 2))
 
 
 if __name__ == "__main__":
