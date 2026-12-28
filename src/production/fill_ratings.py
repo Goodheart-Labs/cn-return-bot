@@ -96,9 +96,14 @@ def partition_count(file_type: str, prefix: str, date_str: str) -> int:
     until the CDN returns a 404. The dump grows a partition every few months,
     so the number is never hardcoded."""
     index = 0
-    while requests.head(f"{CN_DATA_BASE_URL}/{date_str}/{file_type}/{prefix}-{index:05d}.zip", timeout=120).status_code == 200:
+    while True:
+        status = requests.head(f"{CN_DATA_BASE_URL}/{date_str}/{file_type}/{prefix}-{index:05d}.zip", timeout=120).status_code
+        if status == 404:
+            return index
+        # A 429 or 5xx read as "no more partitions" would make a whole day look partial, or a partial one whole.
+        if status != 200:
+            raise SystemExit(f"HTTP {status} counting {prefix} partitions of {date_str}")
         index += 1
-    return index
 
 
 def newest_complete_day(days: list[tuple[str, int, int]]) -> tuple[str, int, int] | None:
@@ -136,6 +141,7 @@ def ensure_notes_files(date_str: str, count: int) -> None:
     CN_DATA_DIR.mkdir(parents=True, exist_ok=True)
     for index in range(count):
         fname = f"{NOTE_PREFIX}-{index:05d}.tsv"
+        (CN_DATA_DIR / fname).unlink(missing_ok=True)  # a copy left on disk may be another day's
         if not download_and_extract(NOTE_FILE_TYPE, fname, date_str):
             raise SystemExit(f"failed to download {fname} of {date_str}")
 
@@ -194,6 +200,8 @@ def aggregate_ratings(our_note_ids: set[str], dump: tuple[str, int, int] | None)
 
     for fname in rating_files:
         path = CN_DATA_DIR / fname
+        if dump:
+            path.unlink(missing_ok=True)  # a copy left on disk may be another day's
         downloaded_here = False
         if not path.exists():
             if not dump:
