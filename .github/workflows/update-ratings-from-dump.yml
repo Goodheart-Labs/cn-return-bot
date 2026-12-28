@@ -1,13 +1,14 @@
 name: Update Ratings from CN Public Dump
 
-# X publishes the Community Notes daily snapshot with a 48 h delay; the file
-# is typically available a few hours after UTC midnight. Run at 06:00 UTC to
-# stay clear of that window. The runner ingests ~40 GB of ratings TSVs and
-# upserts ~1k–3k rows into note_ratings_from_public_dump, so a few hours of
-# slip on the snapshot release isn't a problem.
+# X publishes the Community Notes daily snapshot with a 48 h delay and uploads
+# its partitions between about 05:45 and 07:00 UTC, not in order. Run at 07:30
+# UTC, after that. The script reads the newest day whose partitions are all
+# there, so a late upload means yesterday's dump, never part of today's. The
+# runner ingests ~40 GB of ratings TSVs and upserts ~12k rows into
+# note_ratings_from_public_dump.
 on:
   schedule:
-    - cron: "0 6 * * *"
+    - cron: "30 7 * * *"
   workflow_dispatch:
 
 permissions:
@@ -30,6 +31,9 @@ jobs:
 
       - name: Install dependencies
         run: pip install requests supabase python-dotenv
+
+      - name: Test the choice of dump
+        run: python -m unittest discover -s src/production -p 'test_*.py'
 
       - name: Update ratings table from CN public dump
         run: python src/production/fill_ratings.py --stream --no-cache

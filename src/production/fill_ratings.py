@@ -31,7 +31,10 @@ from supabase import create_client
 CN_DATA_BASE_URL = "https://ton.twimg.com/birdwatch-public-data"
 CN_DATA_DIR = Path(__file__).resolve().parent / "cn_data"
 CACHE_PATH = Path(__file__).resolve().parent / "_aggregates_cache.json"
-DOWNLOAD_LOOKBACK_DAYS = 7
+# Days of dumps compared to find a complete one. X's CDN takes 5 to 20 seconds
+# to answer for a file older than a day or two, so each further day costs
+# minutes.
+DOWNLOAD_LOOKBACK_DAYS = 4
 
 # The dump grows a partition every few months. Notes went from 2 to 3 in July
 # 2026. We discover the count by probing rather than hardcoding it, so a new
@@ -88,58 +91,53 @@ def download_and_extract(file_type: str, partition: str, date_str: str) -> bool:
     return True
 
 
-def try_download_partition(file_type: str, partition: str) -> bool:
-    """Try today's daily snapshot date first, then walk back one day at a time
-    for up to DOWNLOAD_LOOKBACK_DAYS days."""
-    for days_back in range(DOWNLOAD_LOOKBACK_DAYS):
-        date = datetime.now(timezone.utc) - timedelta(days=days_back)
-        date_str = date.strftime("%Y/%m/%d")
-        if download_and_extract(file_type, partition, date_str):
-            return True
-    return False
+def partition_count(file_type: str, prefix: str, date_str: str) -> int:
+    """How many partitions of one kind a day's dump holds, counted up from 0
+    until the CDN returns a 404. The dump grows a partition every few months,
+    so the number is never hardcoded."""
+    index = 0
+    while requests.head(f"{CN_DATA_BASE_URL}/{date_str}/{file_type}/{prefix}-{index:05d}.zip", timeout=120).status_code == 200:
+        index += 1
+    return index
 
 
-def resolve_dump_date(file_type: str, prefix: str) -> str | None:
-    """Return the most recent snapshot date within the lookback window whose
-    partition 0 exists."""
+def newest_complete_day(days: list[tuple[str, int, int]]) -> tuple[str, int, int] | None:
+    """Pick the dump to read. `days` is (date, note partitions, rating
+    partitions), newest first. X uploads a day's partitions over about an hour
+    and not in order, so the newest day can hold only some of them: on 26 and
+    27 Dec 2026 the job saw 1 and 2 of 9 rating partitions, matched no rating
+    and still passed. A day is complete when it holds as many partitions of
+    each kind as the fullest day in the window."""
+    most_notes = max((notes for _, notes, _ in days), default=0)
+    most_ratings = max((ratings for _, _, ratings in days), default=0)
+    if not most_notes or not most_ratings:
+        return None
+    return next((day for day in days if day[1] == most_notes and day[2] == most_ratings), None)
+
+
+def find_complete_dump() -> tuple[str, int, int]:
+    days = []
     for days_back in range(DOWNLOAD_LOOKBACK_DAYS):
         date_str = (datetime.now(timezone.utc) - timedelta(days=days_back)).strftime("%Y/%m/%d")
-        url = f"{CN_DATA_BASE_URL}/{date_str}/{file_type}/{prefix}-00000.zip"
-        if requests.head(url).status_code == 200:
-            return date_str
-    return None
-
-
-def discover_partition_files(file_type: str, prefix: str) -> list[str]:
-    """Enumerate every partition in the latest dump. This walks the index up
-    from 0 until the CDN returns a 404, so a newly added partition is picked up
-    on its own."""
-    date_str = resolve_dump_date(file_type, prefix)
-    if date_str is None:
-        return []
-    files: list[str] = []
-    index = 0
-    while requests.head(f"{CN_DATA_BASE_URL}/{date_str}/{file_type}/{prefix}-{index:05d}.zip").status_code == 200:
-        files.append(f"{prefix}-{index:05d}.tsv")
-        index += 1
-    return files
+        days.append((date_str, partition_count(NOTE_FILE_TYPE, NOTE_PREFIX, date_str), partition_count(RATING_FILE_TYPE, RATING_PREFIX, date_str)))
+    print("[dump] note and rating partitions per day: " + ", ".join(f"{d} {n}+{r}" for d, n, r in days))
+    day = newest_complete_day(days)
+    if day is None:
+        raise SystemExit(f"no complete dump in the last {DOWNLOAD_LOOKBACK_DAYS} days")
+    print(f"[dump] reading {day[0]}")
+    return day
 
 
 def existing_partition_files(prefix: str) -> list[str]:
     return sorted(p.name for p in CN_DATA_DIR.glob(f"{prefix}-*.tsv"))
 
 
-def ensure_notes_files() -> None:
+def ensure_notes_files(date_str: str, count: int) -> None:
     CN_DATA_DIR.mkdir(parents=True, exist_ok=True)
-    note_files = discover_partition_files(NOTE_FILE_TYPE, NOTE_PREFIX)
-    if not note_files:
-        raise SystemExit("no notes-*.tsv partitions found in the dump")
-    print(f"[notes] dump has {len(note_files)} note partitions")
-    for fname in note_files:
-        if (CN_DATA_DIR / fname).exists():
-            continue
-        if not try_download_partition(NOTE_FILE_TYPE, fname):
-            raise SystemExit(f"failed to download {fname}")
+    for index in range(count):
+        fname = f"{NOTE_PREFIX}-{index:05d}.tsv"
+        if not download_and_extract(NOTE_FILE_TYPE, fname, date_str):
+            raise SystemExit(f"failed to download {fname} of {date_str}")
 
 
 def load_our_note_ids() -> set[str]:
@@ -179,21 +177,18 @@ def empty_agg() -> dict:
     }
 
 
-def aggregate_ratings(our_note_ids: set[str], stream: bool) -> dict[str, dict]:
-    """Walk every ratings partition. In stream mode each shard is downloaded on
-    demand and deleted again after scanning, so we stay under the runner's disk
-    limit."""
+def aggregate_ratings(our_note_ids: set[str], dump: tuple[str, int, int] | None) -> dict[str, dict]:
+    """Walk every ratings partition. Given a dump (stream mode), each shard is
+    downloaded from that one day and deleted again after scanning, so we stay
+    under the runner's disk limit. Without one, read what is on disk."""
     aggregates: dict[str, dict] = defaultdict(empty_agg)
     helpful_tags: list[str] = []
     not_helpful_tags: list[str] = []
     total_rows = 0
     matched_rows = 0
 
-    if stream:
-        rating_files = discover_partition_files(RATING_FILE_TYPE, RATING_PREFIX)
-        if not rating_files:
-            raise SystemExit("no ratings-*.tsv partitions found in the dump")
-        print(f"[ratings] dump has {len(rating_files)} rating partitions")
+    if dump:
+        rating_files = [f"{RATING_PREFIX}-{index:05d}.tsv" for index in range(dump[2])]
     else:
         rating_files = existing_partition_files(RATING_PREFIX)
 
@@ -201,13 +196,13 @@ def aggregate_ratings(our_note_ids: set[str], stream: bool) -> dict[str, dict]:
         path = CN_DATA_DIR / fname
         downloaded_here = False
         if not path.exists():
-            if not stream:
+            if not dump:
                 print(f"[ratings] missing {fname}, skipping")
                 continue
             print(f"[ratings] downloading {fname}...")
-            if not try_download_partition(RATING_FILE_TYPE, fname):
-                print(f"[ratings] failed to download {fname}, skipping")
-                continue
+            # A skipped shard would upsert counts that are too low over good ones.
+            if not download_and_extract(RATING_FILE_TYPE, fname, dump[0]):
+                raise SystemExit(f"failed to download {fname} of {dump[0]}")
             downloaded_here = True
         try:
             with path.open() as f:
@@ -239,6 +234,8 @@ def aggregate_ratings(our_note_ids: set[str], stream: bool) -> dict[str, dict]:
                 path.unlink(missing_ok=True)
                 print(f"[ratings] deleted {fname}")
     print(f"[ratings] total rows scanned: {total_rows:,}, matched: {matched_rows:,}")
+    if not matched_rows:
+        raise SystemExit("no rating matched any of our notes: the dump is incomplete or its format changed")
     return aggregates
 
 
@@ -298,9 +295,12 @@ def main():
         raise SystemExit(f"missing {url_var} / {key_var}")
     client = create_client(url, key)
 
+    dump = None
     if args.stream:
-        ensure_notes_files()
-    dump_date = latest_dump_date_from_disk()
+        dump = find_complete_dump()
+        ensure_notes_files(dump[0], dump[1])
+    # In stream mode the label is the day X published the dump, not the day we fetched it.
+    dump_date = dump[0].replace("/", "-") if dump else latest_dump_date_from_disk()
 
     if CACHE_PATH.exists() and not args.no_cache:
         print(f"[cache] loading aggregates from {CACHE_PATH.name}")
@@ -313,7 +313,7 @@ def main():
         if not our_note_ids:
             raise SystemExit("no notes found for author — check OUR_AUTHOR_IDS and that notes-*.tsv are downloaded")
 
-        aggregates = aggregate_ratings(our_note_ids, stream=args.stream)
+        aggregates = aggregate_ratings(our_note_ids, dump)
         print(f"\nNotes with at least one rating: {len(aggregates):,}\n")
         rows = build_upsert_rows(aggregates, dump_date)
         with CACHE_PATH.open("w") as f:
