@@ -1,7 +1,11 @@
 """Run from repo root: python -m unittest discover -s src/production -p 'test_*.py'"""
 
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
 
+import fill_ratings
 from fill_ratings import newest_complete_day
 
 
@@ -27,6 +31,41 @@ class NewestCompleteDay(unittest.TestCase):
     def test_nothing_to_read(self):
         self.assertIsNone(newest_complete_day([("2026/12/27", 0, 0)]))
         self.assertIsNone(newest_complete_day([]))
+
+
+class ReadsOneDay(unittest.TestCase):
+    """The stream path with a downloader that writes small files instead of fetching 40 GB."""
+
+    def setUp(self):
+        self.dir = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(mock.patch.object(fill_ratings, "CN_DATA_DIR", self.dir))
+        self.asked = []
+        self.rated_note = "n1"
+        self.enterContext(mock.patch.object(fill_ratings, "download_and_extract", self.download))
+
+    def download(self, file_type, partition, date_str):
+        self.asked.append((file_type, partition, date_str))
+        if partition == "ratings-00001.tsv" and self.rated_note is None:
+            return False
+        note = self.rated_note if partition == "ratings-00001.tsv" else "someone-elses"
+        (self.dir / partition).write_text(f"noteId\thelpfulnessLevel\thelpfulClear\n{note}\tHELPFUL\t1\n")
+        return True
+
+    def test_every_shard_comes_from_the_chosen_day_and_a_stale_copy_is_replaced(self):
+        (self.dir / "ratings-00000.tsv").write_text("noteId\thelpfulnessLevel\nn1\tNOT_HELPFUL\n")
+        aggregates = fill_ratings.aggregate_ratings({"n1"}, ("2026/12/26", 5, 2))
+        self.assertEqual(self.asked, [("noteRatings", "ratings-00000.tsv", "2026/12/26"), ("noteRatings", "ratings-00001.tsv", "2026/12/26")])
+        self.assertEqual((aggregates["n1"]["helpful_count"], aggregates["n1"]["not_helpful_count"]), (1, 0))
+        self.assertEqual(list(self.dir.iterdir()), [])
+
+    def test_no_match_fails(self):
+        with self.assertRaises(SystemExit):
+            fill_ratings.aggregate_ratings({"not-in-the-dump"}, ("2026/12/26", 5, 2))
+
+    def test_a_missing_shard_fails(self):
+        self.rated_note = None
+        with self.assertRaises(SystemExit):
+            fill_ratings.aggregate_ratings({"n1"}, ("2026/12/26", 5, 2))
 
 
 if __name__ == "__main__":
