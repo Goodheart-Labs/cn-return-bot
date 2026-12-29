@@ -408,7 +408,7 @@ export default defineBackground(() => {
     void trackDailyActivity();
   });
 
-  browser.contextMenus.onClicked.addListener((info, tab) => {
+  browser.contextMenus?.onClicked.addListener((info, tab) => {
     if (info.menuItemId === REQUEST_MENU_ID && tab != null) {
       void askWhyThenRequest(tab, info.selectionText ?? "");
       return;
