@@ -369,7 +369,7 @@ export function YoutubeOverlayApp({ itemId, projectSlug, video, player }: {
               {!playheadAtClaim && <PlayFromButton seconds={group.startSeconds} onPlay={() => playFromClaim(group)} />}
             </>
           }
-          dismissLabel="Dismiss for this video"
+          dismissLabel="Close"
           onDismiss={dismiss}
           onPlaced={({ left, top, width }) => setPlacement({ left, top, width })}
           restingStyle={placement ?? { left: playerBox.right - PLAYER_EDGE_INSET_PX, top: playerBox.centreY, width: NOTE_POPOVER_WIDTH, transform: "translate(-100%, -50%)" }}
