@@ -41,6 +41,6 @@ describe("a passage the database would refuse is refused before the draft is sav
   test("the prompt says where the passage comes from and that a refused draft is sent again", () => {
     const prompt = postPrompt({ item: { id: "i1" } as never, dir: "/d", runDir: "/r", picks: {}, asked: { requests: [] } as never });
     expect(prompt).toContain("below its title and byline, the shortest span of at least 20 characters");
-    expect(prompt).toContain("If it says a draft was not saved, change what it names and run it again.");
+    expect(prompt).toContain("If it says a draft was not saved, do what its message says.");
   });
 });
