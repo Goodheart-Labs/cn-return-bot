@@ -128,10 +128,10 @@ export function postPrompt(params: { item: QueueItem; dir: string; runDir: strin
 
 The post is in ${dir}. post.md is its text, and meta.json holds its item id (${item.id}), address and creator. For a video, cues.json holds the caption timings. Your run folder is ${runDir}. Write every file there, and tell your subagents to do the same. ${imageRule()}
 
-To save a note, write a JSON file to your run folder and run \`bun run claude-notes draft <file>\` from ${REPO}. A draft with outcome "note" goes up on commonnotes.net at once as an AI note. So run the command exactly once per draft, with no other arguments.
+To save a note, write a JSON file to your run folder and run \`bun run claude-notes draft <file>\` from ${REPO}. A draft with outcome "note" goes up on commonnotes.net at once as an AI note. So run the command exactly once per draft, with no other arguments. If it says a draft was not saved, do what its message says.
 
 { "itemId": "${item.id}",
-  "passage": "<copied verbatim from post.md, the shortest span that carries the claim>",
+  "passage": "<copied verbatim from the text of post.md below its title and byline, the shortest span of at least 20 characters that carries the claim>",
   "claim": "<the passage's claim in neutral self-contained words>",
   "kind": "small_mistake | missing_context | wrong_or_misleading${withBackground(picks) ? " | background" : ""}",
   "outcome": "note | no_note_needed | too_hard",
