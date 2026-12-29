@@ -447,6 +447,12 @@ const MENU_ROW_CSS = `
   margin: 8px 0 0;
   border-width: 1px 0 0;
 }
+/* YouTube sometimes draws a divider after its last action. */
+[has-separator] + [${GROUP_ATTRIBUTE}][data-cn-position="bottom"] {
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
 html[dark] [${GROUP_ATTRIBUTE}] {
   --cn-menu-ink: #f1f1f1;
   --cn-menu-hover: rgba(255, 255, 255, 0.1);
