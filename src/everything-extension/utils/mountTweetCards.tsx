@@ -8,7 +8,7 @@ import { TweetNotes } from "../components/TweetNotes";
 import { createOverlayUi } from "./overlayUi";
 import { isPageDark, observePageTheme } from "./pageTheme";
 import { getNoteDisplay, onNoteDisplayChanged, X_NOTE_DISPLAY_SETTING } from "./settings";
-import { cardSpot, tweetsIn } from "./tweets";
+import { placeTweetCard, tweetsIn } from "./tweets";
 
 // X adds and removes tweets as the reader scrolls, and reuses their elements,
 // so the page is read again after every change, a little later.
@@ -61,10 +61,7 @@ export async function mountTweetCards(ctx: ContentScriptContext, hasNote: (tweet
       position: "inline",
       anchor: () => articleOf.get(tweetId),
       append(article, host) {
-        const spot = cardSpot(article, tweetId);
-        host.toggleAttribute("data-in-column", !!spot);
-        if (spot) spot.before(host);
-        else article.append(host);
+        placeTweetCard(article, host, tweetId, location.href);
       },
       // Runs again each time the card is moved into a tweet X drew anew. The
       // container and its React root stay the same, with the card in them.
@@ -128,9 +125,9 @@ export async function mountTweetCards(ctx: ContentScriptContext, hasNote: (tweet
       const card = cards.get(tweetId);
       if (!card) {
         if (notes.length) void mount(tweetId);
-      } else if (card.mounted && !article.contains(card.mounted.host)) {
-        // X drew the tweet again, or our element went with the old drawing.
-        card.mounted.remount();
+      } else if (card.mounted) {
+        if (!article.contains(card.mounted.host)) card.mounted.remount();
+        else placeTweetCard(article, card.mounted.host, tweetId, location.href);
       }
     }
     if (missing.size) lookUp([...missing]);

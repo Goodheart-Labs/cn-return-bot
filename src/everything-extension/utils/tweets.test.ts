@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { parseHTML } from "linkedom";
-import { cardSpot, tweetOf, tweetsIn } from "./tweets";
+import { cardSpot, placeTweetCard, tweetOf, tweetsIn } from "./tweets";
 
 const body = (html: string) => parseHTML(`<html><body>${html}</body></html>`).document;
 
@@ -49,25 +49,75 @@ describe("a tweet that links more than one tweet", () => {
 });
 
 describe("where our card goes in a tweet", () => {
+  test("a timeline header with its own text never gets the card, even when X shows a note", () => {
+    const article = body(`<article>
+      <div><a href="/alice">Alice</a><span dir="ltr">·</span><span><a href="/alice/status/222">Dec 28</a></span></div>
+      <div>
+        <div dir="auto" lang="en">The post</div>
+        <div id="context"><div dir="auto">Readers added context</div><button>Rate it</button></div>
+        <div id="counts"><div role="group"></div></div>
+      </div>
+    </article>`).querySelector("article")!;
+    const spot = cardSpot(article, "222", "https://x.com/home");
+    expect(spot?.id).toBe("counts");
+    expect(spot?.previousElementSibling?.id).toBe("context");
+  });
+
+  test("a reply stays in timeline layout on another post's page, even without a language tag", () => {
+    const article = body(`<article>
+      <div><span dir="auto">Alice</span><a href="/alice/status/222">3h</a></div>
+      <div><div dir="auto">The reply</div><div id="counts" role="group"></div></div>
+    </article>`).querySelector("article")!;
+    expect(cardSpot(article, "222", "https://x.com/bob/status/111")?.id).toBe("counts");
+  });
+
+  test("on the post's own page the card follows X's note and precedes the timestamp", () => {
+    const article = body(`<article>
+      <div dir="auto" lang="en">The post</div>
+      <div id="context">Readers added context</div>
+      <div id="posted"><a href="/alice/status/222">3:41 PM</a></div>
+      <div role="group"></div>
+    </article>`).querySelector("article")!;
+    const spot = cardSpot(article, "222", "https://x.com/alice/status/222");
+    expect(spot?.id).toBe("posted");
+    expect(spot?.previousElementSibling?.id).toBe("context");
+  });
+
+  test("a late Community Note moves the existing card below it", () => {
+    const document = body(`<article><div dir="auto">Post</div><div role="group"></div></article>`);
+    const article = document.querySelector("article")!;
+    const counts = article.lastElementChild!;
+    const host = document.createElement("common-notes-tweet");
+    const place = () => placeTweetCard(article, host, "222", "https://x.com/home");
+    place();
+    const context = document.createElement("div");
+    counts.before(context);
+    place();
+    place();
+    expect(host.previousElementSibling).toBe(context);
+    expect(host.nextElementSibling).toBe(counts);
+    expect(host.hasAttribute("data-in-column")).toBe(true);
+  });
+
   test("a timeline tweet with a video: above the counts, not above the player", () => {
     const article = body(`<article><div><a href="/alice"><img alt="@alice"></a><a href="/alice/status/222">3h</a></div><div><div dir="auto">Look at this</div><div id="media"><div role="group" aria-label="Video"></div></div><div id="counts"><div role="group"></div></div></div></article>`).querySelector("article")!;
-    expect(cardSpot(article, "222")?.id).toBe("counts");
+    expect(cardSpot(article, "222", "https://x.com/home")?.id).toBe("counts");
   });
 
   test("a time in the words, which X links to the tweet itself, is not the line with the time it was posted", () => {
     const article = body(`<article><a href="/alice"><img alt="@alice"></a><div><div dir="auto" lang="en">Tomorrow at <span><a href="/alice/status/222?t=540">9:00</a></span> AM</div><div id="posted"><a href="/alice/status/222">6:43 PM</a></div><div role="group"></div></div></article>`).querySelector("article")!;
-    expect(cardSpot(article, "222")?.id).toBe("posted");
+    expect(cardSpot(article, "222", "https://x.com/alice/status/222")?.id).toBe("posted");
   });
 
   test("an edited tweet's own page, where the time links to the tweet's history", () => {
     const document = body(`<article><a href="/alice"><img alt="@alice"></a><div><div dir="auto" lang="en">Words</div><div id="posted"><a href="/alice/status/222/history">Last edited 2:04 AM</a></div><div role="group"></div></div></article>`);
     const [tweet] = tweetsIn(document, "https://x.com/alice/status/222");
     expect(tweet?.url).toBe("https://x.com/alice/status/222");
-    expect(cardSpot(tweet!.article, "222")?.id).toBe("posted");
+    expect(cardSpot(tweet!.article, "222", tweet!.url)?.id).toBe("posted");
   });
 
   test("a tweet without words has no spot, and the card goes at its end", () => {
     const article = body(`<article><a href="/alice"><img alt="@alice"></a><a href="/alice/status/222">3h</a><div role="group"></div></article>`).querySelector("article")!;
-    expect(cardSpot(article, "222")).toBeNull();
+    expect(cardSpot(article, "222", "https://x.com/home")).toBeNull();
   });
 });
