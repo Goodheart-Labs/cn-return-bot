@@ -128,7 +128,9 @@ export function contextParagraph(postText: string | null, passage: string): stri
 
 const MIN_PASSAGE_CHARS = 20;
 const MAX_PASSAGE_CHARS = 3000;
-const squashed = (text: string) => text.toLowerCase().replace(/\s+/g, " ");
+/** Lowercased as Postgres lowercases: a capital sigma is always σ and a
+ *  dotted capital I is a plain i, where JavaScript writes ς and i plus a dot. */
+const squashed = (text: string) => text.toLowerCase().replace(/\u03c2/g, "\u03c3").replace(/i\u0307/g, "i").replace(/\s+/g, " ");
 
 /** Why the database would refuse to post a note on this passage, in words the
  *  writer can act on, or null. The rule is everything_post_note's (migration
@@ -136,13 +138,14 @@ const squashed = (text: string) => text.toLowerCase().replace(/\s+/g, " ");
  *  space ignored. The title is not part of that text, though post.md shows
  *  it. This check is never stricter than the database's, which still decides. */
 export function passageRefusal(postText: string | null, passage: string): string | null {
+  if (!postText?.trim()) return "we hold no text of this post, so no note can be posted on it. Do not send this draft again";
   const trimmed = passage.replace(/^ +| +$/g, "");
   const length = [...trimmed].length;
   if (length < MIN_PASSAGE_CHARS || length > MAX_PASSAGE_CHARS) {
-    return `its passage is ${length} characters and a note needs ${MIN_PASSAGE_CHARS} to ${MAX_PASSAGE_CHARS}. Copy a span of that length from post.md that holds the claim`;
+    return `its passage is ${length} characters and a note needs ${MIN_PASSAGE_CHARS} to ${MAX_PASSAGE_CHARS}. Copy a span of that length from post.md that holds the claim, and run the command again`;
   }
-  if (!squashed(postText ?? "").includes(squashed(trimmed).trim())) {
-    return "its passage is not in the post's text. The title and the lines above the text in post.md are not part of it. Copy the passage exactly from the text below them";
+  if (!squashed(postText).includes(squashed(trimmed).trim())) {
+    return "its passage is not in the post's text. The title and the lines above the text in post.md are not part of it. Copy the passage exactly from the text below them, and run the command again";
   }
   return null;
 }
@@ -250,7 +253,7 @@ export async function addDraft(draft: NewDraft): Promise<DraftRow> {
   // Before the insert, so a note that cannot be posted leaves no draft stuck
   // in posting and the writer can send it again with a passage that holds.
   const unpostable = draft.outcome === "note" ? passageRefusal((await readItem(draft.itemId)).full_text, draft.passage) : null;
-  if (unpostable) throw new Error(`This draft was not saved, because ${unpostable}, and run the command again.`);
+  if (unpostable) throw new Error(`This draft was not saved, because ${unpostable}.`);
   const row = unwrap(
     await db()
       .from("everything_claude_drafts")
