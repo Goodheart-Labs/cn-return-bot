@@ -11,7 +11,7 @@ import { fetchProgressSnapshot } from "@cn/core/requestProgressController";
 import { authorFeedStatusForTab, type AuthorFeedStatus } from "../../utils/authorFeed";
 import { getLiveRequest, removeLiveRequest, saveLiveRequest, type LiveRequest } from "../../utils/liveRequests";
 import { fetchPageNotes, noteCounts, type NoteCounts } from "../../utils/claimGroups";
-import { genericScriptId } from "../../utils/genericScript";
+import { registeredGenericHostnames } from "../../utils/genericScript";
 import { resolveReaderCanonical } from "../../utils/readerCanonical";
 import { priorityActiveLabel, type CreatorTarget } from "../../utils/creatorTarget";
 import { buildPriorityAction, headline } from "../../utils/pageStatus";
@@ -94,8 +94,8 @@ type PageAccess = "on" | "syncing";
 async function loadPageAccess(origin: string): Promise<PageAccess> {
   const hostname = new URL(origin).hostname;
   if (STATIC_SITE_HOSTNAME.test(hostname)) return "on";
-  const scripts = await browser.scripting.getRegisteredContentScripts({ ids: [genericScriptId(hostname)] }).catch(() => []);
-  return scripts.length > 0 ? "on" : "syncing";
+  const registered = await registeredGenericHostnames().catch((): string[] => []);
+  return registered.includes(hostname) ? "on" : "syncing";
 }
 
 function usePageAccess(state: PageState): PageAccess | null {

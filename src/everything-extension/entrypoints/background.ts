@@ -17,7 +17,7 @@ import { mergeCoveredUrls, parseSyncState, planSync } from "../utils/notedSitesS
 import { syncNotedTweets, X_OPENED_MESSAGE_TYPE } from "../utils/notedTweets";
 import { fetchNotedTweetIds } from "@cn/core/tweetNotes";
 import { PRIORITIZED_CREATOR_URLS_KEY } from "../utils/prioritizedCreators";
-import { GENERIC_SCRIPT_PREFIX, SUBSTACK_DOMAIN_MESSAGE_TYPE, hostnamePattern, registerGenericScripts, genericScriptId } from "../utils/genericScript";
+import { SUBSTACK_DOMAIN_MESSAGE_TYPE, hostnamePattern, registeredGenericHostnames, setGenericHostnames } from "../utils/genericScript";
 import { CHECK_PAGE_MESSAGE_TYPE, saveLiveRequest, type CheckPageMessage } from "../utils/liveRequests";
 import { capturePageFromTab } from "../utils/pageCapture";
 import { VISIT_MESSAGE_TYPE, writeVisit, type VisitMessage } from "../utils/linkVisits";
@@ -45,20 +45,15 @@ function genericHostnames(urls: string[]): string[] {
     try {
       const { protocol, hostname } = new URL(url);
       if (!/^https?:$/.test(protocol) || STATIC_SITE_HOSTNAME.test(hostname)) continue;
+      // Chrome drops a trailing dot from a match pattern, so a hostname with
+      // one would look new on every sync.
+      if (hostname.endsWith(".")) continue;
       hostnames.add(hostname);
     } catch {
       // The entry is not a parseable URL, so it covers no website.
     }
   }
   return [...hostnames];
-}
-
-async function registeredGenericHostnames(): Promise<string[]> {
-  const scripts = await browser.scripting.getRegisteredContentScripts();
-  return scripts
-    .map((s) => s.id)
-    .filter((id) => id.startsWith(GENERIC_SCRIPT_PREFIX))
-    .map((id) => id.slice(GENERIC_SCRIPT_PREFIX.length));
 }
 
 /** Registering a script only affects future page loads. So tabs that are
@@ -90,13 +85,13 @@ async function addGenericHosts(urls: string[]): Promise<string[]> {
   const have = new Set(existing);
   const toAdd = genericHostnames(urls).filter((hostname) => !have.has(hostname));
   if (toAdd.length) {
-    await registerGenericScripts(toAdd);
+    await setGenericHostnames([...existing, ...toAdd]);
     await injectIntoOpenTabs(toAdd);
   }
   return existing;
 }
 
-/** Keep the generic content-script registrations in step with the covered
+/** Keep the generic content-script registration in step with the covered
  *  sites. A newly covered site goes live on existing installs on the next
  *  sync, straight from the database, without a store update. This also caches
  *  the list of covered pages and the note counts behind the listing badges.
@@ -138,10 +133,7 @@ async function syncNotedSites() {
       });
       const wanted = new Set(genericHostnames(urls));
       const existing = await addGenericHosts(urls);
-      const toRemove = existing.filter((hostname) => !wanted.has(hostname));
-      if (toRemove.length) {
-        await browser.scripting.unregisterContentScripts({ ids: toRemove.map(genericScriptId) });
-      }
+      if (existing.some((hostname) => !wanted.has(hostname))) await setGenericHostnames([...wanted]);
       // Only a sync that got both whole lists counts as full; otherwise the next tick is full again.
       if (counts) await browser.storage.local.set({ [SYNC_STATE_KEY]: { fullAt: startedAt, lastAt: startedAt } });
     }
