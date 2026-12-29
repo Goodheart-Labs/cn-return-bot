@@ -30,7 +30,7 @@ import { recordClaudeRun } from "../store";
 import { DRAIN_FILE, mayStartClaudes, POSTS_ONLY, weeklyUsage } from "./planUsage";
 import { createScheduler } from "./scheduler";
 import { runUsage } from "./runUsage";
-import { claudeFailure, RUNS_DIR, sessionAlive, startSession, stopSession } from "./session";
+import { claudeFailure, requireRunSettings, RUNS_DIR, sessionAlive, startSession, stopSession } from "./session";
 
 const POLL_MS = 30_000;
 /** Run folders older than this are deleted. By then their job is closed and
@@ -98,6 +98,7 @@ function imageLogText(): string {
   return "and its Claudes may open images, each screened first";
 }
 
+requireRunSettings();
 console.log(`Claude note writer runner started in ${REPO}, running ${KINDS.map((kind) => kind.name).join(", ")}, ${imageScreenOn() ? "with" : "without"} the image screen, ${imageLogText()}`);
 for (;;) {
   refreshExamples();

@@ -15,6 +15,13 @@ const CLAUDE_BIN = process.env.CN_CLAUDE_BIN ?? path.join(homedir(), ".local/bin
  *  keep it from reading the keys and from changing the checkouts. The default
  *  is the ai-box's path, where Nathan's guard hook lived. */
 const RUN_SETTINGS = process.env.CN_RUN_SETTINGS ?? "/srv/ai-box/run-settings.json";
+
+/** Stops the runner on a computer whose settings file is missing. Without the
+ *  file `guardedSettingsFile` still writes the image hook, so every Claude
+ *  would start without the computer's own rules and nothing would say so. */
+export function requireRunSettings(file = RUN_SETTINGS): void {
+  if (!existsSync(file)) throw new Error(`The run settings file ${file} is missing (CN_RUN_SETTINGS). The runner's Claudes would start without this computer's rules.`);
+}
 const ENV_FILE = process.env.CN_ENV_FILE ?? "/etc/cn-notes/env";
 /** The config folder of the notewriter's Claude account, or undefined for the
  *  login in the home folder, as on hq. */
