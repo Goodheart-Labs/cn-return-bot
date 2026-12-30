@@ -36,11 +36,17 @@ export interface FeedEntry {
   publishedTime?: string;
 }
 
+/** The words of Substack's subscribe box, which the publication writes itself. */
+const SUBSCRIBE_CAPTION = /<p class="cta-caption">[\s\S]*?<\/p>/g;
+
 export const substackEntries = (posts: FeedPost[]): FeedEntry[] =>
   posts
     // A paid post's body is only the free preview. Nathan enqueues paid posts
     // by hand with their full text.
     .filter((p) => !p.paywalled)
+    // A video or podcast post can have a subscribe box as its whole body. The
+    // recording is not read, so the writer would get that one line to check.
+    .filter((p) => htmlToText(p.bodyHtml.replace(SUBSCRIBE_CAPTION, "")) !== "")
     .map((p) => ({
       source: "substack",
       url: p.url,
