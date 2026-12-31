@@ -18,8 +18,8 @@
 --
 -- notewriter_next_post_or_back_catalogue is notewriter_next_post, and only
 -- when that answers queue_empty (the notewriter is due and no listed post
--- waits for it) does it mark the top stored post (back_catalogue_at) and
--- reserve it in the same transaction. So an old post never stands on the
+-- waits for it) does it reserve the top stored post and mark it
+-- (back_catalogue_at) in the same transaction. So an old post never stands on the
 -- list, a new post is always taken first, and the notewriter's own pace
 -- (every_minutes) spaces old posts as it spaces new ones. A post is taken
 -- once: a failed check leaves the mark, and the reader rule of migration 211
@@ -74,14 +74,15 @@ declare
 begin
   if v_answer ->> 'reason' is distinct from 'queue_empty' then return v_answer; end if;
   select * into w from everything_notewriters where id = p_notewriter;
-  -- Another caller may mark the same post first, so it tries the next few.
+  -- Another notewriter may reserve the same post first, so it tries the next
+  -- few. Only a post it did reserve is marked.
   for attempt in 1..3 loop
     v_item := everything_back_catalogue_next();
     exit when v_item is null;
-    update everything_items set back_catalogue_at = now() where id = v_item and back_catalogue_at is null;
-    if found then
-      v_reserved := everything_reserve(w, v_item, 1);
-      if v_reserved ->> 'kind' = 'reserved' then return everything_v1_post(v_reserved); end if;
+    v_reserved := everything_reserve(w, v_item, 1);
+    if v_reserved ->> 'kind' = 'reserved' then
+      update everything_items set back_catalogue_at = now() where id = v_item;
+      return everything_v1_post(v_reserved);
     end if;
   end loop;
   return v_answer;

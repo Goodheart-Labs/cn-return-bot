@@ -94,6 +94,15 @@ begin
   r := r || jsonb_build_object('taken_once_and_only_eligible_posts', x ->> 'reason' = 'queue_empty',
                                'exactly_the_four_marked', (select count(*) = 4 from everything_items where back_catalogue_at is not null));
 
+  -- A post another notewriter of the team holds is neither taken nor marked.
+  update everything_items set caption_cues = '[]' where id = old_video;
+  insert into everything_reservations (item_id, notewriter_id, place, requested, deadline) values (old_video, 'claude-devbox', 1, false, now() + interval '1 hour');
+  update everything_items set list_team_count = 0 where id = old_video;
+  x := notewriter_next_post_or_back_catalogue('old-bot');
+  r := r || jsonb_build_object('held_post_is_left_alone', x ->> 'reason' = 'queue_empty'
+                                 and (select back_catalogue_at is null from everything_items where id = old_video));
+  delete from everything_reservations where item_id = old_video;
+
   -- A video counts once it has its captions.
   update everything_items set caption_cues = '[]' where id = old_video;
   x := notewriter_next_post_or_back_catalogue('old-bot');
