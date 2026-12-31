@@ -25,7 +25,7 @@ const MAX_REASON_LENGTH = 200;
 const MAX_WARNINGS_LENGTH = 600;
 
 /** The words in an item's error that say its source could not be reached. The
- *  retry sweep finds such items by them (fetchRetryableErrorItems), so they
+ *  retry sweep finds such items by them (dueRetries), so they
  *  must stay in the message of YoutubeUnreachableError. */
 export const SOURCE_UNREACHABLE_TEXT = "could not be reached";
 
