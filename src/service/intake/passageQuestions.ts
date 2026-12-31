@@ -1,6 +1,5 @@
 import type OpenAI from "openai";
 import { getSupabaseClient } from "../../api/supabaseClient";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { ALL_FEATURES, enabledFeatures, type FeatureId } from "../../everything-core/minisiteFeatures";
 import { MAX_READER_NOTE_LENGTH, parseOpusDraft, QUESTION_BUDGET_ERROR, type OpusDraft, type PassageQuestion } from "../../everything-core/passageHighlights";
 import { requestBudgetExhausted } from "../../everything/spendCap";
@@ -84,13 +83,6 @@ export function askOpusSetup(features: ReadonlySet<FeatureId>): { system: string
   return { system, tools };
 }
 
-/** The features of the minisite the question was asked on. A question whose
- *  minisite was deleted after it was asked gets every feature. */
-async function questionFeatures(db: SupabaseClient, itemId: string): Promise<ReadonlySet<FeatureId>> {
-  const minisite = checked(await db.from("everything_minisites").select("features").eq("item_id", itemId).maybeSingle()) as { features: string[] } | null;
-  return enabledFeatures(minisite?.features ?? ALL_FEATURES);
-}
-
 function draftFromCall(name: string, args: Record<string, unknown>): OpusDraft | null {
   switch (name) {
     case "draft_note": return parseOpusDraft({ kind: "note", text: args.text });
@@ -115,11 +107,14 @@ export async function answerPassageQuestion(question: PassageQuestion, deps = {
     if (await deps.budgetExhausted()) throw new Error(QUESTION_BUDGET_ERROR);
     const row = checked(await db.from("everything_items").select("id, title, url, full_text, text_captured").eq("id", question.item_id).single());
     if (!row) throw new Error("Article no longer available");
+    const minisite = checked(await db.from("everything_minisites").select("features").eq("item_id", question.item_id).maybeSingle()) as { features: string[] } | null;
+    // A page a reader's device sent is answered only on a minisite, which shows its article to everyone.
+    if (row.text_captured && !minisite) throw new Error("Article no longer available");
     const item = await withCapturedText(db, row);
     const history = checked(await db.from("everything_passage_questions").select("question, answer")
       .eq("item_id", question.item_id).eq("author_id", question.author_id).eq("passage", question.passage)
       .eq("status", "done").lt("created_at", question.created_at).order("created_at", { ascending: false }).limit(10));
-    const { system, tools } = askOpusSetup(await questionFeatures(db, question.item_id));
+    const { system, tools } = askOpusSetup(enabledFeatures(minisite?.features ?? ALL_FEATURES));
     const offered = new Set(tools.map(functionName));
     const messages: OpenAI.ChatCompletionMessageParam[] = [
       { role: "system", content: `${system} Today is ${new Date().toISOString().slice(0, 10)}.` },
