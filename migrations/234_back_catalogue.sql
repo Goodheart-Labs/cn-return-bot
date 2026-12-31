@@ -10,11 +10,12 @@
 -- read and no caption read.
 --
 -- What a check earns (spaces/nathan common-notes/probes/back_catalogue.sql,
--- pools as they stood on 2026-12-03, 12-10 and 12-17, readers who first opened
--- the post in the 14 days after): in the order below the first 100 posts drew
--- 23 to 49 readers, the first 1,000 drew 7 to 13 per 100, the rest 1 to 2 per
--- 100. A new post draws about 87 per 100. Ordering by creator first, as asked,
--- drew 8 to 20 for the first 100, so the post's own readers come first here.
+-- pools as they stood on 2026-12-03, 12-10 and 12-17, different readers who
+-- opened the post in the 14 days after): in the order below the first 100
+-- posts drew 30 to 68 readers, the first 1,000 drew 9 to 17 per 100, the rest
+-- 1 to 2 per 100. A new post draws about 87 per 100. Ordering by creator
+-- first, as asked, drew 11 to 23 for the first 100, so the post's own readers
+-- come first here.
 --
 -- notewriter_next_post_or_back_catalogue is notewriter_next_post, and only
 -- when that answers queue_empty (the notewriter is due and no listed post
