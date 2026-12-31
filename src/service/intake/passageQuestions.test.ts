@@ -10,7 +10,7 @@ const question: PassageQuestion = {
   draft_outcome: null, draft_posted_id: null,
 };
 
-function setup(calls: { name: string; args: unknown }[] = [], options: { budget?: boolean; answer?: string; searches?: number; minisiteFeatures?: string[] } = {}) {
+function setup(calls: { name: string; args: unknown }[] = [], options: { budget?: boolean; answer?: string; searches?: number; minisiteFeatures?: string[]; captured?: boolean } = {}) {
   const writes: { table: string; values: Record<string, unknown> }[] = [];
   const reads: { table: string; field: string; value: unknown }[] = [];
   const db = { from(table: string) {
@@ -21,7 +21,7 @@ function setup(calls: { name: string; args: unknown }[] = [], options: { budget?
       insert(values: Record<string, unknown>) { writes.push({ table, values }); return query; },
       eq(field: string, value: unknown) { reads.push({ table, field, value }); return query; },
       lt: () => query, order: () => query, limit: () => query,
-      single: () => Promise.resolve({ data: { title: "Grid article", url: "https://example.com/grid", full_text: "body ".repeat(20000) }, error: null }),
+      single: () => Promise.resolve({ data: { title: "Grid article", url: "https://example.com/grid", full_text: "body ".repeat(20000), text_captured: !!options.captured }, error: null }),
       maybeSingle: () => Promise.resolve({ data: table === "everything_minisites" && options.minisiteFeatures ? { features: options.minisiteFeatures } : null, error: null }),
       then(resolve: (result: unknown) => unknown) { return Promise.resolve(resolve({ data: update ? null : [{ question: "Earlier question", answer: "Earlier answer" }], error: null })); },
     };
@@ -87,6 +87,16 @@ test("budget exhaustion avoids the LLM and reports the specified error", async (
   await answerPassageQuestion(question, deps);
   expect(complete).not.toHaveBeenCalled();
   expect(writes.at(-1)?.values).toMatchObject({ status: "error", error: "Daily budget reached", cost_usd: 0 });
+});
+
+test("a page a reader's device sent is answered only on a minisite", async () => {
+  const off = setup([], { captured: true });
+  await answerPassageQuestion(question, off.deps);
+  expect(off.complete).not.toHaveBeenCalled();
+  expect(off.writes.at(-1)?.values).toMatchObject({ status: "error" });
+  const on = setup([], { captured: true, minisiteFeatures: [...ALL_FEATURES] });
+  await answerPassageQuestion(question, on.deps);
+  expect(on.complete).toHaveBeenCalled();
 });
 
 test("the agent may search the web as often as it likes", async () => {
