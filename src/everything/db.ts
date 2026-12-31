@@ -5,7 +5,6 @@ import { getSupabaseClient } from "../api/supabaseClient";
 import { withCapturedText } from "./capturedText";
 import { extractYoutubeVideoId } from "../everything-core/pageUrls";
 import { fetchAllRows, fetchInBatches } from "../everything-core/paging";
-import { SOURCE_UNREACHABLE_TEXT } from "../pipeline/media/youtubeCaptions";
 import { stripNullChars } from "../utils/stripNullChars";
 import type { CanonicalFeed } from "./feedUrls";
 import type { FeedPacingSnapshot, MeanCostRule } from "./pacing";
@@ -351,55 +350,30 @@ export interface RetryableErrorItem {
   title: string | null;
   published_at: string | null;
   retries: number;
+  error: string | null;
+  processed_at: string | null;
+  created_at: string;
   feed_url: string | null;
 }
 
-/** How old an item may be and still get attempts beyond its listed ones
- *  because its source could not be reached. */
-const SOURCE_DOWN_RETRY_DAYS = 7;
-
-/** Returns the errored items that are due another attempt. Since the list
- *  (GOO-791) only a post the intake service could not read ends in error, so
- *  this is how a page that was down is read again. `waitHours[n]` is how long an item that has been retried n times
- *  waits after its last failure, so an item retried as often as the list is
- *  long is never returned. The wait spaces the attempts out. Without it a
- *  failure whose cause lasts a while, say a broken proxy or an exhausted API
- *  key, would burn every retry within minutes and the item would be dead
- *  again before the cause clears.
- *
- *  An item whose source could not be reached is returned beyond the list too,
- *  every time the list's last wait has passed, until the item is
- *  SOURCE_DOWN_RETRY_DAYS old. Such a failure says nothing about the page. On
- *  2026-11-17 the YouTube proxy ran out of traffic for more than 20 hours, and
- *  8 of the 20 videos reader demand had queued spent every attempt on it, so
- *  they would have stayed in error after the proxy came back.
- *
- *  Only a post the list can still show is retried: a requested post, or one
- *  whose list day is `listedFrom` or later. An older post is never listed
- *  again, so another attempt would only move it from error to queued. */
-export async function fetchRetryableErrorItems(waitHours: readonly number[], listedFrom: string): Promise<RetryableErrorItem[]> {
-  const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3600_000).toISOString();
-  const due = waitHours.map((hours, retries) => `and(retries.eq.${retries},processed_at.lt."${hoursAgo(hours)}")`);
+/** Returns the errored posts the list can still show: a requested post, or
+ *  one whose list day is `listedFrom` or later. An older post is never listed
+ *  again, so another attempt would only move it from error to queued. Since
+ *  the list (GOO-791) only a post the intake service could not read ends in
+ *  error. Which of these are due another attempt is decided by dueForRetry
+ *  (retries.ts). */
+export async function fetchErroredListableItems(listedFrom: string): Promise<RetryableErrorItem[]> {
   type Row = Omit<RetryableErrorItem, "feed_url"> & { everything_projects: { feed_url: string | null } | null };
-  const errored = () =>
-    getSupabaseClient()
-      .from("everything_items")
-      .select("id, source, url, title, published_at, retries, everything_projects(feed_url)")
-      .eq("status", "error")
-      .or(`requested_since.not.is.null,list_date.gte.${listedFrom}`);
-  const rows = [
-    ...(await fetchAllRows<Row>(() => errored().or(due.join(",")), "id", { label: "retryableErrorItems" })),
-    ...(await fetchAllRows<Row>(
-      () =>
-        errored()
-          .gte("retries", waitHours.length)
-          .like("error", `%${SOURCE_UNREACHABLE_TEXT}%`)
-          .lt("processed_at", hoursAgo(waitHours[waitHours.length - 1]!))
-          .gte("created_at", hoursAgo(SOURCE_DOWN_RETRY_DAYS * 24)),
-      "id",
-      { label: "sourceDownErrorItems" },
-    )),
-  ];
+  const rows = await fetchAllRows<Row>(
+    () =>
+      getSupabaseClient()
+        .from("everything_items")
+        .select("id, source, url, title, published_at, retries, error, processed_at, created_at, everything_projects(feed_url)")
+        .eq("status", "error")
+        .or(`requested_since.not.is.null,list_date.gte.${listedFrom}`),
+    "id",
+    { label: "erroredListableItems" },
+  );
   return rows.map(({ everything_projects, ...item }) => ({ ...item, feed_url: everything_projects?.feed_url ?? null }));
 }
 

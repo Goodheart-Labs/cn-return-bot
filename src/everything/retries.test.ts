@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { attemptLabel, failingSources } from "./retries";
+import { attemptLabel, dueForRetry, failingSources } from "./retries";
 
 describe("attemptLabel", () => {
   test("counts the listed attempts out of four", () => {
@@ -21,5 +21,43 @@ describe("failingSources", () => {
 
   test("one failure, or any post read, keeps the source going", () => {
     expect(failingSources([o("youtube", "failed"), o("substack", "failed"), o("substack", "failed"), o("substack", "read")]).size).toBe(0);
+  });
+});
+
+describe("dueForRetry", () => {
+  const now = Date.parse("2026-12-31T12:00:00Z");
+  const botCheck = "YouTube could not be reached for https://www.youtube.com/watch?v=x: Sign in to confirm you’re not a bot";
+  const post = (retries: number, restedMinutes: number, error: string | null = "no captions yet", ageDays = 0.5) => ({
+    retries,
+    error,
+    processed_at: new Date(now - restedMinutes * 60_000).toISOString(),
+    created_at: new Date(now - ageDays * 24 * 3600_000).toISOString(),
+  });
+  const due = (...args: Parameters<typeof post>) => dueForRetry(post(...args), now);
+
+  test("a post whose source could not be reached is read again after 10 minutes, once", () => {
+    expect(due(0, 9, botCheck)).toBe(false);
+    expect(due(0, 11, botCheck)).toBe(true);
+    expect(due(1, 11, botCheck)).toBe(false);
+    expect(due(1, 121, botCheck)).toBe(true);
+  });
+
+  test("any other failure waits 1, 2 and 9 hours, then stops", () => {
+    expect([due(0, 11), due(0, 59), due(0, 61)]).toEqual([false, false, true]);
+    expect([due(1, 119), due(1, 121)]).toEqual([false, true]);
+    expect([due(2, 539), due(2, 541)]).toEqual([false, true]);
+    expect(due(3, 100_000)).toBe(false);
+    expect(due(0, 61, null)).toBe(true);
+  });
+
+  test("beyond its listed attempts only an unreached source is tried, every 9 hours for 7 days", () => {
+    expect(due(3, 539, botCheck)).toBe(false);
+    expect(due(3, 541, botCheck)).toBe(true);
+    expect(due(9, 541, botCheck, 6.9)).toBe(true);
+    expect(due(9, 541, botCheck, 7.1)).toBe(false);
+  });
+
+  test("a post never processed is not due", () => {
+    expect(dueForRetry({ ...post(0, 600), processed_at: null }, now)).toBe(false);
   });
 });
