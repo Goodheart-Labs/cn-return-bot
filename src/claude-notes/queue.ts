@@ -49,6 +49,19 @@ export interface ClaudeQueue {
 export const BACK_CATALOGUE_FILE = path.join(RUNS_DIR, "back-catalogue");
 export const backCatalogueOn = (file = BACK_CATALOGUE_FILE): boolean => existsSync(file);
 
+/** A v1 host's next post. When the back catalogue's call fails, as it does
+ *  while migration 234 is not applied, the host still takes listed posts. */
+export async function nextV1Post(backCatalogue = backCatalogueOn()): Promise<v1.NextPost> {
+  if (backCatalogue) {
+    try {
+      return await v1.nextPost(CLAUDE_NOTEWRITER, true);
+    } catch (err) {
+      console.error(`The back catalogue could not be asked, so only listed posts are taken: ${(err as Error).message}`);
+    }
+  }
+  return v1.nextPost(CLAUDE_NOTEWRITER);
+}
+
 const describeFailure = (post: "back_in_queue" | "failed") =>
   post === "failed" ? "the post failed, because no notewriter that takes reader requests is left for it" : "the post stays listed for the other notewriters";
 
@@ -57,7 +70,7 @@ const v1Queue: ClaudeQueue = {
     await v1.subscribe(CLAUDE_NOTEWRITER, pace.feedEveryMinutes, pace.readerRequests);
   },
   next: async () => {
-    const answer = await v1.nextPost(CLAUDE_NOTEWRITER, backCatalogueOn());
+    const answer = await nextV1Post();
     return answer.kind === "post" ? { reservation: answer.assignment, itemId: answer.item.id, deadline: answer.deadline } : null;
   },
   finish: async (reservation, options) => {
