@@ -3,10 +3,11 @@
  * it is to be rated helpful and to make the leaderboard (the prompt and the
  * rules are in ../judge.ts). The review page shows both numbers.
  *
- * Only notes on posts a reader has opened are judged, since 2026-12-18
- * (migration 226): the judge shares the plan's week with the note writer and
- * used about 28 points of it against the posts' 41, half of that on posts
- * nobody opened. A note is judged once its post gets a first reader, so the
+ * Only notes with a Helpful vote are judged, since 2026-12-31 (migration
+ * 233): the judge shares the plan's week with the note writer, and every note
+ * posted on X had a public Helpful vote first. From 2026-12-18 (migration
+ * 226) it read every note on a post a reader had opened, which grew to 500
+ * runs a day. A note is judged once it gets its first Helpful vote, so the
  * job asks the database again every few minutes. */
 
 import { readFileSync, writeFileSync } from "fs";
