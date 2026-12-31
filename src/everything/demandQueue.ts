@@ -14,7 +14,7 @@
  * A page is taken once. everything_demand_queued keeps it, so a page whose
  * check failed or was skipped is not added again. A page that could not be
  * read gets the same repeat attempts as any post cn-walk added: three, and
- * more while its source cannot be reached (dueForRetry).
+ * more while its source cannot be reached (dueRetries).
  */
 
 import { classifyRequestSource, projectForRequest } from "./consumeRequests";

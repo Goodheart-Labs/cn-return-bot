@@ -360,7 +360,7 @@ export interface RetryableErrorItem {
  *  one whose list day is `listedFrom` or later. An older post is never listed
  *  again, so another attempt would only move it from error to queued. Since
  *  the list (GOO-791) only a post the intake service could not read ends in
- *  error. Which of these are due another attempt is decided by dueForRetry
+ *  error. Which of these are due another attempt is decided by dueRetries
  *  (retries.ts). */
 export async function fetchErroredListableItems(listedFrom: string): Promise<RetryableErrorItem[]> {
   type Row = Omit<RetryableErrorItem, "feed_url"> & { everything_projects: { feed_url: string | null } | null };

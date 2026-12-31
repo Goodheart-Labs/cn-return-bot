@@ -39,7 +39,7 @@ const SOURCE_DOWN_RETRY_DAYS = 7;
  *  SOURCE_DOWN_RETRY_DAYS old. On 2026-11-17 the YouTube proxy ran out of
  *  traffic for more than 20 hours, and 8 of the 20 videos reader demand had
  *  queued spent every attempt on it. */
-export function dueForRetry(item: Pick<RetryableErrorItem, "retries" | "error" | "processed_at" | "created_at">, now = Date.now()): boolean {
+function dueForRetry(item: Pick<RetryableErrorItem, "retries" | "error" | "processed_at" | "created_at">, now = Date.now()): boolean {
   if (!item.processed_at) return false;
   const restedHours = (now - Date.parse(item.processed_at)) / 3600_000;
   const unreached = item.error?.includes(SOURCE_UNREACHABLE_TEXT) ?? false;
@@ -49,13 +49,20 @@ export function dueForRetry(item: Pick<RetryableErrorItem, "retries" | "error" |
   return unreached && restedHours > RETRY_WAIT_HOURS.at(-1)! && ageDays <= SOURCE_DOWN_RETRY_DAYS;
 }
 
+/** The posts due another attempt, fewest attempts first: a failing source
+ *  gets only a few repeat reads per pass, and those go to posts still on
+ *  their listed attempts before ones tried beyond them. */
+export function dueRetries<T extends Parameters<typeof dueForRetry>[0]>(items: T[], now = Date.now()): T[] {
+  return items.filter((item) => dueForRetry(item, now)).sort((a, b) => a.retries - b.retries);
+}
+
 /** How many repeat attempts an errored item gets before it stays an error a
  *  human has to look at. */
 export const MAX_ITEM_RETRIES = RETRY_WAIT_HOURS.length;
 
 /** Which attempt a retry of the item is, for the log: "2/4", "3/4" or "4/4",
  *  and "5, its source was down" for an attempt beyond the listed ones
- *  (dueForRetry). */
+ *  (dueRetries). */
 export const attemptLabel = (item: Pick<RetryableErrorItem, "retries">) =>
   item.retries < MAX_ITEM_RETRIES ? `${item.retries + 2}/${MAX_ITEM_RETRIES + 1}` : `${item.retries + 2}, its source was down`;
 

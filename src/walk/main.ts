@@ -58,7 +58,7 @@ import { fetchErroredListableItems, fetchItemOutcomesSince, fetchYoutubeChannelS
 import { queueDemandedPages } from "../everything/demandQueue";
 import { queueUpdateRechecks } from "../everything/updateRecheck";
 import { AVATARS_PER_RUN, refreshStaleAvatars } from "../everything/projectAvatars";
-import { attemptLabel, dueForRetry, FAILING_SOURCE_WINDOW_MS, failingSources } from "../everything/retries";
+import { attemptLabel, dueRetries, FAILING_SOURCE_WINDOW_MS, failingSources } from "../everything/retries";
 import { watchNotewriterSilence } from "../everything/silenceWarning";
 import { readFeedIfChanged } from "../everything/sources/substack";
 import { channelDue, listingFailedRecently, youtubeChannelUploads } from "../everything/youtubeChannels";
@@ -239,8 +239,7 @@ async function readYoutube(): Promise<void> {
 async function retryUnreadPosts(): Promise<void> {
   const failing = failingSources(await fetchItemOutcomesSince(new Date(Date.now() - FAILING_SOURCE_WINDOW_MS)));
   const retried = new Map<string, number>();
-  for (const item of await fetchErroredListableItems(listWindowStart())) {
-    if (!dueForRetry(item)) continue;
+  for (const item of dueRetries(await fetchErroredListableItems(listWindowStart()))) {
     const count = retried.get(item.source) ?? 0;
     if (failing.has(item.source) && count >= RETRIES_PER_FAILING_SOURCE) continue;
     retried.set(item.source, count + 1);

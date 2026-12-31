@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { attemptLabel, dueForRetry, failingSources } from "./retries";
+import { attemptLabel, dueRetries, failingSources } from "./retries";
 
 describe("attemptLabel", () => {
   test("counts the listed attempts out of four", () => {
@@ -24,7 +24,7 @@ describe("failingSources", () => {
   });
 });
 
-describe("dueForRetry", () => {
+describe("dueRetries", () => {
   const now = Date.parse("2026-12-31T12:00:00Z");
   const botCheck = "YouTube could not be reached for https://www.youtube.com/watch?v=x: Sign in to confirm you’re not a bot";
   const post = (retries: number, restedMinutes: number, error: string | null = "no captions yet", ageDays = 0.5) => ({
@@ -33,7 +33,7 @@ describe("dueForRetry", () => {
     processed_at: new Date(now - restedMinutes * 60_000).toISOString(),
     created_at: new Date(now - ageDays * 24 * 3600_000).toISOString(),
   });
-  const due = (...args: Parameters<typeof post>) => dueForRetry(post(...args), now);
+  const due = (...args: Parameters<typeof post>) => dueRetries([post(...args)], now).length === 1;
 
   test("a post whose source could not be reached is read again after 10 minutes, once", () => {
     expect(due(0, 9, botCheck)).toBe(false);
@@ -57,7 +57,12 @@ describe("dueForRetry", () => {
     expect(due(9, 541, botCheck, 7.1)).toBe(false);
   });
 
+  test("posts still on their listed attempts come before ones tried beyond them", () => {
+    const order = dueRetries([post(5, 541, botCheck), post(1, 121), post(0, 5), post(0, 11, botCheck)], now);
+    expect(order.map((p) => p.retries)).toEqual([0, 1, 5]);
+  });
+
   test("a post never processed is not due", () => {
-    expect(dueForRetry({ ...post(0, 600), processed_at: null }, now)).toBe(false);
+    expect(dueRetries([{ ...post(0, 600), processed_at: null }], now)).toEqual([]);
   });
 });
