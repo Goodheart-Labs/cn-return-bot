@@ -35,7 +35,7 @@ const StoreLink = ({ browser }: { browser: Browser }) => isListed(browser) && <S
 
 /** An Android browser that takes extensions. One that does not say its name is
  *  most likely Vivaldi, and a few small browsers can do the same. */
-function ChromeWebStoreInstall({ own }: { own: Browser | null }) {
+function StoreInstall({ own }: { own: Browser | null }) {
   const browser = own ?? browserById("vivaldi");
   return (
     <>
@@ -151,8 +151,8 @@ export function PhoneInstall({ path }: { path: Exclude<InstallPath, "pickBrowser
   const [id] = useState(readerBrowser);
   const own = id && browserById(id);
   switch (path) {
-    case "chromeWebStore":
-      return <ChromeWebStoreInstall own={own} />;
+    case "store":
+      return <StoreInstall own={own} />;
     case "brave":
       return <BraveInstall />;
     case "safariWaitlist":

@@ -5,9 +5,10 @@ import { Button } from "@cn/ui/Button";
 import { Input } from "@cn/ui/Field";
 
 /** What the install section shows in its Safari tab, and on an iPhone or iPad,
- *  while Safari has no version yet: `intro`, and a field to leave an email address for one email when it is
- *  out. A form-filling bot also fills the hidden "website" field, which no
- *  person sees. Such a sign-up looks successful but is never sent. */
+ *  while Safari has no version yet: `intro`, and a field to leave an email
+ *  address for one email when it is out. A form-filling bot also fills the
+ *  hidden "website" field, which no person sees. Such a sign-up looks
+ *  successful but is never sent. */
 export function SafariWaitlist({ intro }: { intro: string }) {
   const [email, setEmail] = useState("");
   const [website, setWebsite] = useState("");

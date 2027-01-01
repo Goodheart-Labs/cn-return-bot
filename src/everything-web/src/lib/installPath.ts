@@ -6,13 +6,13 @@ import { browserIdentity, type BrowserIdentity } from "./readerBrowser";
  * have extensions at all, so a phone is asked what it can do. */
 
 /** - `pickBrowser`: a computer. The reader picks their browser's store.
- *  - `chromeWebStore`: an Android browser that installs extensions from the
- *    Chrome Web Store, such as Vivaldi.
+ *  - `store`: an Android browser that installs extensions from a store we are
+ *    in: Firefox from Firefox Add-ons, Vivaldi from the Chrome Web Store.
  *  - `brave`: Brave on Android, which does so only after the reader switched
  *    extensions on.
  *  - `safariWaitlist`: an iPhone or iPad, which waits for the Safari version.
  *  - `otherDevice`: any other Android browser. */
-export type InstallPath = "pickBrowser" | "chromeWebStore" | "brave" | "safariWaitlist" | "otherDevice";
+export type InstallPath = "pickBrowser" | "store" | "brave" | "safariWaitlist" | "otherDevice";
 
 /** What a browser tells a page about itself, as far as `installPath` needs it. */
 export interface BrowserSignals extends BrowserIdentity {
@@ -44,11 +44,12 @@ export function installPath({ userAgent, maxTouchPoints, touch, chromeApp, brave
   // With "Desktop site" on, an Android browser calls itself a Linux computer.
   const android = /Android/.test(userAgent) || (/Linux/.test(userAgent) && touch);
   if (!android) return "pickBrowser";
+  // Firefox has no `chrome.app`, but it always takes extensions.
+  if (/Firefox\//.test(userAgent)) return "store";
   // Edge and Samsung's browser install extensions only from their own stores,
-  // where we are not listed. Firefox has no `chrome.app`. It can have
-  // extensions, but our Firefox listing is for computers only so far.
+  // where we are not listed.
   if (!chromeApp || /EdgA?\/|SamsungBrowser\//.test(userAgent)) return "otherDevice";
-  return brave ? "brave" : "chromeWebStore";
+  return brave ? "brave" : "store";
 }
 
 /** Whether to suggest the extension: the reader is on a computer or in a phone
