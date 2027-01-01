@@ -14,7 +14,11 @@ import { SafariWaitlist } from "./SafariWaitlist";
  *  screen may put on two lines. A web page may not link to it. */
 const BRAVE_SWITCH = ["brave://flags/", "#brave-android-extensions"] as const;
 
-const VIVALDI_ON_GOOGLE_PLAY = "https://play.google.com/store/apps/details?id=com.vivaldi.browser";
+/** The Android browsers a reader can switch to, on Google Play. */
+const ON_GOOGLE_PLAY = [
+  { name: "Firefox", url: "https://play.google.com/store/apps/details?id=org.mozilla.firefox" },
+  { name: "Vivaldi", url: "https://play.google.com/store/apps/details?id=com.vivaldi.browser" },
+] as const;
 
 /** The top of the card: the browser the reader is in, so they see that what
  *  follows is meant for it. */
@@ -135,11 +139,15 @@ function OtherDeviceInstall({ own }: { own: Browser | null }) {
       <Elsewhere browsers={["chrome", "firefox", "edge"]} where="Chrome, Firefox or Edge on a computer">
         <SendToComputer button="home_phone" variant="primary" size="lg" />
       </Elsewhere>
-      <Elsewhere browsers={["vivaldi"]} where="Vivaldi on Android" hint="Install it, then open commonnotes.net in it.">
-        <a href={VIVALDI_ON_GOOGLE_PLAY} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "gap-2")}>
-          <GooglePlayIcon size={20} aria-hidden="true" />
-          Get Vivaldi
-        </a>
+      <Elsewhere browsers={["firefox", "vivaldi"]} where="Firefox or Vivaldi on Android" hint="Install one, then open commonnotes.net in it.">
+        <div className="flex flex-wrap justify-center gap-3">
+          {ON_GOOGLE_PLAY.map(({ name, url }) => (
+            <a key={name} href={url} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "gap-2 whitespace-nowrap max-sm:px-3")}>
+              <GooglePlayIcon size={20} aria-hidden="true" />
+              Get {name}
+            </a>
+          ))}
+        </div>
       </Elsewhere>
     </>
   );
