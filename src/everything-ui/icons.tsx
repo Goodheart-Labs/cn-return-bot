@@ -33,6 +33,7 @@ export {
   RiAddFill as PlusIcon,
   RiTrophyFill as TrophyIcon,
   RiTwitterXFill as XLogoIcon,
+  RiGooglePlayFill as GooglePlayIcon,
 } from "@remixicon/react";
 
 /** Two notes lying on top of each other, the front one with two lines of

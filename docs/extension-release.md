@@ -192,5 +192,5 @@ The order:
 
 On a phone the homepage shows its own four pictures, the `phone-*.webp` files
 beside those, because a desktop screenshot is too small to read there. They are
-cut from Android screenshots to 5:8 and saved at 900 by 1440 pixels. Retake them
+cut from Android screenshots to 5:8 and saved at 750 by 1200 pixels. Retake them
 when the extension's look on a phone changes.

@@ -27,6 +27,9 @@ function Screenshots() {
   const phone = useMediaQuery(PHONE_QUERY);
   const shots = phone ? PHONE_SCREENSHOTS : SCREENSHOTS;
   const { index, strip, step, go, held, holdProps, swipeProps } = useCarousel(shots.length, !phone);
+  // The other screenshots wait for the first one, so that a slow connection
+  // spends all it has on the one the reader sees.
+  const [firstLoaded, setFirstLoaded] = useState(false);
   return (
     <section aria-roledescription="carousel" aria-label="Screenshots of the extension" className="mx-auto mt-8 w-full max-w-5xl sm:mt-14" {...holdProps}>
       <div className="group relative overflow-hidden rounded-card border border-line bg-inverse shadow-floating">
@@ -43,7 +46,9 @@ function Screenshots() {
               className="absolute inset-0 transition-transform duration-500 ease-out motion-reduce:transition-none"
               style={{ transform: `translateX(${offset * 100}%)` }}
             >
-              <img src={shots[i]!.src} alt={shots[i]!.alt} className="block h-full w-full object-cover object-top" />
+              {(offset === 0 || firstLoaded) && (
+                <img src={shots[i]!.src} alt={shots[i]!.alt} onLoad={() => setFirstLoaded(true)} className="block h-full w-full object-cover object-top" />
+              )}
             </div>
           ))}
         </div>

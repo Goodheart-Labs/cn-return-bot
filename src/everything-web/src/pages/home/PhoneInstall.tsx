@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { buttonVariants } from "@cn/ui/Button";
 import { cn } from "@cn/ui/cn";
 import { IconButton } from "@cn/ui/IconButton";
-import { CheckIcon, CopyIcon } from "@cn/ui/icons";
+import { CheckIcon, CopyIcon, GooglePlayIcon } from "@cn/ui/icons";
 import { SendToComputer } from "../../components/SendToComputer";
 import { BrowserLogo, StoreButton } from "../../components/StoreButton";
 import { browserById, isListed, type Browser, type BrowserId } from "../../lib/extensionStores";
@@ -96,7 +96,6 @@ function SafariInstall({ own }: { own: Browser | null }) {
         <SafariWaitlist intro={`The extension isn't on iPhone or iPad yet.${own?.id === "safari" ? "" : " Once it is, you'll need Safari to use it."}`} />
       </CardPart>
       <CardPart>
-        <p>Have a computer? You can use it there today.</p>
         <SendToComputer button="home_phone" size="lg" />
       </CardPart>
     </>
@@ -137,7 +136,8 @@ function OtherDeviceInstall({ own }: { own: Browser | null }) {
         <SendToComputer button="home_phone" variant="primary" size="lg" />
       </Elsewhere>
       <Elsewhere browsers={["vivaldi"]} where="Vivaldi on Android" hint="Install it, then open commonnotes.net in it.">
-        <a href={VIVALDI_ON_GOOGLE_PLAY} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "secondary", size: "lg" })}>
+        <a href={VIVALDI_ON_GOOGLE_PLAY} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "gap-2")}>
+          <GooglePlayIcon size={20} aria-hidden="true" />
           Get Vivaldi
         </a>
       </Elsewhere>
