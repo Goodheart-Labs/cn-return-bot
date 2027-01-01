@@ -20,6 +20,7 @@ import { PRIORITIZED_CREATOR_URLS_KEY } from "../utils/prioritizedCreators";
 import { GENERIC_SCRIPT_PREFIX, SUBSTACK_DOMAIN_MESSAGE_TYPE, hostnamePattern, registerGenericScripts, genericScriptId } from "../utils/genericScript";
 import { CHECK_PAGE_MESSAGE_TYPE, saveLiveRequest, type CheckPageMessage } from "../utils/liveRequests";
 import { capturePageFromTab } from "../utils/pageCapture";
+import { coveredLinkPostOriginalInTab } from "../utils/linkPost";
 import { VISIT_MESSAGE_TYPE, writeVisit, type VisitMessage } from "../utils/linkVisits";
 import { READER_CANONICAL_MESSAGE_TYPE, readerCanonical } from "../utils/readerCanonical";
 import { fetchSubstackPostCreator, SUBSTACK_CREATOR_MESSAGE_TYPE } from "../utils/substackPostCreator";
@@ -226,7 +227,10 @@ async function requestNoteOnSelection(tab: { id?: number; url?: string; title?: 
   // A Substack reader page hides the publication's own post URL behind a
   // fetch, the same way the notes flow resolves it.
   const postUrl = await readerCanonical(href);
-  const pageUrl = postUrl ? canonicalizePageUrl(postUrl, null) : canonicalizePageUrl(href, captured?.canonical ?? null);
+  const ownUrl = postUrl ? canonicalizePageUrl(postUrl, null) : canonicalizePageUrl(href, captured?.canonical ?? null);
+  // A forum link post whose original we checked is that original (linkPost.ts).
+  const linkPostOriginal = tab.id != null ? await coveredLinkPostOriginalInTab(tab.id, href, ownUrl, await getCoveredPageUrls()) : null;
+  const pageUrl = linkPostOriginal ?? ownUrl;
   // The rule lives in the database. When it cannot be asked, the request
   // could not be sent either, so the click fails the same way a failed
   // request does.

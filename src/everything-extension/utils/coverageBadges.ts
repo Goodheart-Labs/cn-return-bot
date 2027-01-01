@@ -11,7 +11,8 @@ import { isPageDark } from "./pageTheme";
 import type { NoteStatus } from "@cn/core/noteScore";
 import { getNoteDisplay, getSettings, onNoteDisplayChanged } from "./settings";
 import { STATIC_SITE_HOSTNAME } from "./staticSites";
-import { EA_FORUM_ORIGIN, forumOrigin } from "./creatorTarget";
+import { EA_FORUM_ORIGIN, forumOrigin, isForumPostPage } from "./creatorTarget";
+import { readLinkPostOriginal } from "./linkPost";
 import { READER_CANONICALS_KEY, resolveReaderCanonical } from "./readerCanonical";
 import { readSubstackPublicationFromPage } from "./substackCreator";
 
@@ -618,7 +619,10 @@ export async function mountCoverageBadges(ctx: ContentScriptContext): Promise<((
     // card keeps its badge.
     const showsPostAsCard = location.pathname.includes("/note/");
     const currentKeys = new Set<string>();
-    for (const href of [location.href, normalizePageUrl(location.href, document)]) {
+    // A forum link post is its original too (linkPost.ts), so the post's own
+    // links to the original get no badge.
+    const linkPostOriginal = isForumPostPage(location.href) ? readLinkPostOriginal() : null;
+    for (const href of [location.href, normalizePageUrl(location.href, document), ...(linkPostOriginal ? [linkPostOriginal] : [])]) {
       const key = showsPostAsCard ? pageKey(href) : keyFor(href);
       if (key) currentKeys.add(key);
     }

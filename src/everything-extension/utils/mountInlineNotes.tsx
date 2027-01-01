@@ -5,8 +5,6 @@ import { queryClient } from "@cn/features/query/queryClient";
 
 import type { ContentScriptContext } from "#imports";
 import { fetchItemForUrl } from "@cn/core/items";
-import { normalizePageUrl } from "@cn/core/pageUrls";
-import { resolveReaderCanonical } from "./readerCanonical";
 import { anchorGroups } from "./anchorGroups";
 import { findContainer } from "./articleContainer";
 import { pageChangesMoveNotes } from "./pageChanges";
@@ -14,6 +12,7 @@ import { applyHighlights, clearHighlights, ensureHighlightStyle, hasHighlightApi
 import { claimGroups, itemNoteSetQuery, noteCounts } from "./claimGroups";
 import { mountCoverageBadges } from "./coverageBadges";
 import { getCoveredPageUrls, pageIsCovered } from "./coveredPages";
+import { resolvePageUrls } from "./pageIdentity";
 import { recordPageVisit } from "./linkVisits";
 import { getClosedClaims } from "./closedNotes";
 import { mountWriteAnywhere } from "./mountWriteAnywhere";
@@ -34,17 +33,16 @@ const REANCHOR_DEBOUNCE_MS = 600;
  *  loaded, we mount the write-anywhere shell instead. Either way the returned
  *  function tears down whatever was mounted. */
 async function mountForUrl(ctx: ContentScriptContext, href: string, onCoverageChanged: () => void): Promise<() => void> {
-  const readerCanonical = await resolveReaderCanonical(href);
-  const pageUrl = readerCanonical ? normalizePageUrl(readerCanonical) : normalizePageUrl(href, document);
   // We decide whether this page is one of ours from the locally cached coverage
   // list, and we do it before making any backend call. Ordinary browsing on a
   // covered site must never reach our server. On a fresh install the list has not
   // synced yet. In that case we fall through to the live lookup rather than hide
   // notes.
   const covered = await getCoveredPageUrls();
+  const { ownUrl, pageUrl } = await resolvePageUrls(href, covered);
   if (covered && !pageIsCovered(pageUrl, covered)) {
     console.info(`[common-notes] ${pageUrl} → not in the covered list (no backend lookup)`);
-    recordPageVisit(pageUrl, null);
+    recordPageVisit(ownUrl, null);
     return mountWriteAnywhere(ctx, pageUrl, onCoverageChanged);
   }
   // A lookup that still fails after its retries shows no notes. Treating an
@@ -62,10 +60,14 @@ async function mountForUrl(ctx: ContentScriptContext, href: string, onCoverageCh
   }
   console.info(`[common-notes] ${pageUrl} → ${item ? `item "${item.title ?? item.id}"` : "no ingested item"}`);
   if (!item) {
-    recordPageVisit(pageUrl, null);
+    recordPageVisit(ownUrl, null);
     return mountWriteAnywhere(ctx, pageUrl, onCoverageChanged);
   }
-  recordPageVisit(pageUrl, item);
+  // A forum link post shows its original's notes, but the reader is still on
+  // the forum. So the visit stays a visit to the forum page, the same row it
+  // was before the page showed notes, and the forum's visit setting decides it.
+  if (pageUrl === ownUrl) recordPageVisit(pageUrl, item);
+  else recordPageVisit(ownUrl, null);
   // We mount even when the item has no notes yet. Writing a note from a selection
   // works on any ingested page, and the cache observer below brings the new
   // note in.

@@ -52,6 +52,11 @@ export const EA_FORUM_POST = {
 };
 export const EA_FORUM_POST_WITH_NOTES = "https://forum.effectivealtruism.org/posts/Nhk6fEe7K8EDCkkMN/i-m-clueless-if-our-money-has-made-ai-safer";
 export const EA_FORUM_AUTHOR = "https://forum.effectivealtruism.org/users/toby-tremlett";
+/** A link post whose notes live on its Substack original,
+ *  farmanimalwelfare.substack.com/p/ten-big-wins-in-2026-for-factory, which we
+ *  checked with 7 notes (GOO-1030). The extension finds the original through the
+ *  line "This is a linkpost for <link>". */
+export const EA_FORUM_LINK_POST = "https://forum.effectivealtruism.org/posts/yXKrbrgzQkjvonaSz/ten-big-wins-in-2026-for-factory-farmed-animals";
 /** An author whose post list shows a post with notes, "Timelines Alone Don't
  *  Make the Case for Focusing on AI" (checked on 2026-12-03). He posts about
  *  once a month, so the post drops off the list's first page some time in
