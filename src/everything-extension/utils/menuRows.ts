@@ -224,11 +224,13 @@ export function installMenuRows(ctx: ContentScriptContext, site: MenuSite): void
     if (!menu || !isShown(menu)) return;
     const native = [...menu.querySelectorAll<HTMLElement>(NATIVE_ROW_SELECTOR)].find((row) => !row.closest(GROUP_SELECTOR) && isShown(row));
     if (!native) return;
+    // The menu is open, so the wait for it ends here. Our rows can take longer,
+    // because the creator row may first ask the site who made the page.
+    clearTimeout(openingTimer);
+    selected.menu = menu;
     const rows = await selected.rows;
     if (selection !== selected || selected.group?.isConnected) return;
     if (!rows.length) return clear();
-    clearTimeout(openingTimer);
-    selected.menu = menu;
     selected.group ??= buildGroup(selected, rows, native);
     site.mount(selected.group, menu);
     alignWithNativeRow(selected.group, native);
@@ -268,7 +270,7 @@ export function installMenuRows(ctx: ContentScriptContext, site: MenuSite): void
     // appears or the wait runs out.
     observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "style", "aria-hidden", "aria-expanded", "data-state"] });
     openingTimer = setTimeout(() => {
-      if (!selection?.group) clear();
+      if (!selection?.menu) clear();
     }, MENU_OPEN_WAIT_MS);
     schedule();
   }
