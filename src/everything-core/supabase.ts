@@ -97,4 +97,4 @@ const extensionPageOptions = sessionStorageAdapter && {
 };
 export const supabase = createClient<Database>(url, anonKey, isContentScript()
   ? contentScriptOptions
-  : { global: { fetch: fetchWithRetries as typeof fetch }, ...extensionPageOptions });
+  : { global: { fetch: fetchWithRetries as typeof fetch }, ...(extensionPageOptions ?? { auth: { flowType: "pkce" as const } }) });

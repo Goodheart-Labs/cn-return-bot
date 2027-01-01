@@ -198,7 +198,12 @@ async function startXSignIn(options: { redirectTo: string; skipBrowserRedirect?:
 
 /** The website's X sign-in. The browser leaves for X and comes back to the
  *  page it left, which must be on the project's redirect allow-list. */
-export const signInWithTwitter = () => startXSignIn({ redirectTo: window.location.href });
+export const signInWithTwitter = () => {
+  const back = new URL(window.location.href);
+  for (const name of ["error", "error_code", "error_description", "code"]) if (back.searchParams.has(name)) back.searchParams.delete(name);
+  back.hash = "";
+  return startXSignIn({ redirectTo: back.href });
+};
 
 /** The extension's X sign-in, run from the background script. Supabase builds
  *  the provider URL but does not open it, because `skipBrowserRedirect` is set.
