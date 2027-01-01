@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import { COMMONNOTES_ORIGIN } from "@cn/core/pageUrls";
 import { Button } from "@cn/ui/Button";
 import { trackGetExtensionClick, type GetExtensionButton } from "../lib/extensionStores";
@@ -8,8 +8,9 @@ const PHONE_LINK = `${COMMONNOTES_ORIGIN}/install?utm_source=phone`;
 
 /** Takes the install link from a phone to a computer, through the phone's
  *  share menu or, in a browser without one, the clipboard. `button` names the
- *  place it sits in, for the count of its clicks. */
-export function SendToComputer({ button }: { button: GetExtensionButton }) {
+ *  place it sits in, for the count of its clicks.
+ *  `variant` and `size` are the button's. */
+export function SendToComputer({ button, variant = "secondary", size }: { button: GetExtensionButton } & Pick<ComponentProps<typeof Button>, "variant" | "size">) {
   const [status, setStatus] = useState<"copied" | "failed" | null>(null);
   const send = async () => {
     trackGetExtensionClick(button);
@@ -27,7 +28,7 @@ export function SendToComputer({ button }: { button: GetExtensionButton }) {
   };
   return (
     <>
-      <Button variant="secondary" onClick={() => void send()}>
+      <Button variant={variant} size={size} onClick={() => void send()}>
         Send the link to my computer
       </Button>
       {status && (

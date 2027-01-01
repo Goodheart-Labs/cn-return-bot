@@ -4,38 +4,46 @@ import { cardVariants } from "@cn/ui/Card";
 import { cn } from "@cn/ui/cn";
 import { focusRing } from "@cn/ui/focusRing";
 import { NextIcon, PreviousIcon } from "@cn/ui/icons";
+import { PHONE_QUERY, useMediaQuery } from "@cn/ui/useMediaQuery";
 import { RouteLink } from "../../components/RouteLink";
 import { BrowserLogo, StoreButton } from "../../components/StoreButton";
-import { BROWSERS, extensionInstalled, isListed, trackGetExtensionClick } from "../../lib/extensionStores";
+import { extensionInstalled, isListed, trackGetExtensionClick } from "../../lib/extensionStores";
 import { installPath, type InstallPath } from "../../lib/installPath";
 import { NOTES, type Route } from "../../lib/routing";
-import { HEADLINE, PITCH, SCREENSHOTS, scrollToInstall } from "./content";
+import { HEADLINE, PHONE_SCREENSHOTS, PITCH, SCREENSHOTS, scrollToInstall } from "./content";
 import { PhoneInstall } from "./PhoneInstall";
 import { SafariWaitlist } from "./SafariWaitlist";
 import { useCarousel } from "./useCarousel";
 import { useInstallTabs } from "./useInstallTabs";
+import { useReachedInstall } from "./useReachedInstall";
 
 /* The homepage, laid out as Jim sketched it: one centered column with the
  * headline and the download button, the screenshots, what Common Notes is,
  * and the install section. */
 
 function Screenshots() {
-  const { index, strip, step, go, held, holdProps } = useCarousel(SCREENSHOTS.length);
+  // A phone's screenshots are large enough to read, which takes longer than a
+  // slide lasts, so there they wait for a swipe.
+  const phone = useMediaQuery(PHONE_QUERY);
+  const shots = phone ? PHONE_SCREENSHOTS : SCREENSHOTS;
+  const { index, strip, step, go, held, holdProps, swipeProps } = useCarousel(shots.length, !phone);
   return (
-    <section aria-roledescription="carousel" aria-label="Screenshots of the extension" className="mx-auto mt-14 w-full max-w-5xl" {...holdProps}>
+    <section aria-roledescription="carousel" aria-label="Screenshots of the extension" className="mx-auto mt-8 w-full max-w-5xl sm:mt-14" {...holdProps}>
       <div className="group relative overflow-hidden rounded-card border border-line bg-inverse shadow-floating">
-        <div className="relative aspect-[16/10]">
+        {/* The browser keeps scrolling up and down and zooming, but not its own
+            sideways swipe, which would leave the page. */}
+        <div className="relative aspect-[5/8] touch-pan-y touch-pinch-zoom sm:aspect-[16/10]" {...swipeProps}>
           {strip.map(({ key, index: i, offset }) => (
             <div
               key={key}
               role="group"
               aria-roledescription="slide"
-              aria-label={`${i + 1} of ${SCREENSHOTS.length}`}
+              aria-label={`${i + 1} of ${shots.length}`}
               aria-hidden={offset !== 0}
               className="absolute inset-0 transition-transform duration-500 ease-out motion-reduce:transition-none"
               style={{ transform: `translateX(${offset * 100}%)` }}
             >
-              <img src={SCREENSHOTS[i]!.src} alt={SCREENSHOTS[i]!.alt} width={1280} height={800} className="block h-full w-full object-cover object-top" />
+              <img src={shots[i]!.src} alt={shots[i]!.alt} className="block h-full w-full object-cover object-top" />
             </div>
           ))}
         </div>
@@ -49,7 +57,7 @@ function Screenshots() {
             aria-label={label}
             onClick={() => step(steps)}
             className={cn(
-              "absolute top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-surface text-fg shadow-raised transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100",
+              "absolute top-1/2 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-surface text-fg opacity-0 shadow-raised transition-opacity focus-visible:opacity-100 group-hover:opacity-100 sm:grid",
               focusRing,
               side,
             )}
@@ -60,10 +68,10 @@ function Screenshots() {
       </div>
       <div className="mt-4 flex flex-col items-center gap-3">
         <p className="text-sm text-fg-muted" aria-live={held ? "polite" : "off"}>
-          {SCREENSHOTS[index]!.caption}
+          {shots[index]!.caption}
         </p>
         <div className="flex">
-          {SCREENSHOTS.map((shot, i) => (
+          {shots.map((shot, i) => (
             <button
               key={shot.src}
               type="button"
@@ -84,11 +92,11 @@ function Screenshots() {
 
 /** A tab per browser, for a computer. */
 function BrowserTabs() {
-  const { browser, tabListProps, tabProps, panelProps } = useInstallTabs();
+  const { browsers, browser, tabListProps, tabProps, panelProps } = useInstallTabs();
   return (
     <>
-      <div {...tabListProps} className="grid grid-cols-4 border-b border-line">
-        {BROWSERS.map((b, i) => (
+      <div {...tabListProps} className="grid auto-cols-fr grid-flow-col border-b border-line">
+        {browsers.map((b, i) => (
           <button
             key={b.id}
             {...tabProps(i)}
@@ -112,11 +120,11 @@ function BrowserTabs() {
 
 function Install({ path }: { path: InstallPath }) {
   return (
-    <section id="install" aria-labelledby="install-title" className="scroll-mt-20 py-20">
-      <h2 id="install-title" className="text-center font-title text-3xl font-bold text-fg">
+    <section id="install" aria-labelledby="install-title" className="scroll-mt-20 py-12 sm:py-20">
+      <h2 id="install-title" className="text-center font-title text-2xl font-bold text-fg sm:text-3xl">
         Install the extension
       </h2>
-      <div className={cn(cardVariants(), "mx-auto mt-8 max-w-2xl overflow-hidden")}>
+      <div className={cn(cardVariants(), "mx-auto mt-6 max-w-2xl overflow-hidden sm:mt-8")}>
         {path === "pickBrowser" ? <BrowserTabs /> : <PhoneInstall path={path} />}
       </div>
     </section>
@@ -124,14 +132,23 @@ function Install({ path }: { path: InstallPath }) {
 }
 
 /** The homepage's main buttons. A reader who has the extension, or whose phone
- *  cannot have it yet, is sent to the notes first. */
+ *  cannot have it yet, is sent to the notes first. On a phone they stay at the
+ *  bottom of the screen, where a thumb reaches them, until the install section
+ *  comes into view. */
 function MainButtons({ path, navigate }: { path: InstallPath; navigate: (route: Route) => void }) {
   const installed = extensionInstalled();
   const notesFirst = installed || path === "safariWaitlist" || path === "otherDevice";
+  const reachedInstall = useReachedInstall();
+  const fill = "whitespace-nowrap max-sm:flex-auto max-sm:px-2";
   return (
-    <div className="mt-8 flex flex-wrap justify-center gap-3">
+    <div
+      className={cn(
+        "flex gap-3 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-10 max-sm:flex-row-reverse max-sm:border-t max-sm:border-line max-sm:bg-surface max-sm:px-4 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] max-sm:pt-3 sm:mt-8 sm:justify-center",
+        reachedInstall && "max-sm:hidden",
+      )}
+    >
       {notesFirst && (
-        <RouteLink to={NOTES} navigate={navigate} className={buttonVariants({ size: "lg" })}>
+        <RouteLink to={NOTES} navigate={navigate} className={cn(buttonVariants({ size: "lg" }), fill)}>
           Read the notes
         </RouteLink>
       )}
@@ -139,6 +156,7 @@ function MainButtons({ path, navigate }: { path: InstallPath; navigate: (route: 
         <Button
           size="lg"
           variant={notesFirst ? "secondary" : "primary"}
+          className={fill}
           onClick={() => {
             trackGetExtensionClick("home");
             scrollToInstall();
@@ -159,7 +177,7 @@ export function HomePage({ showInstall, navigate }: { showInstall: boolean; navi
 
   return (
     <div className="bg-surface px-4 md:px-8">
-      <section className="pt-16 text-center md:pt-24">
+      <section className="pt-10 text-center sm:pt-16 md:pt-24">
         <h1 className="mx-auto max-w-4xl font-title text-display font-bold tracking-tight text-fg text-balance">{HEADLINE}</h1>
         <MainButtons path={path} navigate={navigate} />
         <Screenshots />

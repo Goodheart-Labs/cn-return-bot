@@ -1,10 +1,11 @@
 import * as Radix from "@radix-ui/react-dropdown-menu";
-import { createContext, useContext, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
+import { createContext, useContext, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { cardVariants } from "./Card";
 import { cn } from "./cn";
 import { CheckIcon, ChevronIcon, PreviousIcon } from "./icons";
 import { focusRing } from "./focusRing";
 import { menuItemClass } from "./Menu";
+import { PHONE_QUERY, useMediaQuery } from "./useMediaQuery";
 
 /* A dropdown menu built from a tree of entries. Radix UI's DropdownMenu, a
  * headless library (it brings the behaviour and leaves the looks to us),
@@ -48,9 +49,6 @@ export type MenuEntry =
   | { type: "heading"; key: string; label: ReactNode }
   | { type: "separator"; key: string };
 
-/** Screens narrower than this open submenus in place of the menu. */
-const PHONE_QUERY = "(max-width: 639px)";
-
 /** The floating panel of a menu or submenu. Every panel has the same width,
  *  so a summary that appears on an entry never widens its panel, and three
  *  levels fit beside each other. It never grows past the space the screen has
@@ -69,13 +67,6 @@ const itemClass = cn(menuItemClass, "cursor-default select-none text-fg-secondar
 /** On a phone, the keys of the submenus opened so far, and how to open or
  *  leave one. Elsewhere it is null and submenus open beside their menu. */
 const DrillDown = createContext<{ open: (key: string) => void } | null>(null);
-
-const watchPhone = (onChange: () => void) => {
-  const query = window.matchMedia(PHONE_QUERY);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-};
-const useIsPhone = () => useSyncExternalStore(watchPhone, () => window.matchMedia(PHONE_QUERY).matches);
 
 /** The right-hand side of an entry: a count, a summary of a submenu's state, or
  *  its arrow. */
@@ -321,7 +312,8 @@ export function DropdownMenu({ trigger, entries, label, open, onOpenChange }: {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
-  const isPhone = useIsPhone();
+  // A phone has no room beside the menu, so submenus open in its place.
+  const isPhone = useMediaQuery(PHONE_QUERY);
   // The path of submenus opened on a phone. It holds keys, not entries, so the
   // shown submenu always has the current selection.
   const [path, setPath] = useState<string[]>([]);

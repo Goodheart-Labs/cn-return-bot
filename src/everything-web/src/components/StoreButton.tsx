@@ -18,7 +18,7 @@ export function StoreButton({ browser, size = "lg", children }: { browser: Liste
       target="_blank"
       rel="noopener noreferrer"
       onClick={() => trackStoreClick(browser)}
-      className={cn(buttonVariants({ variant: "primary", size }), size === "lg" ? "gap-2.5" : "gap-2")}
+      className={cn(buttonVariants({ variant: "primary", size }), "whitespace-nowrap", size === "lg" ? "gap-2.5 max-sm:px-3" : "gap-2")}
     >
       <BrowserLogo browser={browser} size={size === "lg" ? 22 : 18} />
       {children}

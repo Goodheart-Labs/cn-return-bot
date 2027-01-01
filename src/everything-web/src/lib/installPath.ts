@@ -1,4 +1,5 @@
 import { extensionInstalled } from "./extensionStores";
+import { browserIdentity, type BrowserIdentity } from "./readerBrowser";
 
 /* How the reader's device gets the extension. A computer's browser can have
  * it, so there the reader only picks their browser. Most phone browsers cannot
@@ -14,8 +15,7 @@ import { extensionInstalled } from "./extensionStores";
 export type InstallPath = "pickBrowser" | "chromeWebStore" | "brave" | "safariWaitlist" | "otherDevice";
 
 /** What a browser tells a page about itself, as far as `installPath` needs it. */
-export interface BrowserSignals {
-  userAgent: string;
+export interface BrowserSignals extends BrowserIdentity {
   /** How many fingers the screen can tell apart. 0 without a touch screen. */
   maxTouchPoints: number;
   /** Whether the main pointer is a finger, not a mouse or a trackpad. */
@@ -23,19 +23,16 @@ export interface BrowserSignals {
   /** Whether `window.chrome.app` exists. Chromium's extension code creates it,
    *  so an Android browser built without extensions, such as Chrome, lacks it. */
   chromeApp: boolean;
-  /** Whether `navigator.brave` exists. */
-  brave: boolean;
 }
 
 /** Whether the main pointer is a finger, as on a phone or a tablet. */
 export const isTouchDevice = () => !window.matchMedia("(pointer: fine)").matches;
 
 const browserSignals = (): BrowserSignals => ({
-  userAgent: navigator.userAgent,
+  ...browserIdentity(),
   maxTouchPoints: navigator.maxTouchPoints,
   touch: isTouchDevice(),
   chromeApp: !!(window as { chrome?: { app?: unknown } }).chrome?.app,
-  brave: "brave" in navigator,
 });
 
 /** Tried on Android on 2027-01-01: Vivaldi 8.3, Chrome 149, Brave 1.101 and

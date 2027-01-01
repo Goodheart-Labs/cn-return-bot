@@ -9,7 +9,7 @@ const MAC_SAFARI = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)";
 
 const computer = (userAgent: string, signals: Partial<BrowserSignals> = {}) =>
-  installPath({ userAgent, maxTouchPoints: 0, touch: false, chromeApp: false, brave: false, ...signals });
+  installPath({ userAgent, maxTouchPoints: 0, touch: false, chromeApp: false, brands: [], brave: false, ...signals });
 const phone = (userAgent: string, signals: Partial<BrowserSignals> = {}) => computer(userAgent, { maxTouchPoints: 5, touch: true, ...signals });
 
 describe("installPath", () => {
