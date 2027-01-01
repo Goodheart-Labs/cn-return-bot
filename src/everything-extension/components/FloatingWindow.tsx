@@ -3,6 +3,7 @@ import { cardVariants } from "@cn/ui/Card";
 import { cn } from "@cn/ui/cn";
 import { CloseIcon } from "@cn/ui/icons";
 import { IconButton } from "@cn/ui/IconButton";
+import { useKeyboardHeight } from "@cn/ui/useKeyboardHeight";
 
 /** A card's box in page coordinates. Page coordinates are viewport
  *  coordinates plus the page's scroll offset, measured from the top-left
@@ -80,8 +81,10 @@ function resized(start: Box, edge: Edge, dx: number, dy: number): Box {
  *  the box the card had at that moment into explicit page coordinates, and
  *  from then on the card keeps its own size and the body scrolls inside it.
  *  The card itself remembers nothing. It reports its box after every gesture
- *  through `onPlaced`, and the caller decides what the next card inherits. */
-export function FloatingWindow({ label, header, dismissLabel, onDismiss, onPlaced, restingStyle, className = "", children, ...divProps }: {
+ *  through `onPlaced`, and the caller decides what the next card inherits.
+ *  A docked card is a fixed panel across the screen instead, for a phone,
+ *  where there is no room to move a card around. */
+export function FloatingWindow({ label, header, dismissLabel, onDismiss, onPlaced, restingStyle, dockedTop = null, className = "", children, ...divProps }: {
   /** The card's name for screen readers. It is not shown. */
   label: string;
   /** What the top bar shows on the left, opposite the dismiss button. The
@@ -93,6 +96,9 @@ export function FloatingWindow({ label, header, dismissLabel, onDismiss, onPlace
   /** Where the card sits before any interaction, as `left`, `top`, a width,
    *  and optionally a `transform` that aligns the card to that point. */
   restingStyle: CSSProperties;
+  /** Docks the card: it spans the screen's width and starts this many pixels
+   *  below the screen's top edge. Null for a card that floats. */
+  dockedTop?: number | null;
   children: ReactNode;
 } & Omit<HTMLAttributes<HTMLDivElement>, "style">) {
   const outer = useRef<HTMLDivElement>(null);
@@ -140,7 +146,11 @@ export function FloatingWindow({ label, header, dismissLabel, onDismiss, onPlace
     startGesture(e, moved);
   };
 
-  const style: CSSProperties = box
+  const docked = dockedTop !== null;
+  const keyboard = useKeyboardHeight(outer);
+  const style: CSSProperties = docked
+    ? { position: "fixed", left: 0, right: 0, top: dockedTop, maxHeight: `calc(100dvh - ${dockedTop + keyboard}px)` }
+    : box
     ? { position: "absolute", left: box.left, top: box.top, width: box.width, height: box.height }
     : { position: "absolute", ...restingStyle };
 
@@ -151,19 +161,21 @@ export function FloatingWindow({ label, header, dismissLabel, onDismiss, onPlace
       role="complementary"
       aria-label={label}
       style={style}
-      className={cn(cardVariants({ elevation: "floating" }), "flex flex-col", !box && "max-w-[85vw] max-h-[70vh]", className)}
+      className={cn(cardVariants({ elevation: "floating" }), "flex flex-col", docked ? "rounded-t-none border-x-0 border-t-0" : !box && "max-w-[85vw] max-h-[70vh] [@media(max-height:500px)]:max-w-[50vw]", className)}
     >
       <div
-        onPointerDown={startDrag}
-        className="flex items-center justify-between px-4 pt-3 pb-3 cursor-grab active:cursor-grabbing select-none"
+        onPointerDown={docked ? undefined : startDrag}
+        // touch-none leaves a finger's drag to us. Otherwise it scrolls the page.
+        className={cn("flex items-center justify-between px-4 pt-3 pb-3 select-none", !docked && "touch-none cursor-grab active:cursor-grabbing")}
       >
         {header}
         <IconButton label={dismissLabel} className="-mr-1.5 ml-auto" onClick={onDismiss}><CloseIcon size={14} aria-hidden /></IconButton>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4">{children}</div>
-      {GRIPS.map(({ edge, cursor, style: gripStyle }) => (
+      <div className="min-h-0 flex-1 scroll-pb-3 overflow-y-auto overscroll-contain px-4 pb-4">{children}</div>
+      {!docked && GRIPS.map(({ edge, cursor, style: gripStyle }) => (
         <div
           key={edge}
+          className="touch-none"
           onPointerDown={(e) => startGesture(e, (start, dx, dy) => resized(start, edge, dx, dy))}
           style={{ position: "absolute", cursor, ...gripStyle }}
         />

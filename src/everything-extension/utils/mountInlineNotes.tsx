@@ -26,6 +26,7 @@ import { InlineNotesApp } from "../components/InlineNotes";
 import { PillPaletteFromSettings } from "../components/PillPaletteFromSettings";
 import { track } from "@cn/core/analytics";
 import { createOverlayUi } from "./overlayUi";
+import { installSelectionBar } from "./mountSelectionBar";
 
 const REANCHOR_DEBOUNCE_MS = 600;
 
@@ -217,8 +218,8 @@ async function mountForUrl(ctx: ContentScriptContext, href: string, onCoverageCh
 
   // A theme flip usually arrives as an attribute change on html or body. YouTube
   // sets a dark attribute on html, and Substack's reader toggles a class. The
-  // observer further down only watches child lists and character data, so attribute
-  // changes need a watcher of their own.
+  // observer further down watches no attribute but `hidden`, so a theme change needs
+  // a watcher of its own.
   const stopTheme = observePageTheme(syncTheme, findContainer);
 
   // Host pages hydrate, lazy-load and swap out the article, so we re-anchor once the
@@ -234,7 +235,10 @@ async function mountForUrl(ctx: ContentScriptContext, href: string, onCoverageCh
     clearTimeout(timer);
     timer = setTimeout(render, REANCHOR_DEBOUNCE_MS);
   });
-  observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  // `hidden` is how a page folds away part of its text, as Wikipedia's phone page
+  // does with every section. We place no note on folded text, so unfolding it has
+  // to place them.
+  observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributeFilter: ["hidden"] });
 
   return () => {
     stopNotes();
@@ -270,6 +274,7 @@ export async function mountInlineNotes(ctx: ContentScriptContext): Promise<void>
   // checked page, with an explanation card through this listener.
   listenForRequestInfo(ctx);
   listenForPassageRequests(ctx);
+  installSelectionBar(ctx);
   // Listing badges live independently of the per-URL note mounts below. They
   // mark noted posts in whatever listing this site shows, such as a Substack
   // front page, and their own observer follows navigations and lazy loading.

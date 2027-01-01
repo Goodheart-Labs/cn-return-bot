@@ -8,7 +8,14 @@ import {
   type CreatorTarget,
 } from "./creatorTarget";
 import type { MenuRow, MenuSite, MenuSubject } from "./menuRows";
-import { YOUTUBE_CARD, YOUTUBE_MENU_TRIGGER, YOUTUBE_WATCH_MENU_TRIGGER } from "./menuTriggers";
+import {
+  YOUTUBE_CARD,
+  YOUTUBE_MENU_TRIGGER,
+  YOUTUBE_PHONE_CARD,
+  YOUTUBE_PHONE_MENU_TRIGGER,
+  YOUTUBE_PHONE_WATCH_MENU_TRIGGER,
+  YOUTUBE_WATCH_MENU_TRIGGER,
+} from "./menuTriggers";
 import type { OpenVideoNoteEditor } from "./videoNoteWriter";
 import { watchPageTitle, writableVideo } from "./youtubePlayer";
 
@@ -25,6 +32,15 @@ const PLAYER_SELECTOR = "#movie_player";
 const PLAYER_MENU_SELECTOR = '.ytp-contextmenu [role="menu"]';
 // Both generations of YouTube's popup menu. Only one is open at a time.
 const MENU_SELECTOR = 'ytd-popup-container yt-list-view-model[role="menu"], ytd-popup-container ytd-menu-popup-renderer #items';
+
+// The phone site's menus rise from the bottom of the screen. YouTube keeps one
+// sheet in the page and fills it with the menu that opens: the newer kind
+// under the playing video, the older kind on a video card.
+const PHONE_SHEET_SELECTOR = "bottom-sheet-container:not([hidden])";
+const PHONE_MENU_SELECTOR = `${PHONE_SHEET_SELECTOR} :is(yt-list-view-model[role="menu"], .bottom-sheet-media-menu-item)`;
+const PHONE_SHEET_CONTENT_SELECTOR = "#content-wrapper";
+// The dimmed page behind an open sheet. Its button closes the sheet.
+const PHONE_SHEET_CLOSE_SELECTOR = ".ytWebScrimHostBottomSheet button";
 
 /** The row that opens the note editor at the time the video is at when the
  *  menu opens. The label and the editor name the same time. A live stream
@@ -109,6 +125,41 @@ export const youtubeMenuSite = (openEditor: OpenVideoNoteEditor): MenuSite => ({
   // Its own resize event makes it measure again, so no row is cut off.
   refit(menu) {
     menu.closest("tp-yt-iron-dropdown")?.dispatchEvent(new CustomEvent("iron-resize"));
+  },
+});
+
+/** The menus of YouTube's phone site: the one under the playing video and the
+ *  one on every video card. */
+export const youtubePhoneMenuSite = (openEditor: OpenVideoNoteEditor): MenuSite => ({
+  name: "youtube-phone",
+  rowSelector: "yt-list-item-view-model, ytm-menu-item",
+  triggerFor(target) {
+    return target.closest<HTMLElement>(YOUTUBE_PHONE_WATCH_MENU_TRIGGER) ?? target.closest<HTMLElement>(YOUTUBE_PHONE_MENU_TRIGGER);
+  },
+  subjectFor(trigger) {
+    if (trigger.matches(YOUTUBE_PHONE_WATCH_MENU_TRIGGER)) return watchPageSubject(openEditor);
+    const card = trigger.closest(YOUTUBE_PHONE_CARD);
+    return card ? cardSubject(card) : null;
+  },
+  menuFor() {
+    return document.querySelector<HTMLElement>(PHONE_MENU_SELECTOR);
+  },
+  mount(group, menu) {
+    menu.prepend(group);
+  },
+  // The phone site sets its rows larger than the desktop site.
+  dress(row, _icon, _label, native) {
+    row.style.font = getComputedStyle(native.querySelector('[role="text"]') ?? native).font;
+    row.style.minHeight = "48px";
+  },
+  // YouTube caps the sheet at the height of its own rows, which would leave
+  // the last ones cut off below ours.
+  refit(menu) {
+    const content = menu.closest<HTMLElement>(PHONE_SHEET_CONTENT_SELECTOR);
+    if (content) content.style.maxHeight = `${menu.scrollHeight}px`;
+  },
+  close() {
+    document.querySelector<HTMLElement>(PHONE_SHEET_CLOSE_SELECTOR)?.click();
   },
 });
 

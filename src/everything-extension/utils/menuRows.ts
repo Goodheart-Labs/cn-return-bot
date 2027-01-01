@@ -1,6 +1,7 @@
 import { browser } from "#imports";
 import type { ContentScriptContext } from "#imports";
 import { requestCreatorPriority } from "@cn/core/creators";
+import { normalizePageUrl } from "@cn/core/pageUrls";
 import { NOTE_STACK_GLYPH_PATH } from "@cn/ui/icons";
 import { getWholePageCheckedUrls, pageIsCovered } from "./coveredPages";
 import { priorityButtonLabel, priorityDoneLabel, type CreatorTarget } from "./creatorTarget";
@@ -59,7 +60,7 @@ export interface MenuSubject {
 /** How one site's menus work. Every selector lives in the site's file. */
 export interface MenuSite {
   /** Sets the row defaults in the stylesheet below. */
-  name: "youtube" | "youtube-player" | "substack" | "x";
+  name: "youtube" | "youtube-phone" | "youtube-player" | "substack" | "x";
   /** What opens the site's menu: a click on a menu button, which is the
    *  default, or a right-click, as on YouTube's player. */
   opensOn?: "click" | "contextmenu";
@@ -71,11 +72,16 @@ export interface MenuSite {
   subjectFor(trigger: HTMLElement): MenuSubject | null;
   /** The open menu that the button opened, or null while it is not open. */
   menuFor(trigger: HTMLElement): HTMLElement | null;
+  /** Finds the site's own rows, icons included, when they are not the menu
+   *  items themselves. */
+  rowSelector?: string;
   /** Puts our group into the menu, above the site's own rows. */
   mount(group: HTMLElement, menu: HTMLElement): void;
   /** Called after our rows were added, for a menu that has to be told its
    *  size changed. */
   refit?(menu: HTMLElement): void;
+  /** Closes the menu, on a site that ignores the Escape key. */
+  close?(): void;
   /** Gives our row the site's own look. The default copies only the
    *  alignment of the site's icons and labels. */
   dress?(row: HTMLElement, icon: HTMLElement, label: HTMLElement, native: HTMLElement): void;
@@ -155,10 +161,13 @@ async function pressCreator(target: CreatorTarget): Promise<string> {
  *  script runs. */
 export function installMenuRows(ctx: ContentScriptContext, site: MenuSite): void {
   ensureMenuRowStyle();
+  const rowSelector = site.rowSelector ?? NATIVE_ROW_SELECTOR;
   type Selection = {
     trigger: HTMLElement;
     subject: MenuSubject;
     rows: Promise<MenuRow[]>;
+    /** The page the menu was opened on. */
+    openPage: string;
     menu?: HTMLElement;
     group?: HTMLElement;
   };
@@ -177,7 +186,8 @@ export function installMenuRows(ctx: ContentScriptContext, site: MenuSite): void
   /** Closes the site's menu the way a reader would, with the Escape key, sent
    *  from one of its own rows so the site's key handler hears it. */
   function closeMenu(selected: Selection) {
-    const native = [...(selected.menu?.querySelectorAll<HTMLElement>(NATIVE_ROW_SELECTOR) ?? [])].find((row) => !row.closest(GROUP_SELECTOR));
+    site.close?.();
+    const native = [...(selected.menu?.querySelectorAll<HTMLElement>(rowSelector) ?? [])].find((row) => !row.closest(GROUP_SELECTOR));
     for (const type of ["keydown", "keyup"]) {
       (native ?? selected.menu)?.dispatchEvent(
         new KeyboardEvent(type, { key: "Escape", code: "Escape", keyCode: 27, bubbles: true, cancelable: true, composed: true }),
@@ -222,7 +232,7 @@ export function installMenuRows(ctx: ContentScriptContext, site: MenuSite): void
     if (!selected || selected.group?.isConnected) return;
     const menu = site.menuFor(selected.trigger);
     if (!menu || !isShown(menu)) return;
-    const native = [...menu.querySelectorAll<HTMLElement>(NATIVE_ROW_SELECTOR)].find((row) => !row.closest(GROUP_SELECTOR) && isShown(row));
+    const native = [...menu.querySelectorAll<HTMLElement>(rowSelector)].find((row) => !row.closest(GROUP_SELECTOR) && isShown(row));
     if (!native) return;
     const rows = await selected.rows;
     if (selection !== selected || selected.group?.isConnected) return;
@@ -263,7 +273,7 @@ export function installMenuRows(ctx: ContentScriptContext, site: MenuSite): void
     if (!trigger) return;
     const subject = site.subjectFor(trigger);
     if (!subject) return;
-    selection = { trigger, subject, rows: rowsFor(subject) };
+    selection = { trigger, subject, rows: rowsFor(subject), openPage: normalizePageUrl(location.href) };
     // The menu does not exist yet, so we watch the page for it until it
     // appears or the wait runs out.
     observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "style", "aria-hidden", "aria-expanded", "data-state"] });
@@ -294,7 +304,7 @@ export function installMenuRows(ctx: ContentScriptContext, site: MenuSite): void
       return;
     }
     if (!["ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) return;
-    const items = focusableRows(selected.menu, selected.group);
+    const items = focusableRows(selected.menu, selected.group, rowSelector);
     if (!items.length) return;
     const index = items.findIndex((item) => item.contains(target));
     const next =
@@ -321,7 +331,11 @@ export function installMenuRows(ctx: ContentScriptContext, site: MenuSite): void
     ctx.addEventListener(document, "contextmenu", clear, { capture: true });
   }
   ctx.addEventListener(document, "keydown", keydown, { capture: true });
-  ctx.addEventListener(window, "popstate", clear);
+  // YouTube's phone site fires popstate while it opens a menu, and adds a
+  // tracking parameter to the address, but the page stays the same.
+  ctx.addEventListener(window, "popstate", () => {
+    if (selection?.openPage !== normalizePageUrl(location.href)) clear();
+  });
   // YouTube is a single-page app and announces its own navigations.
   ctx.addEventListener(window, "yt-navigate-start" as keyof WindowEventMap, clear);
   ctx.onInvalidated(clear);
@@ -346,10 +360,10 @@ function isShown(element: HTMLElement): boolean {
 /** Every row in the menu that can take the focus, ours included, in screen
  *  order. YouTube nests one menu item inside another, so each row is reduced
  *  to the element that actually takes the focus, and the doubles drop out. */
-function focusableRows(menu: HTMLElement, group: HTMLElement): HTMLElement[] {
+function focusableRows(menu: HTMLElement, group: HTMLElement, rowSelector: string): HTMLElement[] {
   const focusable = (item: HTMLElement) =>
     item.matches("button, a[href], [tabindex]") ? item : (item.querySelector<HTMLElement>("button, a[href], [tabindex]") ?? item);
-  const rows = [...group.querySelectorAll<HTMLElement>(NATIVE_ROW_SELECTOR), ...menu.querySelectorAll<HTMLElement>(NATIVE_ROW_SELECTOR)];
+  const rows = [...group.querySelectorAll<HTMLElement>(NATIVE_ROW_SELECTOR), ...menu.querySelectorAll<HTMLElement>(rowSelector)];
   return [...new Set(rows.map(focusable))]
     .filter((item) => !item.closest(':disabled, [aria-disabled="true"]') && isShown(item))
     .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));

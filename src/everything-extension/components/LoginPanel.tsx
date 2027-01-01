@@ -3,6 +3,7 @@ import type { EmailFlow } from "@cn/core/auth";
 import { SignInForm, type PendingEmailStore } from "@cn/features/auth/SignInForm";
 import { IconButton } from "@cn/ui/IconButton";
 import { CloseIcon } from "@cn/ui/icons";
+import { ON_ANDROID } from "../utils/platform";
 
 // The login form closes when the user switches away to their mail client to
 // fetch the code. The popup unmounts entirely, and an overlay can get
@@ -27,10 +28,12 @@ const pendingEmailStore: PendingEmailStore = {
   clear: () => browser.storage.local.remove(PENDING_EMAIL_KEY),
 };
 
+const X_SIGN_IN_WORKS = !import.meta.env.SAFARI && !(import.meta.env.FIREFOX && ON_ANDROID);
+
 /** X sign-in runs launchWebAuthFlow in the background script, so the session
  *  ends up in chrome.storage.local and reaches every other context through
- *  the session store's storage listener. Safari has no launchWebAuthFlow, so
- *  the Safari build offers the email code only. */
+ *  the session store's storage listener. Safari and Firefox for Android have no
+ *  launchWebAuthFlow, so they offer the email code only. */
 async function signInWithX(): Promise<{ error?: string }> {
   const result = (await browser.runtime.sendMessage({ type: "cn-signin-x" })) as { ok: boolean; error?: string } | undefined;
   return result?.ok ? {} : { error: result?.error ?? "X sign-in failed" };
@@ -48,7 +51,7 @@ export function LoginPanel({ surface = "settings", onDismiss }: { surface?: "set
         <p className="text-sm font-medium text-fg-secondary">Sign in</p>
         {onDismiss && <IconButton label="Not now" onClick={onDismiss}><CloseIcon size={14} aria-hidden /></IconButton>}
       </div>
-      <SignInForm surface={surface} signInWithX={import.meta.env.SAFARI ? undefined : signInWithX} pendingEmail={pendingEmailStore} />
+      <SignInForm surface={surface} signInWithX={X_SIGN_IN_WORKS ? signInWithX : undefined} pendingEmail={pendingEmailStore} />
     </div>
   );
 }

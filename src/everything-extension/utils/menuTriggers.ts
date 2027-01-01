@@ -16,6 +16,12 @@ export const YOUTUBE_WATCH_MENU_TRIGGER = "ytd-watch-metadata #actions ytd-menu-
 export const YOUTUBE_CARD =
   "ytd-rich-item-renderer, ytd-video-renderer, ytd-compact-video-renderer, ytd-grid-video-renderer, ytd-playlist-video-renderer, ytd-playlist-panel-video-renderer, yt-lockup-view-model";
 
+// The same buttons and cards on YouTube's phone site, m.youtube.com, which is
+// built from elements of its own.
+export const YOUTUBE_PHONE_WATCH_MENU_TRIGGER = "ytm-slim-video-metadata-section-renderer yt-overflow-menu-button-view-model button";
+export const YOUTUBE_PHONE_MENU_TRIGGER = "ytm-bottom-sheet-renderer button";
+export const YOUTUBE_PHONE_CARD = "ytm-video-with-context-renderer, ytm-compact-video-renderer";
+
 /** The open menu of a menu button built with Base UI, the React component
  *  library Substack and X use. The button names its menu in `aria-controls`.
  *  When it does not, the menu may still name the button in `aria-labelledby`,

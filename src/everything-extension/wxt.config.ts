@@ -76,6 +76,10 @@ export default defineConfig({
           optional: ["authenticationInfo", "personallyIdentifyingInfo"],
         },
       },
+      // Mozilla offers an add-on to Firefox for Android only when the manifest
+      // has this key. 142 is the first version there that knows the data
+      // consent above.
+      gecko_android: { strict_min_version: "142.0" },
     } } : {}),
     // Safari 18 is the oldest version we test on. It runs on macOS 13 and later.
     ...(browser === "safari" ? { browser_specific_settings: { safari: { strict_min_version: "18.0" } } } : {}),

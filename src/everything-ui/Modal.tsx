@@ -1,8 +1,9 @@
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { cardVariants } from "./Card";
 import { cn } from "./cn";
 import { IconButton } from "./IconButton";
 import { CloseIcon } from "./icons";
+import { useKeyboardHeight } from "./useKeyboardHeight";
 
 /** The browser's own <dialog> element opened with showModal(), over a dimmed
  *  page. The browser handles the Escape key, keeps keyboard focus inside, and
@@ -11,7 +12,11 @@ import { CloseIcon } from "./icons";
  *  mounted.
  *
  *  A click that both starts and ends on the dimmed area closes it, so a text
- *  selection dragged out of the dialog does not. */
+ *  selection dragged out of the dialog does not.
+ *
+ *  While a phone's keyboard is open, the dialog keeps to the part of the
+ *  screen above it. Its content reads that part's height from the CSS variable
+ *  --dialog-room. */
 function ModalDialog({ label, onClose, className, children }: {
   label: string;
   onClose: () => void;
@@ -20,6 +25,7 @@ function ModalDialog({ label, onClose, className, children }: {
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const pressedOnBackdrop = useRef(false);
+  const keyboard = useKeyboardHeight(dialog);
   // showModal() moves focus to the first button inside. It runs before the
   // content's own effects, so a field that focuses itself on opening wins.
   useLayoutEffect(() => {
@@ -40,6 +46,7 @@ function ModalDialog({ label, onClose, className, children }: {
       onClose={(e) => { if (e.target === e.currentTarget) onClose(); }}
       onMouseDown={(e) => { pressedOnBackdrop.current = e.target === e.currentTarget; }}
       onClick={(e) => { if (pressedOnBackdrop.current && e.target === e.currentTarget) onClose(); }}
+      style={{ bottom: keyboard, "--dialog-room": `calc(100dvh - ${keyboard}px)` } as CSSProperties}
       // The dim is stronger on a dark page, where a light one disappears.
       className={cn("bg-transparent backdrop:bg-black/50 dark:backdrop:bg-black/75", className)}
     >
@@ -57,7 +64,7 @@ export function Modal({ title, onClose, widthClassName = "max-w-sm", children }:
 }) {
   return (
     <ModalDialog label={title} onClose={onClose} className={cn("w-full p-4", widthClassName)}>
-      <div className={cn(cardVariants({ elevation: "floating" }), "max-h-[85vh] space-y-3 overflow-y-auto p-6")}>
+      <div className={cn(cardVariants({ elevation: "floating" }), "max-h-[min(85vh,calc(var(--dialog-room)-2rem))] scroll-pb-6 space-y-3 overflow-y-auto p-6")}>
         {/* A long title wraps, so the close button sits level with its first
           * line rather than halfway down the whole title. */}
         <div className="flex items-start justify-between gap-2">
@@ -84,7 +91,7 @@ export function Sheet({ label, onClose, className, children }: {
 }) {
   return (
     <ModalDialog label={label} onClose={onClose} className="mb-0 mt-auto w-full max-w-none p-0">
-      <div className={cn(cardVariants({ elevation: "floating" }), "flex max-h-[85dvh] flex-col overflow-hidden rounded-b-none border-b-0", className)}>
+      <div className={cn(cardVariants({ elevation: "floating" }), "flex max-h-[min(85dvh,var(--dialog-room))] flex-col overflow-hidden rounded-b-none border-b-0", className)}>
         {children}
       </div>
     </ModalDialog>

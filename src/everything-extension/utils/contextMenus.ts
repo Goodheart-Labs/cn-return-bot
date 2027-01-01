@@ -46,6 +46,8 @@ const MENUS = [
  *  the same path as Chrome, as it always has, and nobody has seen its menus
  *  go missing. */
 export function registerContextMenus(): void {
+  // Firefox for Android has no right-click menus at all.
+  if (!browser.contextMenus) return;
   if (import.meta.env.FIREFOX) createMenusOrLog();
   else browser.runtime.onInstalled.addListener(createMenusOrLog);
 }

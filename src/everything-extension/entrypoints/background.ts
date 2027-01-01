@@ -1,5 +1,6 @@
 import { defineBackground } from "#imports";
 import { browser } from "#imports";
+import { SELECTION_ACTION_MESSAGE_TYPE, type SelectionActionMessage } from "../utils/selectionBar";
 import { registerContextMenus, REQUEST_MENU_ID, REQUEST_PAGE_MENU_ID, WRITE_MENU_ID, WRITE_VIDEO_MENU_ID } from "../utils/contextMenus";
 import { fetchCoveredPageUrls, fetchCoveredPageUrlsSince, fetchItemForUrl, fetchNotedPageCounts } from "@cn/core/items";
 import { isWholePageChecked } from "@cn/core/wholePageChecked";
@@ -169,8 +170,8 @@ function syncTweetList(xOpenedNow: boolean, now = false) {
  *  mark when it failed. */
 function flashBadge(tabId: number | undefined, text: string) {
   const action = browser.action ?? (browser as unknown as { browserAction?: typeof browser.action }).browserAction;
-  action?.setBadgeText({ text, tabId }).catch(() => {});
-  setTimeout(() => action?.setBadgeText({ text: "", tabId }).catch(() => {}), BADGE_FEEDBACK_MS);
+  action?.setBadgeText({ text, tabId })?.catch(() => {});
+  setTimeout(() => action?.setBadgeText({ text: "", tabId })?.catch(() => {}), BADGE_FEEDBACK_MS);
 }
 
 /** Delivers a message to the tab's content script and returns whether a part
@@ -408,6 +409,13 @@ export default defineBackground(() => {
     void trackDailyActivity();
   });
 
+  /** Opens the note editor in the page, on the selected words or, on a
+   *  YouTube video, on the current time. */
+  const openNoteEditor = async (tabId: number, selection: string) => {
+    const delivered = await sendToTabWithInjection(tabId, { type: "cn-write-note", selection });
+    if (!delivered) flashBadge(tabId, "!");
+  };
+
   browser.contextMenus?.onClicked.addListener((info, tab) => {
     if (info.menuItemId === REQUEST_MENU_ID && tab != null) {
       void askWhyThenRequest(tab, info.selectionText ?? "");
@@ -418,10 +426,7 @@ export default defineBackground(() => {
       return;
     }
     if ((info.menuItemId === WRITE_MENU_ID || info.menuItemId === WRITE_VIDEO_MENU_ID) && tab?.id != null) {
-      const tabId = tab.id;
-      void sendToTabWithInjection(tabId, { type: "cn-write-note", selection: info.selectionText ?? "" }).then((delivered) => {
-        if (!delivered) flashBadge(tabId, "!");
-      });
+      void openNoteEditor(tab.id, info.selectionText ?? "");
     }
   });
 
@@ -486,6 +491,13 @@ export default defineBackground(() => {
       const { tabId, pageUrl, token } = message as { tabId: number; pageUrl: string; token: string };
       sendToTabWithInjection(tabId, { type: "cn-request-live", pageUrl, token }).then(sendResponse);
       return true; // Keep the message channel open for the async reply.
+    }
+    if ((message as { type?: string })?.type === SELECTION_ACTION_MESSAGE_TYPE && sender.tab?.id != null) {
+      // The bar a phone shows under selected words. Its buttons do what the
+      // right-click menu's two entries over a selection do.
+      const { action, selection } = message as SelectionActionMessage;
+      void (action === "write" ? openNoteEditor(sender.tab.id, selection) : askWhyThenRequest(sender.tab, selection));
+      return undefined; // Nothing to answer. The bar has already closed.
     }
     if ((message as { type?: string })?.type === "cn-passage-request-send" && sender.tab) {
       // The card that asked the reader why sends the passage and the reason.

@@ -6,15 +6,19 @@
  *  the same way the popup runs them, serialized into it. The extension's few
  *  plain API calls run here directly. */
 import type { BrowserContext, Locator, Page } from "playwright";
-import { declineCookieConsent, openPage, waitForBadges } from "../everything-extension/scripts/browser";
+import { declineCookieConsent, declinePhoneCookieConsent, openPage, waitForBadges } from "../everything-extension/scripts/browser";
 import { forumPostAuthorTarget, readForumPostAuthorFromPage, readWatchPageChannel, youtubeVideoChannelTarget } from "../everything-extension/utils/creatorTarget";
 import { readSubstackPreloads, resolveProfileCreatorTarget } from "../everything-extension/utils/substackCreator";
 import {
   SUBSTACK_MENU_TRIGGER,
   YOUTUBE_CARD,
   YOUTUBE_MENU_TRIGGER,
+  YOUTUBE_PHONE_CARD,
+  YOUTUBE_PHONE_MENU_TRIGGER,
+  YOUTUBE_PHONE_WATCH_MENU_TRIGGER,
   YOUTUBE_WATCH_MENU_TRIGGER,
 } from "../everything-extension/utils/menuTriggers";
+import { PLAYER_SELECTOR } from "../everything-extension/utils/youtubePlayer";
 import { extractYoutubeVideoId } from "../everything-core/pageUrls";
 import { fetchPagePublication, fetchReaderCanonical, publicationInPreloads } from "../everything-core/substack";
 import { CannotRunError, must, type SiteCheck } from "./siteCheck";
@@ -27,6 +31,10 @@ const LOG_WAIT_MS = 45_000;
 /** YouTube and the forums render their pages after loading them. */
 const PAGE_SETTLE_MS = 6000;
 const MENU_ROWS_WAIT_MS = 5000;
+/** The element that holds a video's note card. */
+const OVERLAY_HOST = "common-notes-yt";
+/** How soon after a tap YouTube's phone site has drawn the player's controls. */
+const PHONE_CONTROLS_MS = 1500;
 /** Badges move onto a card's picture once it has loaded, and the extension
  *  rescans 600 milliseconds after each change. A badge is measured only once
  *  that has had time to happen. */
@@ -53,11 +61,16 @@ const YOUTUBE_PLAYER_REFUSAL = "yt-playability-error-supported-renderers, #movie
 /** How Chromium reports a page load that the proxy refused. */
 const PROXY_REFUSAL = /ERR_TUNNEL_CONNECTION_FAILED|ERR_PROXY_CONNECTION_FAILED|ERR_PROXY_AUTH/;
 
-/** Opens `url`, hands the page and the extension's console lines to `use`,
- *  and closes the page again. */
-export async function withPage<T>(context: BrowserContext, url: string, use: (page: Page, lines: string[]) => Promise<T>): Promise<T> {
+/** Opens `url`, as a phone would with `phone`, hands the page and the
+ *  extension's console lines to `use`, and closes the page again. */
+export async function withPage<T>(
+  context: BrowserContext,
+  url: string,
+  use: (page: Page, lines: string[]) => Promise<T>,
+  options?: { phone: boolean },
+): Promise<T> {
   const lines: string[] = [];
-  const page = await openPage(context, url, (line) => lines.push(line));
+  const page = await openPage(context, url, (line) => lines.push(line), options);
   try {
     return await use(page, lines);
   } finally {
@@ -89,23 +102,41 @@ export async function ourMenuRows(page: Page, trigger: Locator): Promise<string[
  *  can one whose connection the residential proxy refused, for example
  *  because its paid traffic ran out. A dead proxy fails the captions check
  *  already, so it does not fail these as well. */
-async function withPlayingVideo<T>(context: BrowserContext, url: string, use: (page: Page, lines: string[]) => Promise<T>): Promise<T> {
+async function withPlayingVideo<T>(
+  context: BrowserContext,
+  url: string,
+  use: (page: Page, lines: string[]) => Promise<T>,
+  options?: { phone: boolean },
+): Promise<T> {
   try {
     return await withPage(context, url, async (page, lines) => {
       await page.waitForTimeout(PAGE_SETTLE_MS);
+      if (options?.phone) await declinePhoneCookieConsent(page);
       const refusal = page.locator(YOUTUBE_PLAYER_REFUSAL).locator("visible=true");
       if ((await refusal.count()) > 0) {
         const reason = (await refusal.first().innerText()).trim().replace(/\s+/g, " ").slice(0, 120);
         throw new CannotRunError(`YouTube would not play the video to this machine: "${reason}"`);
       }
       return use(page, lines);
-    });
+    }, options);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     if (PROXY_REFUSAL.test(message)) throw new CannotRunError(`the residential proxy refused the connection: ${message.split("\n")[0]}`);
     throw err;
   }
 }
+
+/** Waits for the pins on the open video's progress bar. */
+async function checkPins(page: Page, lines: string[]): Promise<string> {
+  const [, claims] = await waitForLog(page, lines, /(\d+) timestamped claims on this video/);
+  await page.locator(".cn-scrub-pin").first().waitFor({ state: "attached", timeout: LOG_WAIT_MS }).catch(() => {});
+  const pins = await page.locator(".cn-scrub-pin").count();
+  must(pins > 0, `the video has ${claims} timestamped claims, but no pin was drawn on the progress bar`);
+  return `${claims} timestamped claims, ${pins} pins`;
+}
+
+/** The address of a desktop YouTube page on YouTube's phone site. */
+const onPhoneSite = (url: string) => url.replace("www.youtube.com", "m.youtube.com");
 
 function anchoringCheck(context: BrowserContext, site: SiteCheck["site"], name: string, url: string): SiteCheck {
   return {
@@ -343,6 +374,20 @@ export const extensionChecks = (context: BrowserContext): SiteCheck[] => [
   },
   {
     site: "YouTube",
+    name: "Our rows appear in a video card's three-dot menu on the phone site",
+    code: "youtubePhoneMenuSite (src/everything-extension/utils/youtubeMenuRows.ts) and installMenuRows",
+    run: () =>
+      withPage(context, onPhoneSite(pages.YOUTUBE_UNFOLLOWED_CHANNEL_VIDEOS), async (page) => {
+        await page.waitForTimeout(PAGE_SETTLE_MS);
+        await declinePhoneCookieConsent(page);
+        const card = page.locator(YOUTUBE_PHONE_CARD).locator("visible=true").first();
+        const rows = await ourMenuRows(page, card.locator(YOUTUBE_PHONE_MENU_TRIGGER));
+        must(rows.length > 0, "the card's menu got no rows. Either YouTube's menu changed, or someone asked us to check Me at the zoo");
+        return rows.join(" · ");
+      }, { phone: true }),
+  },
+  {
+    site: "YouTube",
     name: "YouTube's oEmbed endpoint names the channel that uploaded a collaboration video",
     code: "youtubeVideoChannelTarget (src/everything-extension/utils/creatorTarget.ts)",
     run: async () => {
@@ -394,14 +439,7 @@ export const watchPageChecks = (context: BrowserContext): SiteCheck[] => [
     site: "YouTube",
     name: "A video's notes show as pins on the player's progress bar",
     code: "youtube.content.tsx, youtubePlayer.ts and ScrubberPins.tsx (src/everything-extension/)",
-    run: () =>
-      withPlayingVideo(context, pages.YOUTUBE_VIDEO.url, async (page, lines) => {
-        const [, claims] = await waitForLog(page, lines, /(\d+) timestamped claims on this video/);
-        await page.locator(".cn-scrub-pin").first().waitFor({ timeout: LOG_WAIT_MS }).catch(() => {});
-        const pins = await page.locator(".cn-scrub-pin").count();
-        must(pins > 0, `the video has ${claims} timestamped claims, but no pin was drawn on the progress bar`);
-        return `${claims} timestamped claims, ${pins} pins`;
-      }),
+    run: () => withPlayingVideo(context, pages.YOUTUBE_VIDEO.url, checkPins),
   },
   {
     site: "YouTube",
@@ -413,5 +451,54 @@ export const watchPageChecks = (context: BrowserContext): SiteCheck[] => [
         must(rows.length > 0, "the menu under the video got no rows");
         return rows.join(" · ");
       }),
+  },
+  {
+    site: "YouTube",
+    name: "A video's notes show as pins on the phone site too",
+    code: "PHONE_PROGRESS_BAR_SELECTOR and playerWithControls (src/everything-extension/utils/youtubePlayer.ts) and ScrubberPins.tsx",
+    run: () =>
+      withPlayingVideo(context, onPhoneSite(pages.YOUTUBE_VIDEO.url), async (page, lines) => {
+        // The phone site draws its progress bar only while the controls show,
+        // and never during an ad. A tap on the video shows the controls. They
+        // lie over the player, so Playwright has to be told to click anyway.
+        for (let waited = 0; waited < LOG_WAIT_MS && !(await page.locator(".cn-scrub-pin").count()); waited += PHONE_CONTROLS_MS) {
+          await page.locator(PLAYER_SELECTOR).click({ position: { x: 60, y: 100 }, force: true });
+          await page.waitForTimeout(PHONE_CONTROLS_MS);
+        }
+        return checkPins(page, lines);
+      }, { phone: true }),
+  },
+  {
+    site: "YouTube",
+    name: "Our rows appear in the three-dot menu under a video on the phone site",
+    code: "youtubePhoneMenuSite (src/everything-extension/utils/youtubeMenuRows.ts) and installMenuRows",
+    run: () =>
+      withPlayingVideo(context, onPhoneSite(pages.YOUTUBE_UNFOLLOWED_VIDEO.url), async (page) => {
+        const rows = await ourMenuRows(page, page.locator(YOUTUBE_PHONE_WATCH_MENU_TRIGGER).locator("visible=true").first());
+        must(rows.length > 0, "the menu under the video got no rows");
+        return rows.join(" · ");
+      }, { phone: true }),
+  },
+  {
+    site: "YouTube",
+    name: "On the phone site, a video's notes go away when the reader taps another video",
+    code: "NAVIGATION_EVENTS (src/everything-extension/utils/youtubePlayer.ts) and youtube.content.tsx",
+    run: () =>
+      withPlayingVideo(context, onPhoneSite(pages.YOUTUBE_VIDEO.url), async (page, lines) => {
+        await waitForLog(page, lines, /(\d+) timestamped claims on this video/);
+        // The next video may have notes of its own. The mark tells this
+        // video's overlay from that one's, and is also lost when YouTube
+        // reloads the page, which would prove nothing about its event.
+        const overlay = page.locator(OVERLAY_HOST);
+        await overlay.waitFor({ state: "attached", timeout: LOG_WAIT_MS });
+        await overlay.evaluate((host) => host.setAttribute("data-first-video", ""));
+        await page.evaluate(() => document.documentElement.setAttribute("data-same-page", ""));
+        const firstAddress = page.url();
+        await page.locator(YOUTUBE_PHONE_CARD).locator('a[href*="/watch?"]').locator("visible=true").first().click();
+        await page.waitForURL((url) => url.href !== firstAddress && url.pathname === "/watch");
+        await page.locator(`${OVERLAY_HOST}[data-first-video]`).waitFor({ state: "detached", timeout: LOG_WAIT_MS });
+        must((await page.locator("html[data-same-page]").count()) > 0, "YouTube loaded the next video as a new page, so this check saw no navigation event");
+        return `from ${firstAddress} to ${page.url()}`;
+      }, { phone: true }),
   },
 ];

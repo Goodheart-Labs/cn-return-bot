@@ -52,7 +52,7 @@ export function StatusBadge({ status, footnote = false }: { status: NoteStatus; 
           <path d="M6.5 6.5l7 7M13.5 6.5l-7 7" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" />
         )}
       </svg>
-      <span className="whitespace-nowrap">{label}</span>
+      <span className="truncate">{label}</span>
     </span>
   );
 }

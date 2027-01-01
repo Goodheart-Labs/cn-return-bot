@@ -3,8 +3,25 @@
 
 export const PLAYER_SELECTOR = "#movie_player";
 const VIDEO_SELECTOR = "video.html5-main-video";
-const WATCH_TITLE_SELECTOR = "ytd-watch-metadata h1";
+// The desktop site's title, then the phone site's.
+const WATCH_TITLE_SELECTOR = "ytd-watch-metadata h1, ytm-slim-video-metadata-section-renderer h2";
 const WATCH_PATH = "/watch";
+
+// The phone site (m.youtube.com) draws its controls in an element of its own
+// beside the player, and only while they show. This box holds both.
+const PHONE_PLAYER_SELECTOR = "#player-container-id";
+/** The bar the pins are drawn into, which spans the video's whole length. */
+export const DESKTOP_PROGRESS_BAR_SELECTOR = ".ytp-progress-bar";
+export const PHONE_PROGRESS_BAR_SELECTOR = "yt-progress-bar .ytPlayerProgressBarProgressBar";
+
+/** What YouTube fires after it switched pages without a reload: the desktop
+ *  site's event, then the phone site's. */
+export const NAVIGATION_EVENTS = ["yt-navigate-finish", "state-navigateend"];
+
+/** The element that holds the player together with its controls. */
+export function playerWithControls(player: HTMLElement): HTMLElement {
+  return player.closest<HTMLElement>(PHONE_PLAYER_SELECTOR) ?? player;
+}
 
 /** The video element of the watch page's player, or null while there is none. */
 export function mainVideo(): HTMLVideoElement | null {
