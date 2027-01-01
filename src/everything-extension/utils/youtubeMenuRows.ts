@@ -102,8 +102,13 @@ export const youtubeMenuSite = (openEditor: OpenVideoNoteEditor): MenuSite => ({
   menuFor() {
     return [...document.querySelectorAll<HTMLElement>(MENU_SELECTOR)].find((menu) => menu.getClientRects().length > 0) ?? null;
   },
-  mount(group, menu) {
-    menu.prepend(group);
+  mount(group, menu, { page }) {
+    if (page?.current) {
+      menu.prepend(group);
+    } else {
+      group.dataset.cnPosition = "bottom";
+      menu.append(group);
+    }
   },
   // The older dropdown fixes its height when it opens, before our rows exist.
   // Its own resize event makes it measure again, so no row is cut off.

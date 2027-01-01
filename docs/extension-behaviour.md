@@ -152,7 +152,7 @@ Writing works on any website. On a page we do not cover, the click gives the ext
 
 ## Three-dot menus
 
-YouTube and Substack each have a three-dot menu on every video or post. The extension adds up to two rows at the top of these menus, above a divider:
+On YouTube video cards, Common Notes adds its rows at the bottom of the three-dot menu, below a divider. This keeps YouTube's actions, including **Save to Watch later**, in their usual positions. In the menu under the playing video and on Substack, Common Notes rows appear at the top, above a divider.
 
 - **Check this video** or **Check this post** asks us to check that video or post, like the popup's button. It is left out when we have read the page in full, or when you already asked for it.
 - **Check this youtuber's new videos** or **Check this author's new posts** gives the creator a 7-day priority window, like the popup's creator button. It is left out while the window is open, and when the card does not link its creator.

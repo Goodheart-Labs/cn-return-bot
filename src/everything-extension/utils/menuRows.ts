@@ -18,11 +18,8 @@ import { getRequestedPages } from "./settings";
 // (Happy-Squid-Blocker/tidyweb, src/content/source-menu.ts and
 // menu-actions.ts).
 //
-// The rows live in the site's own DOM, inside its menu, and not in a shadow
-// root of ours. That is the only way to sit between the site's own rows. A
-// click on a menu button selects the item the menu belongs to. When the site's
-// menu then appears, we put our group of rows at its top. The site's next
-// rendering may drop them, so we watch the menu and put them back.
+// Each site places our group in its own DOM. We watch the menu so we can
+// restore the group if the site redraws it.
 
 /** The page a three-dot menu belongs to. */
 export interface MenuPage {
@@ -71,8 +68,8 @@ export interface MenuSite {
   subjectFor(trigger: HTMLElement): MenuSubject | null;
   /** The open menu that the button opened, or null while it is not open. */
   menuFor(trigger: HTMLElement): HTMLElement | null;
-  /** Puts our group into the menu, above the site's own rows. */
-  mount(group: HTMLElement, menu: HTMLElement): void;
+  /** Places our group alongside the site's own rows. */
+  mount(group: HTMLElement, menu: HTMLElement, subject: MenuSubject): void;
   /** Called after our rows were added, for a menu that has to be told its
    *  size changed. */
   refit?(menu: HTMLElement): void;
@@ -219,7 +216,15 @@ export function installMenuRows(ctx: ContentScriptContext, site: MenuSite): void
   async function sync() {
     queued = false;
     const selected = selection;
-    if (!selected || selected.group?.isConnected) return;
+    if (!selected) return;
+    if (selected.group?.isConnected) {
+      // YouTube can add more actions after the first rows appear.
+      if (selected.group.dataset.cnPosition === "bottom" && selected.group.nextElementSibling && selected.menu) {
+        selected.menu.append(selected.group);
+        site.refit?.(selected.menu);
+      }
+      return;
+    }
     const menu = site.menuFor(selected.trigger);
     if (!menu || !isShown(menu)) return;
     const native = [...menu.querySelectorAll<HTMLElement>(NATIVE_ROW_SELECTOR)].find((row) => !row.closest(GROUP_SELECTOR) && isShown(row));
@@ -230,7 +235,7 @@ export function installMenuRows(ctx: ContentScriptContext, site: MenuSite): void
     clearTimeout(openingTimer);
     selected.menu = menu;
     selected.group ??= buildGroup(selected, rows, native);
-    site.mount(selected.group, menu);
+    site.mount(selected.group, menu, selected.subject);
     alignWithNativeRow(selected.group, native);
     site.refit?.(menu);
     // From here on only the menu itself matters. Watching it puts our group
@@ -434,7 +439,19 @@ const MENU_ROW_CSS = `
   --cn-menu-divider: rgba(0, 0, 0, 0.1);
   padding: 0 0 8px;
   margin: 0 0 8px;
-  border-bottom: 1px solid var(--yt-spec-10-percent-layer, var(--cn-menu-divider));
+  border: 0 solid var(--yt-spec-10-percent-layer, var(--cn-menu-divider));
+  border-bottom-width: 1px;
+}
+[${GROUP_ATTRIBUTE}][data-cn-position="bottom"] {
+  padding: 8px 0 0;
+  margin: 8px 0 0;
+  border-width: 1px 0 0;
+}
+/* YouTube sometimes draws a divider after its last action. */
+[has-separator] + [${GROUP_ATTRIBUTE}][data-cn-position="bottom"] {
+  padding: 0;
+  margin: 0;
+  border: 0;
 }
 html[dark] [${GROUP_ATTRIBUTE}] {
   --cn-menu-ink: #f1f1f1;
