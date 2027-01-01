@@ -1,5 +1,9 @@
 import noteOnAPost from "../../assets/screenshots/note-on-a-post.webp";
 import noteOnAVideo from "../../assets/screenshots/note-on-a-video.webp";
+import phoneNoteOnAPost from "../../assets/screenshots/phone-note-on-a-post.webp";
+import phoneNoteOnAVideo from "../../assets/screenshots/phone-note-on-a-video.webp";
+import phoneRequestNotes from "../../assets/screenshots/phone-request-notes.webp";
+import phoneWriteANote from "../../assets/screenshots/phone-write-a-note.webp";
 import requestNotes from "../../assets/screenshots/request-notes.webp";
 import rightClickSelection from "../../assets/screenshots/right-click-selection.webp";
 import writeANote from "../../assets/screenshots/write-a-note.webp";
@@ -48,6 +52,31 @@ export const SCREENSHOTS: readonly Screenshot[] = [
     src: rightClickSelection,
     alt: "A Pew Research Center article with a sentence selected. The browser's right-click menu is open on its Common Notes entry, which offers Write a Common Note on this and Check these words.",
     caption: "Write notes yourself",
+  },
+];
+
+/** The same on a phone, in its own shape. A phone has no right-click menu, so a
+ *  bar under the selected words leads to both writing a note and a check. */
+export const PHONE_SCREENSHOTS: readonly Screenshot[] = [
+  {
+    src: phoneNoteOnAPost,
+    alt: "A Substack post on a phone with one claim highlighted. Below it a note rated helpful corrects the figure and asks whether it is helpful, with Yes, Somewhat and No buttons.",
+    caption: "A note on Substack",
+  },
+  {
+    src: phoneNoteOnAVideo,
+    alt: "A YouTube interview on a phone with a note below the video. The note quotes the sentence it is about and is rated helpful.",
+    caption: "A note on YouTube",
+  },
+  {
+    src: phoneWriteANote,
+    alt: "A Wikipedia article on a phone with a sentence selected. A bar below it offers Write note and Check this.",
+    caption: "Write notes yourself",
+  },
+  {
+    src: phoneRequestNotes,
+    alt: "A TIME article about AI's water use on a phone that we have not checked yet. The extension's menu offers to check this page.",
+    caption: "Check any webpage",
   },
 ];
 

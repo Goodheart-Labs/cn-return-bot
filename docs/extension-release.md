@@ -189,3 +189,8 @@ The order:
    with "Write a Common Note on this" and "Check these words". The homepage
    shows the same picture as
    `src/everything-web/src/assets/screenshots/right-click-selection.webp`.
+
+On a phone the homepage shows its own four pictures, the `phone-*.webp` files
+beside those, because a desktop screenshot is too small to read there. They are
+cut from Android screenshots to 5:8 and saved at 750 by 1200 pixels. Retake them
+when the extension's look on a phone changes.

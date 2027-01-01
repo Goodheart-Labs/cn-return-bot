@@ -1,26 +1,31 @@
 import { useRef, useState, type KeyboardEvent } from "react";
-import { BROWSERS, browserById, detectBrowser, type BrowserId } from "../../lib/extensionStores";
+import { browserById, installTabs, type BrowserId } from "../../lib/extensionStores";
+import { readerBrowser } from "../../lib/readerBrowser";
 
 /** The install section's tabs, one per browser, opened on the reader's own
- *  browser. Left and right arrows move between the tabs, as in any tab list.
+ *  browser, or on Chrome when we cannot tell or have no tab for it. Left and
+ *  right arrows move between the tabs, as in any tab list.
  *  Spread `tabProps(i)` on each tab and `panelProps` on the panel. */
 export function useInstallTabs() {
-  const [selected, setSelected] = useState<BrowserId>(detectBrowser);
+  const [own] = useState(readerBrowser);
+  const browsers = installTabs(own);
+  const [selected, setSelected] = useState<BrowserId>(() => browsers.find((b) => b.id === own)?.id ?? "chrome");
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const onKeyDown = (event: KeyboardEvent, index: number) => {
     const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
     if (!step) return;
-    const next = (index + step + BROWSERS.length) % BROWSERS.length;
-    setSelected(BROWSERS[next]!.id);
+    const next = (index + step + browsers.length) % browsers.length;
+    setSelected(browsers[next]!.id);
     tabs.current[next]?.focus();
   };
 
   return {
+    browsers,
     browser: browserById(selected),
     tabListProps: { role: "tablist", "aria-label": "Browser" } as const,
     tabProps: (index: number) => {
-      const id = BROWSERS[index]!.id;
+      const id = browsers[index]!.id;
       return {
         ref: (el: HTMLButtonElement | null) => {
           tabs.current[index] = el;

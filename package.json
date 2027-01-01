@@ -1,6 +1,10 @@
 {
   "dependencies": {
     "@ai-sdk/xai": "^3.0.56",
+    "@browser-logos/brave": "^3.0.13",
+    "@browser-logos/opera": "^1.1.11",
+    "@browser-logos/samsung-internet": "^4.0.6",
+    "@browser-logos/vivaldi": "^2.1.10",
     "@dnd-kit/collision": "0.5.1",
     "@dnd-kit/dom": "0.5.1",
     "@dnd-kit/helpers": "0.5.1",

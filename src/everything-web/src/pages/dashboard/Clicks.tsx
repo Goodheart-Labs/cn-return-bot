@@ -22,6 +22,8 @@ const BUTTON_NAMES: Record<GetExtensionButton, string> = {
   home: "Homepage main button",
   after_note: "Card below the first note",
   phone: "The same card on a phone (sends the link)",
+  phone_install: "The same card on a phone that can install it",
+  home_phone: "Homepage on a phone (sends the link)",
 };
 
 const COUNT_COLUMNS: readonly Column[] = [
