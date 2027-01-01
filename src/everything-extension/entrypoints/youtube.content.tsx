@@ -22,9 +22,9 @@ import { initUiAnalytics } from "../utils/analytics";
 import { track } from "@cn/core/analytics";
 import { createOverlayUi } from "../utils/overlayUi";
 import { installMenuRows } from "../utils/menuRows";
-import { youtubeMenuSite, youtubePlayerMenuSite } from "../utils/youtubeMenuRows";
+import { youtubeMenuSite, youtubePhoneMenuSite, youtubePlayerMenuSite } from "../utils/youtubeMenuRows";
 import { installVideoNoteWriter } from "../utils/videoNoteWriter";
-import { mainVideo, PLAYER_SELECTOR } from "../utils/youtubePlayer";
+import { mainVideo, NAVIGATION_EVENTS, PLAYER_SELECTOR } from "../utils/youtubePlayer";
 
 const PLAYER_WAIT_MS = 15_000;
 const PLAYER_POLL_MS = 500;
@@ -49,7 +49,7 @@ async function mountOverlay(ctx: ContentScriptContext): Promise<(() => void) | n
   if (!extractYoutubeVideoId(location.href)) return null;
   // Every watch-page visit counts, checked video or not; the counts tell the
   // team which videos are worth checking. Once per video, because
-  // yt-navigate-finish re-fires on the same URL.
+  // YouTube's navigation event re-fires on the same URL.
   const recordWatchVisit = (item: PageItem | null) => {
     if (lastVisitUrl === location.href) return;
     lastVisitUrl = location.href;
@@ -123,7 +123,7 @@ async function mountOverlay(ctx: ContentScriptContext): Promise<(() => void) | n
   });
   ui.mount();
   // Counted only after the overlay is really up — waitFor(player) can time
-  // out — and once per video (yt-navigate-finish re-fires on the same URL).
+  // out — and once per video (the navigation event re-fires on the same URL).
   if (lastShownUrl !== location.href) {
     lastShownUrl = location.href;
     track("notes_shown", {
@@ -171,6 +171,7 @@ export default defineContentScript({
     const openVideoNoteEditor = installVideoNoteWriter(ctx, () => void init());
     installMenuRows(ctx, youtubeMenuSite(openVideoNoteEditor));
     installMenuRows(ctx, youtubePlayerMenuSite(openVideoNoteEditor));
+    installMenuRows(ctx, youtubePhoneMenuSite(openVideoNoteEditor));
     // Listing badges mark noted videos on channel pages and in other video
     // lists. They live independently of the watch-page overlay below.
     const stopBadges = await mountCoverageBadges(ctx);
@@ -179,6 +180,6 @@ export default defineContentScript({
     await init();
     // YouTube is a single-page app. We resolve the video again on each of its
     // internal navigations.
-    ctx.addEventListener(window, "yt-navigate-finish" as keyof WindowEventMap, () => void init());
+    for (const event of NAVIGATION_EVENTS) ctx.addEventListener(window, event as keyof WindowEventMap, () => void init());
   },
 });

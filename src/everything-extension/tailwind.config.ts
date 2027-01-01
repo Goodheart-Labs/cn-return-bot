@@ -7,6 +7,9 @@ import { cnPreset } from "../everything-ui/tailwind.preset";
 // globs are absolute so they hold whatever directory Tailwind runs from.
 export default {
   presets: [cnPreset],
+  // A finger leaves hover styles behind on whatever it tapped last. So they
+  // apply only where a pointer can really hover.
+  future: { hoverOnlyWhenSupported: true },
   content: [
     path.resolve(__dirname, "entrypoints/**/*.{ts,tsx}"),
     path.resolve(__dirname, "components/**/*.{ts,tsx}"),

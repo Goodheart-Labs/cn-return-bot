@@ -7,6 +7,7 @@ import { statusColorClass, statusLabel } from "@cn/features/notes/NoteBox";
 import { cardVariants } from "@cn/ui/Card";
 import { cn } from "@cn/ui/cn";
 import { focusRing } from "@cn/ui/focusRing";
+import { useKeyboardHeight } from "@cn/ui/useKeyboardHeight";
 import type { ClaimGroup } from "../utils/claimGroups";
 import { insideCommonNotesUi, isInertClick } from "../utils/inertClick";
 import { setJumpHandler } from "../utils/jumpBus";
@@ -32,6 +33,10 @@ export type AnchoredGroup = ClaimGroup & { range: Range };
 const BADGE_GAP = 4; // Pixels between the end of the passage and the badge.
 const POPOVER_GAP = 8; // Pixels between the passage and the opened popover.
 const VIEWPORT_MARGIN = 8; // The popover stays this many pixels from the edges.
+const BADGE_EDGE_GAP = 2; // The badge stays this many pixels from the right edge.
+// An opened popover scrolls into view with this much room above and below, so
+// that a bar the page keeps at the top or bottom of the screen does not cover it.
+const POPOVER_SCROLL_MARGIN = 72;
 /** The width the page is drawn in. window.innerWidth also counts the scroll bar,
  *  which would cover the edge of a card placed by it. */
 const viewportWidth = () => document.documentElement.clientWidth;
@@ -163,7 +168,7 @@ function Badge({ group, open, onClick, onPoint, style, label, ref }: MarkerProps
 }
 
 
-function NotePopover({ group, projectSlug, navigation, style, label, openedByReader, takeFocus, onHeight, onPoint, onUse, onClose }: {
+function NotePopover({ group, projectSlug, navigation, style, label, openedByReader, takeFocus, showNow, onHeight, onPoint, onUse, onClose }: {
   group: AnchoredGroup;
   projectSlug: string | null;
   navigation: NoteNavigation;
@@ -177,6 +182,10 @@ function NotePopover({ group, projectSlug, navigation, style, label, openedByRea
    *  opened, false for one that is open by default, which must never pull the
    *  focus away from the page. */
   takeFocus: boolean;
+  /** Scrolls the card into view when it opens and again whenever this number
+   *  changes. Null for a card that opens level with its passage, which is on
+   *  screen already. */
+  showNow: number | null;
   /** Reports the card's height whenever it changes, so open margin cards can
    *  be stacked without overlapping. */
   onHeight: (height: number) => void;
@@ -191,9 +200,15 @@ function NotePopover({ group, projectSlug, navigation, style, label, openedByRea
   // An opened note takes the keyboard focus, so a keyboard reader lands in it
   // instead of having to find it. preventScroll keeps the page where it is.
   const card = useRef<HTMLDivElement>(null);
+  useKeyboardHeight(card);
   useEffect(() => {
     if (takeFocus) card.current?.focus({ preventScroll: true });
   }, [takeFocus]);
+  useEffect(() => {
+    if (showNow === null) return;
+    const frame = requestAnimationFrame(() => card.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
+    return () => cancelAnimationFrame(frame);
+  }, [showNow]);
   useEffect(() => {
     const el = card.current;
     if (!el) return;
@@ -408,7 +423,9 @@ export function InlineNotesApp({ groups, item, container, inlineContainer, noteS
         passageTop: rect.top,
         badgeStyle: {
           top: rect.top - MARKER_SIZE / 2,
-          left: rect.right + BADGE_GAP,
+          // A phone's text can end closer to the right edge than the badge is
+          // wide. Past the edge the badge would make the whole page slide sideways.
+          left: Math.min(rect.right + BADGE_GAP, viewportWidth() - MARKER_SIZE - BADGE_EDGE_GAP - origin.left),
           width: MARKER_SIZE,
           height: MARKER_SIZE,
         } satisfies React.CSSProperties,
@@ -416,6 +433,11 @@ export function InlineNotesApp({ groups, item, container, inlineContainer, noteS
           top: rect.bottom + POPOVER_GAP,
           left: popLeft,
           width: Math.min(NOTE_POPOVER_WIDTH, viewportWidth() - VIEWPORT_MARGIN * 2),
+          // Scrolling the popover into view brings its passage along, as far
+          // as the two fit on the screen together: the popover takes up to
+          // 70vh, which leaves 30vh.
+          scrollMarginTop: `min(${Math.round(rect.bottom - rect.top) + POPOVER_GAP + POPOVER_SCROLL_MARGIN}px, calc(30vh - ${POPOVER_SCROLL_MARGIN}px))`,
+          scrollMarginBottom: POPOVER_SCROLL_MARGIN,
         } satisfies React.CSSProperties,
       };
     });
@@ -602,9 +624,10 @@ export function InlineNotesApp({ groups, item, container, inlineContainer, noteS
   );
   // The scroll to a jumped-to passage runs after React has put its note on
   // screen. React restores the page's scroll positions while it updates the
-  // page, and that cancels a smooth scroll started before the update.
+  // page, and that cancels a smooth scroll started before the update. In the
+  // classic style the popover scrolls itself into view, its passage included.
   useEffect(() => {
-    if (jumpCount === 0) return;
+    if (jumpCount === 0 || !layout.useMargin) return;
     ordered[jumpCursor.current]?.range.startContainer.parentElement?.scrollIntoView({ behavior: "smooth", block: "center" });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jumpCount]);
@@ -694,6 +717,7 @@ export function InlineNotesApp({ groups, item, container, inlineContainer, noteS
                     label={cardLabel(group)}
                     openedByReader={choices.get(group.claimId) === true}
                     takeFocus={focused === group.claimId}
+                    showNow={!layout.useMargin && focused === group.claimId ? jumpCount : null}
                     onHeight={(height) => reportHeight(group.claimId, height)}
                     onPoint={(pointing) => point(group.claimId, pointing)}
                     onUse={() => cards.use(group.claimId)}

@@ -26,6 +26,7 @@ import { InlineNotesApp } from "../components/InlineNotes";
 import { PillPaletteFromSettings } from "../components/PillPaletteFromSettings";
 import { track } from "@cn/core/analytics";
 import { createOverlayUi } from "./overlayUi";
+import { installSelectionBar } from "./mountSelectionBar";
 
 const REANCHOR_DEBOUNCE_MS = 600;
 
@@ -270,6 +271,7 @@ export async function mountInlineNotes(ctx: ContentScriptContext): Promise<void>
   // checked page, with an explanation card through this listener.
   listenForRequestInfo(ctx);
   listenForPassageRequests(ctx);
+  installSelectionBar(ctx);
   // Listing badges live independently of the per-URL note mounts below. They
   // mark noted posts in whatever listing this site shows, such as a Substack
   // front page, and their own observer follows navigations and lazy loading.

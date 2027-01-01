@@ -18,6 +18,7 @@ import { useDisplaySetting } from "./NoteDisplayChoices";
 import { NOTE_DISPLAY_SETTING } from "../utils/settings";
 import { ScrubberPins } from "./ScrubberPins";
 import { noteOpened, watchSeen } from "../utils/noteViews";
+import { mainVideo } from "../utils/youtubePlayer";
 
 /** A claim pinned to a span of the video timeline, together with its notes and
  *  its note-not-needed entries. This is the same shape the Substack popover
@@ -52,6 +53,15 @@ const HOLD_AFTER_INTERACTION_MS = 10_000;
 const QUOTE_PREVIEW_CHARS = 160;
 // How far from the player's right edge a fresh card sits.
 const PLAYER_EDGE_INSET_PX = 16;
+// A fresh card stays at least this far below the page's top edge, so its close
+// button is always on screen.
+const PAGE_TOP_INSET_PX = 8;
+// On a screen narrower than this, a card over the player would hide the whole
+// video, so it docks under the player instead.
+const DOCK_BELOW_WIDTH_PX = 640;
+// The least room under the player that a docked card is readable in. A phone
+// held sideways has less, so there the card floats over the player.
+const DOCK_MIN_HEIGHT_PX = 240;
 
 function quotePreview(group: TimedGroup): string | null {
   const quote = group.claim.context_quote;
@@ -95,40 +105,73 @@ function PlayFromButton({ seconds, onPlay }: { seconds: number; onPlay: () => vo
   );
 }
 
+/** Where a card docks under the player, in pixels from the screen's top edge.
+ *  Null when the screen has room for a floating card. */
+function dockUnder(player: DOMRect): number | null {
+  const top = Math.max(0, Math.round(player.bottom));
+  const narrow = document.documentElement.clientWidth < DOCK_BELOW_WIDTH_PX;
+  return narrow && window.innerHeight - top >= DOCK_MIN_HEIGHT_PX ? top : null;
+}
+
 /** The player's box in page coordinates, kept current while the player
  *  changes size, which theater mode, fullscreen and window resizing all do.
- *  A fresh card is placed relative to this box. */
+ *  A fresh card is placed relative to this box. `dockedTop` also follows
+ *  scrolling, because a docked card is fixed to the screen. */
 function usePlayerBox(player: HTMLElement) {
   const [box, setBox] = useState(() => player.getBoundingClientRect());
+  const [dockedTop, setDockedTop] = useState(() => dockUnder(box));
   useEffect(() => {
-    const update = () => setBox(player.getBoundingClientRect());
+    const update = () => {
+      const next = player.getBoundingClientRect();
+      setBox(next);
+      setDockedTop(dockUnder(next));
+    };
+    const onScroll = () => setDockedTop(dockUnder(player.getBoundingClientRect()));
     const observer = new ResizeObserver(update);
     observer.observe(player);
     window.addEventListener("resize", update);
+    window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       observer.disconnect();
       window.removeEventListener("resize", update);
+      window.removeEventListener("scroll", onScroll);
     };
   }, [player]);
-  return { right: box.right + window.scrollX, centreY: box.top + box.height / 2 + window.scrollY };
+  return { right: box.right + window.scrollX, centreY: box.top + box.height / 2 + window.scrollY, dockedTop };
+}
+
+/** The player's video element. A browser that blocks autoplay makes YouTube put
+ *  a new element into the player when the reader presses play. `loadstart` is
+ *  the first event of such an element. It does not bubble, so it is captured. */
+function useMainVideo(player: HTMLElement, atMount: HTMLVideoElement): HTMLVideoElement {
+  const [video, setVideo] = useState(atMount);
+  useEffect(() => {
+    const update = () => setVideo((current) => mainVideo() ?? current);
+    update();
+    player.addEventListener("loadstart", update, { capture: true });
+    return () => player.removeEventListener("loadstart", update, { capture: true });
+  }, [player]);
+  return video;
 }
 
 /** A community note shown over the YouTube player when the video reaches the
  *  claim. The card is the same width as the Substack popover and starts at
  *  the player's right edge, vertically centered. From there it can be
  *  dragged anywhere on the page and resized, like a desktop window, and the
- *  next note on the same video opens where the reader left it. A card that
+ *  next note on the same video opens where the reader left it. On a phone it
+ *  docks under the player, where YouTube's own panels open. A card that
  *  popped up during playback fades out as soon as playback leaves the claim's
  *  span. It stays up while the pointer is on it and the reader is
  *  mid-interaction. Pins on the scrub bar mark every claim. Clicking one opens
  *  that claim's card without moving the video, and double-clicking one moves
  *  the video to the claim. */
-export function YoutubeOverlayApp({ itemId, projectSlug, video, player }: {
+export function YoutubeOverlayApp({ itemId, projectSlug, video: videoAtMount, player }: {
   itemId: string;
   projectSlug: string | null;
   video: HTMLVideoElement;
   player: HTMLElement;
 }) {
+  const video = useMainVideo(player, videoAtMount);
   // The content script fetched the notes before mounting this, so the cache
   // already holds them. A vote, a new note or a changed display choice flows
   // through here.
@@ -372,7 +415,14 @@ export function YoutubeOverlayApp({ itemId, projectSlug, video, player }: {
           dismissLabel="Close"
           onDismiss={dismiss}
           onPlaced={({ left, top, width }) => setPlacement({ left, top, width })}
-          restingStyle={placement ?? { left: playerBox.right - PLAYER_EDGE_INSET_PX, top: playerBox.centreY, width: NOTE_POPOVER_WIDTH, transform: "translate(-100%, -50%)" }}
+          dockedTop={playerBox.dockedTop}
+          restingStyle={placement ?? {
+            left: playerBox.right - PLAYER_EDGE_INSET_PX,
+            top: playerBox.centreY,
+            width: NOTE_POPOVER_WIDTH,
+            maxHeight: `min(70vh, ${2 * (playerBox.centreY - PAGE_TOP_INSET_PX)}px)`,
+            transform: "translate(-100%, -50%)",
+          }}
           // Clicks on the card must not reach the page's own handlers. They
           // are retargeted to the shadow host element, so the page would read
           // them as clicks on empty surface.
@@ -384,8 +434,10 @@ export function YoutubeOverlayApp({ itemId, projectSlug, video, player }: {
           onClickCapture={() => { lastInteraction.current = Date.now(); }}
           onPointerDownCapture={() => { lastInteraction.current = Date.now(); }}
           onKeyDownCapture={() => { lastInteraction.current = Date.now(); }}
-          onMouseEnter={() => { hovered.current = true; }}
-          onMouseLeave={() => {
+          // Only a mouse rests on the card. A finger that tapped it has left,
+          // although the browser reports it as still there until the next tap.
+          onPointerEnter={(e) => { hovered.current = e.pointerType === "mouse"; }}
+          onPointerLeave={() => {
             hovered.current = false;
             if (!cardWanted.current && !engaged()) beginHide();
           }}

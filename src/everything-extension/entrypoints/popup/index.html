@@ -2,6 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Common Notes</title>
     <meta name="manifest.type" content="browser_action" />
     <style>
@@ -11,6 +12,8 @@
         width: 340px;
         margin: 0;
       }
+      /* A phone shows the popup across the whole screen. */
+      html.cn-android body { width: auto; }
       /* Native controls such as checkboxes follow the theme. */
       html.dark { color-scheme: dark; }
     </style>

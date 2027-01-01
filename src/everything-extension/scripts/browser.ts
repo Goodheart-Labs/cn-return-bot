@@ -64,12 +64,35 @@ export async function declineCookieConsent(page: Page): Promise<void> {
   await decline.waitFor({ state: "hidden" });
 }
 
-/** Opens `url` in a new tab and declines a cookie consent that shows up at
- *  once. The choice sticks in the kept profile. Every console line of the
- *  extension goes to `onLog`. A page behind a bot check is waited for until
- *  the check lets the browser through, and when it never does, this throws. */
-export async function openPage(context: BrowserContext, url: string, onLog: (line: string) => void): Promise<Page> {
+/** Makes one tab look like a phone's browser to the sites it opens, so they
+ *  answer with their phone pages. Playwright can only do that for a whole
+ *  browser, so this asks Chromium itself. */
+async function emulatePhone(page: Page): Promise<void> {
+  const { userAgent, viewport } = devices["Pixel 7"];
+  await page.setViewportSize(viewport);
+  const chromium = await page.context().newCDPSession(page);
+  await chromium.send("Emulation.setUserAgentOverride", { userAgent });
+  await chromium.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+}
+
+/** Declines the cookie dialog that YouTube's phone site draws over a page some
+ *  seconds after it loaded. Its button is covered until the dialog was
+ *  scrolled to the end, so the press goes to the button directly. */
+export async function declinePhoneCookieConsent(page: Page): Promise<void> {
+  const decline = page.locator("ytm-consent-bump-v2-renderer button", { hasText: /alle ablehnen|reject all/i }).first();
+  if ((await decline.count()) === 0) return;
+  await decline.dispatchEvent("click");
+  await decline.waitFor({ state: "hidden" });
+}
+
+/** Opens `url` in a new tab, as a phone would with `phone`, and declines a
+ *  cookie consent that shows up at once. The choice sticks in the kept
+ *  profile. Every console line of the extension goes to `onLog`. A page behind
+ *  a bot check is waited for until the check lets the browser through, and
+ *  when it never does, this throws. */
+export async function openPage(context: BrowserContext, url: string, onLog: (line: string) => void, { phone = false } = {}): Promise<Page> {
   const page = await context.newPage();
+  if (phone) await emulatePhone(page);
   page.on("console", (message) => {
     const text = message.text();
     if (text.includes("[common-notes]")) onLog(text);

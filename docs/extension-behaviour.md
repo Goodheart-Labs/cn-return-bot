@@ -206,6 +206,16 @@ Safari loads an extension only from inside a Mac app, which we build from `src/e
 - **Sign-in.** Safari has no way to run the X login window, so only email sign-in is offered. (`components/LoginPanel.tsx`)
 - **Settings do not sync** across devices, because Safari's synced storage behaves like local storage.
 
+## Phones
+
+The extension runs on a phone in browsers that take extensions, such as Firefox and Vivaldi for Android. It does the same there as on a computer, with these differences:
+
+- **Selected words get a small bar.** A phone has no right-click menu, and its own menu over selected words shows no entries of extensions. So when you select words in an article with a finger, a bar under them offers "Write note" and "Check this", which do what the right-click menu's two entries do. It shows only on articles and on pages we already have, so selecting words to copy them in, say, a chat app does not bring it up. Words selected with a mouse never do. (`utils/mountSelectionBar.tsx`, `utils/selectionBar.ts`)
+- **A card that opens under its passage scrolls into view**, with the passage still above it. (`components/InlineNotes.tsx`)
+- **The keyboard never covers what you type.** The form moves above the on-screen keyboard, its buttons included. (`src/everything-ui/useKeyboardHeight.ts`)
+- **YouTube's phone site** (m.youtube.com) has the pins, the cards and the menu rows too. A pin is a round marker on the progress bar, because YouTube's time and chapter labels sit right above it, and like the bar it shows only while the player's controls do. On an upright phone a card fills the width under the player, where YouTube opens its own panels, and cannot be dragged. Over the player it would hide the whole video. (`components/ScrubberPins.tsx`, `dockUnder` in `components/YoutubeOverlay.tsx`, `youtubePhoneMenuSite` in `utils/youtubeMenuRows.ts`)
+- **Firefox for Android offers email sign-in only**, because it cannot run the X login window. It opens the popup as a page of its own, from the browser's menu under "Extensions". (`components/LoginPanel.tsx`, `entrypoints/popup/index.html`)
+
 ## Deliberate decisions
 
 Each entry says what we chose, why, and when. Please do not undo one of these without asking Jim.
