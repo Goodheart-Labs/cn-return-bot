@@ -33,6 +33,12 @@ describe("a tweet that links more than one tweet", () => {
     expect(tweetOf(first(IN_TIMELINE), "https://x.com/bob/status/111")?.tweetId).toBe("222");
   });
 
+  test("a phone's page for a signed-out reader, where every link leads to the app", () => {
+    const toApp = (html: string) => first(html.replace(/href="([^"]+)"/g, 'href="https://m.x.com$1?launch_app_store=true&ct=engagement_view_post"'));
+    expect(tweetOf(toApp(IN_TIMELINE), "https://x.com/home")).toMatchObject({ tweetId: "222", handle: "alice" });
+    expect(tweetOf(toApp(ON_OWN_PAGE), "https://x.com/alice/status/222")?.url).toBe("https://x.com/alice/status/222");
+  });
+
   test("an author who quotes themself: the header link in a timeline, the open tweet on its own page", () => {
     const self = (html: string) => first(html.replace("/bob/status/111", "/alice/status/111"));
     expect(tweetOf(self(IN_TIMELINE), "https://x.com/home")?.tweetId).toBe("222");

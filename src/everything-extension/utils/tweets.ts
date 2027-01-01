@@ -23,11 +23,16 @@ const TWEET_ARTICLE = "article";
 const TWEET_PATH = /^\/([A-Za-z0-9_]{1,15})\/status\/(\d{1,25})(?:\/history)?\/?$/;
 const ELEMENT_NODE = 1;
 
+/** Where a link leads on x.com. The attribute is a path there. It is a full
+ *  address in a saved page, and on a phone for a reader who is signed out,
+ *  where every link leads to the app through m.x.com. */
+function xPath(link: Element): string {
+  return (link.getAttribute("href") ?? "").replace(/^https?:\/\/(?:www\.|mobile\.|m\.)?(?:x|twitter)\.com/, "").replace(/[?#].*$/, "");
+}
+
 /** The handle and the id in a link to a tweet, at 1 and 2, or null. */
 function tweetPath(link: Element): RegExpMatchArray | null {
-  // The attribute is a path on x.com, and a full address in a saved page.
-  const path = (link.getAttribute("href") ?? "").replace(/^https?:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com/, "").replace(/[?#].*$/, "");
-  return path.match(TWEET_PATH);
+  return xPath(link).match(TWEET_PATH);
 }
 
 function tweetLinks(article: Element): { handle: string; tweetId: string }[] {
@@ -45,7 +50,7 @@ function tweetLinks(article: Element): { handle: string; tweetId: string }[] {
  *  name come before anything the author wrote or quoted. */
 function authorHandle(article: Element): string | null {
   for (const link of article.querySelectorAll("a[href]")) {
-    const handle = (link.getAttribute("href") ?? "").match(/^(?:https?:\/\/(?:www\.)?(?:x|twitter)\.com)?\/([A-Za-z0-9_]{1,15})\/?$/)?.[1];
+    const handle = xPath(link).match(/^\/([A-Za-z0-9_]{1,15})\/?$/)?.[1];
     if (handle) return handle.toLowerCase();
   }
   return null;

@@ -227,6 +227,18 @@ export function xChecks(context: BrowserContext): SiteCheck[] {
     },
     {
       site: "X",
+      name: "Our card shows on a tweet's own page on a phone, where X leads a signed-out reader's links to its app",
+      code: "xPath (src/everything-extension/utils/tweets.ts), mountTweetCards and cardSpot",
+      run: async () => {
+        const tweet = await notedTweet();
+        return withPage(context, tweet.url, async (page) => {
+          mustShowNoteInColumn(await waitForCard(page, tweet.tweetId), tweet.note);
+          return `on ${tweet.url}`;
+        }, { phone: true });
+      },
+    },
+    {
+      site: "X",
       name: "Every tweet without a note gets a check button just before its More button",
       code: "syncCheckButtons (src/everything-extension/utils/tweetCheckButtons.ts)",
       run: async () => {
