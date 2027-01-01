@@ -12,6 +12,7 @@ import { cn } from "@cn/ui/cn";
 import { focusRing } from "@cn/ui/focusRing";
 import { ChevronIcon, NoteStackIcon } from "@cn/ui/icons";
 import { LinkifiedText } from "../../dashboard-shared/LinkifiedText";
+import { noteDisplay } from "../utils/claimGroups";
 import { noteOpened, watchSeen } from "../utils/noteViews";
 import { languageName, planTranslation, translateLink, translateNote, type BuiltInTranslator } from "../utils/noteTranslation";
 import type { NoteDisplay, NoteDisplaySettings, XNoteDisplaySettings } from "../utils/settings";
@@ -155,9 +156,10 @@ function OneNote({ note, tally, status, startOpen }: { note: TweetNote; tally: N
  *  choices, by what X itself does with it. Common Notes' own note follows the
  *  general choices, by our readers' votes, and its dot becomes the one-line
  *  bar, because a tweet has no passage to put a dot on. */
-function displayOf(note: TweetNote, status: NoteStatus, display: NoteDisplaySettings, xDisplay: XNoteDisplaySettings): NoteDisplay {
+function displayOf(note: TweetNote, tally: NoteTally | undefined, display: NoteDisplaySettings, xDisplay: XNoteDisplaySettings): NoteDisplay {
   if (note.origin === "x") return xDisplay[xStanding(note.xStatus)];
-  return display[status] === "dot" ? "collapse" : display[status];
+  const shownAs = tally ? noteDisplay(tally, display) : display.needs_ratings;
+  return shownAs === "dot" ? "collapse" : shownAs;
 }
 
 /** Every note we have on one tweet, each in its own card. A note whose
@@ -176,7 +178,7 @@ export function TweetNotes({ notes, display, xDisplay, onEmpty }: { notes: Tweet
     .map((note) => {
       const tally = tallyOf.get(note.noteId);
       const status = tally ? noteStatus(tally) : ("needs_ratings" as const);
-      return { note, tally, status, shownAs: displayOf(note, status, display, xDisplay) };
+      return { note, tally, status, shownAs: displayOf(note, tally, display, xDisplay) };
     })
     .filter(({ shownAs }) => shownAs !== "hide");
   const empty = !shown.length;

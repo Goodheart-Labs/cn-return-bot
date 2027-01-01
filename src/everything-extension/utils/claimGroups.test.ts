@@ -10,6 +10,8 @@ const TALLIES = {
   helpful: { helpful_count: 3, somewhat_helpful_count: 0, not_helpful_count: 0 },
   needs_ratings: { helpful_count: 0, somewhat_helpful_count: 0, not_helpful_count: 0 },
   not_helpful: { helpful_count: 0, somewhat_helpful_count: 0, not_helpful_count: 2 },
+  voted_down: { helpful_count: 0, somewhat_helpful_count: 0, not_helpful_count: 3 },
+  disputed: { helpful_count: 6, somewhat_helpful_count: 0, not_helpful_count: 3 },
 };
 
 function note(id: string, claimId: string, status: keyof typeof TALLIES): NoteRow {
@@ -46,6 +48,26 @@ describe("claimGroups", () => {
     const groups = groupsOf([note("a", "c1", "not_helpful"), note("b", "c2", "not_helpful"), note("c", "c2", "needs_ratings")], display);
     expect(groups.map((g) => g.claimId)).toEqual(["c2"]);
     expect(groups[0]!.notes.map((n) => n.id)).toEqual(["c"]);
+  });
+});
+
+describe("a voted-down note", () => {
+  test("is hidden by default", () => {
+    expect(groupsOf([note("down-1", "c1", "voted_down"), note("down-2", "c2", "not_helpful")]).map((g) => g.claimId)).toEqual(["c2"]);
+  });
+
+  test("shows when the reader chose to see such notes", () => {
+    const [group] = groupsOf([note("down-3", "c1", "voted_down")], { ...DEFAULT_NOTE_DISPLAY, voted_down: "collapse" });
+    expect([group!.status, group!.display]).toEqual(["not_helpful", "collapse"]);
+  });
+
+  test("three Not helpful votes do not hide a note that is not rated not helpful", () => {
+    expect(groupsOf([note("disputed-1", "c1", "disputed")])).toHaveLength(1);
+  });
+
+  test("stays on the page where the third vote came in", () => {
+    expect(groupsOf([note("tipped-1", "c1", "not_helpful")])).toHaveLength(1);
+    expect(groupsOf([note("tipped-1", "c1", "voted_down")])[0]!.display).toBe("dot");
   });
 });
 
