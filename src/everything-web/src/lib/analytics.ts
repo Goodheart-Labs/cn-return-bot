@@ -38,7 +38,9 @@ function deviceId(): string {
  *  from counting as a second pageview. Routing never uses the fragment, so it
  *  carries no navigation information anyway. */
 function pageUrl(): string {
-  return window.location.origin + window.location.pathname + window.location.search;
+  const url = new URL(window.location.href);
+  if (url.searchParams.has("code")) url.searchParams.delete("code"); // X sign-in returns with a one-time code
+  return url.origin + url.pathname + url.search;
 }
 
 export function initAnalytics() {
