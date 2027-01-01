@@ -74,6 +74,14 @@ function tweetText(article: Element): string {
   return wordRuns(article).map((run) => run.textContent!.trim()).join("\n");
 }
 
+function openTweetId(pageUrl: string): string | undefined {
+  try {
+    return new URL(pageUrl).pathname.match(/^\/(?:[A-Za-z0-9_]{1,15}|i\/web)\/status\/(\d{1,25})/)?.[1];
+  } catch {
+    return undefined;
+  }
+}
+
 /** The tweet an article is, or null when it names none. An article can link
  *  more than one tweet, because a quoted tweet may link its own page too.
  *  Only a link under the author's own handle can be the tweet itself. When
@@ -85,13 +93,7 @@ function tweetText(article: Element): string {
 export function tweetOf(article: Element, pageUrl: string): TweetOnPage | null {
   const links = tweetLinks(article);
   if (!links.length) return null;
-  let pagePath = "";
-  try {
-    pagePath = new URL(pageUrl).pathname;
-  } catch {
-    // Not an address. No tweet is the open one then.
-  }
-  const openId = pagePath.match(/^\/[A-Za-z0-9_]{1,15}\/status\/(\d{1,25})/)?.[1];
+  const openId = openTweetId(pageUrl);
   const author = authorHandle(article);
   const byAuthor = links.filter((link) => link.handle.toLowerCase() === author);
   const candidates = byAuthor.length ? byAuthor : links;
@@ -129,35 +131,41 @@ function commonAncestor(a: Element, b: Element): Element | null {
   return node;
 }
 
-/** Where our card goes in a tweet: where X puts its own Community Notes,
- *  right under what the tweet shows and inside its text column, so the card
- *  lines up with the words. The card goes before the element this returns.
- *
- *  On a tweet's own page the time it was posted follows the words, as a link
- *  to the tweet itself, and X's note box sits just above that line. In a
- *  timeline that link is in the header, above the words, and X's note box
- *  sits just above the row of counts. That row is the tweet's last group: a
- *  video player is a group too, and comes before it. Null when neither is found, for
- *  example in a tweet without words; the card then goes at the tweet's end. */
-export function cardSpot(article: Element, tweetId: string): Element | null {
+/** Insert after the post and any note X shows. Only the open post has a
+ *  timestamp below its body. Timeline posts and replies have it in the header. */
+export function cardSpot(article: Element, tweetId: string, pageUrl: string): Element | null {
   const own = (el: Element) => el.closest(TWEET_ARTICLE) === article;
   const runs = wordRuns(article);
-  const words = runs[0];
+  const open = openTweetId(pageUrl) === tweetId;
+  // The header can have its own text before a timeline post's body.
+  const words = runs.find((run) => run.hasAttribute("lang")) ?? (open ? runs[0] : runs.at(-1));
   if (!words) return null;
-  // One query lists the words, the links and the counts in page order.
-  let afterWords = false;
-  let postedAt: Element | undefined;
-  let counts: Element | undefined;
-  for (const el of article.querySelectorAll("[dir], a[href], [role='group']")) {
-    if (el === words) afterWords = true;
-    else if (!own(el)) continue;
-    else if (el.matches("[role='group']")) counts = el;
-    // X links a time such as 9:00 in the words to the tweet itself.
-    else if (runs.some((run) => run.contains(el))) continue;
-    else if (afterWords && !postedAt && el.matches("a[href]") && tweetPath(el)?.[2] === tweetId) postedAt = el;
+
+  // The counts are the last group, after any video controls.
+  let below = [...article.querySelectorAll("[role='group']")].findLast(own);
+  if (open) {
+    let afterWords = false;
+    for (const el of article.querySelectorAll("[dir], a[href]")) {
+      if (el === words) afterWords = true;
+      if (!afterWords || !el.matches("a[href]") || !own(el) || tweetPath(el)?.[2] !== tweetId) continue;
+      // X also links times in the author's text to the tweet itself.
+      if (runs.some((run) => run.contains(el))) continue;
+      below = el;
+      break;
+    }
   }
-  const below = postedAt ?? counts;
   if (!below) return null;
   const column = commonAncestor(words, below);
   return column && article.contains(column) ? childHolding(column, below) : null;
+}
+
+/** X can insert its own note after the card has already mounted. */
+export function placeTweetCard(article: Element, host: Element, tweetId: string, pageUrl: string): void {
+  const spot = cardSpot(article, tweetId, pageUrl);
+  host.toggleAttribute("data-in-column", !!spot);
+  if (spot) {
+    if (host.nextElementSibling !== spot) spot.before(host);
+  } else if (host.parentElement !== article) {
+    article.append(host);
+  }
 }
