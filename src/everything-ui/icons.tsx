@@ -15,6 +15,7 @@ export {
   RiArrowUpFill as ArrowUpIcon,
   RiArrowUpDoubleFill as ToTopIcon,
   RiCheckFill as CheckIcon,
+  RiFileCopyFill as CopyIcon,
   RiArrowLeftSLine as PreviousIcon,
   RiArrowRightSLine as ChevronIcon,
   RiArrowRightSLine as NextIcon,

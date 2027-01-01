@@ -4,10 +4,13 @@ import { cardVariants } from "@cn/ui/Card";
 import { cn } from "@cn/ui/cn";
 import { focusRing } from "@cn/ui/focusRing";
 import { NextIcon, PreviousIcon } from "@cn/ui/icons";
-import { BrowserLogo, DesktopOnly, StoreButton } from "../../components/StoreButton";
-import { BROWSERS, canInstallExtensions, isListed, trackGetExtensionClick } from "../../lib/extensionStores";
-import type { Route } from "../../lib/routing";
+import { RouteLink } from "../../components/RouteLink";
+import { BrowserLogo, StoreButton } from "../../components/StoreButton";
+import { BROWSERS, extensionInstalled, isListed, trackGetExtensionClick } from "../../lib/extensionStores";
+import { installPath, type InstallPath } from "../../lib/installPath";
+import { NOTES, type Route } from "../../lib/routing";
 import { HEADLINE, PITCH, SCREENSHOTS, scrollToInstall } from "./content";
+import { PhoneInstall } from "./PhoneInstall";
 import { SafariWaitlist } from "./SafariWaitlist";
 import { useCarousel } from "./useCarousel";
 import { useInstallTabs } from "./useInstallTabs";
@@ -79,42 +82,77 @@ function Screenshots() {
   );
 }
 
-function Install({ navigate, desktop }: { navigate: (route: Route) => void; desktop: boolean }) {
+/** A tab per browser, for a computer. */
+function BrowserTabs() {
   const { browser, tabListProps, tabProps, panelProps } = useInstallTabs();
+  return (
+    <>
+      <div {...tabListProps} className="grid grid-cols-4 border-b border-line">
+        {BROWSERS.map((b, i) => (
+          <button
+            key={b.id}
+            {...tabProps(i)}
+            className={cn("relative flex flex-col items-center gap-1.5 px-2 py-3 text-base font-medium text-fg-secondary hover:bg-surface-hover hover:text-fg aria-selected:text-fg aria-selected:after:absolute aria-selected:after:inset-x-0 aria-selected:after:bottom-0 aria-selected:after:h-0.5 aria-selected:after:bg-primary focus-visible:ring-inset [&+&]:border-l [&+&]:border-line", focusRing)}
+          >
+            <BrowserLogo browser={b} size={28} />
+            {b.name}
+          </button>
+        ))}
+      </div>
+      <div {...panelProps} className="flex justify-center px-6 py-10 text-center">
+        {isListed(browser) ? (
+          <StoreButton browser={browser}>Go to {browser.store.name}</StoreButton>
+        ) : (
+          <SafariWaitlist intro="The Safari version is coming soon." />
+        )}
+      </div>
+    </>
+  );
+}
+
+function Install({ path }: { path: InstallPath }) {
   return (
     <section id="install" aria-labelledby="install-title" className="scroll-mt-20 py-20">
       <h2 id="install-title" className="text-center font-title text-3xl font-bold text-fg">
         Install the extension
       </h2>
       <div className={cn(cardVariants(), "mx-auto mt-8 max-w-2xl overflow-hidden")}>
-        <div {...tabListProps} className="grid grid-cols-4 border-b border-line">
-          {BROWSERS.map((b, i) => (
-            <button
-              key={b.id}
-              {...tabProps(i)}
-              className={cn("relative flex flex-col items-center gap-1.5 px-2 py-3 text-base font-medium text-fg-secondary hover:bg-surface-hover hover:text-fg aria-selected:text-fg aria-selected:after:absolute aria-selected:after:inset-x-0 aria-selected:after:bottom-0 aria-selected:after:h-0.5 aria-selected:after:bg-primary focus-visible:ring-inset [&+&]:border-l [&+&]:border-line", focusRing)}
-            >
-              <BrowserLogo browser={b} size={28} />
-              {b.name}
-            </button>
-          ))}
-        </div>
-        <div {...panelProps} className="flex justify-center px-6 py-10 text-center">
-          {!desktop ? (
-            <DesktopOnly navigate={navigate} />
-          ) : isListed(browser) ? (
-            <StoreButton browser={browser}>Go to {browser.store.name}</StoreButton>
-          ) : (
-            <SafariWaitlist />
-          )}
-        </div>
+        {path === "pickBrowser" ? <BrowserTabs /> : <PhoneInstall path={path} />}
       </div>
     </section>
   );
 }
 
+/** The homepage's main buttons. A reader who has the extension, or whose phone
+ *  cannot have it yet, is sent to the notes first. */
+function MainButtons({ path, navigate }: { path: InstallPath; navigate: (route: Route) => void }) {
+  const installed = extensionInstalled();
+  const notesFirst = installed || path === "safariWaitlist" || path === "otherDevice";
+  return (
+    <div className="mt-8 flex flex-wrap justify-center gap-3">
+      {notesFirst && (
+        <RouteLink to={NOTES} navigate={navigate} className={buttonVariants({ size: "lg" })}>
+          Read the notes
+        </RouteLink>
+      )}
+      {!installed && (
+        <Button
+          size="lg"
+          variant={notesFirst ? "secondary" : "primary"}
+          onClick={() => {
+            trackGetExtensionClick("home");
+            scrollToInstall();
+          }}
+        >
+          Get the extension
+        </Button>
+      )}
+    </div>
+  );
+}
+
 export function HomePage({ showInstall, navigate }: { showInstall: boolean; navigate: (route: Route) => void }) {
-  const [desktop] = useState(canInstallExtensions);
+  const [path] = useState(installPath);
   useEffect(() => {
     if (showInstall) scrollToInstall();
   }, [showInstall]);
@@ -123,21 +161,7 @@ export function HomePage({ showInstall, navigate }: { showInstall: boolean; navi
     <div className="bg-surface px-4 md:px-8">
       <section className="pt-16 text-center md:pt-24">
         <h1 className="mx-auto max-w-4xl font-title text-display font-bold tracking-tight text-fg text-balance">{HEADLINE}</h1>
-        <div className="mt-8">
-          {!desktop ? (
-            <DesktopOnly navigate={navigate} className="mx-auto max-w-[36ch]" />
-          ) : (
-            <Button
-              size="lg"
-              onClick={() => {
-                trackGetExtensionClick("home");
-                scrollToInstall();
-              }}
-            >
-              Get the extension
-            </Button>
-          )}
-        </div>
+        <MainButtons path={path} navigate={navigate} />
         <Screenshots />
       </section>
 
@@ -147,7 +171,7 @@ export function HomePage({ showInstall, navigate }: { showInstall: boolean; navi
         ))}
       </section>
 
-      <Install navigate={navigate} desktop={desktop} />
+      <Install path={path} />
 
       {/* The "Impressum" heading returns once its legal details are in. */}
       <footer className="border-t border-line py-10 text-center text-sm text-fg-muted">

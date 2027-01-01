@@ -3,7 +3,8 @@ import { matchMutation, useQueryClient } from "@tanstack/react-query";
 import { mutationKeys } from "@cn/features/query/queryKeys";
 import { buttonVariants } from "@cn/ui/Button";
 import { Modal } from "@cn/ui/Modal";
-import { canInstallExtensions, extensionInstalled, trackGetExtensionClick } from "../lib/extensionStores";
+import { trackGetExtensionClick } from "../lib/extensionStores";
+import { canGetExtension } from "../lib/installPath";
 import { INSTALL, type Route } from "../lib/routing";
 import { useVisibleFor } from "../lib/useVisibleFor";
 import { RouteLink } from "./RouteLink";
@@ -66,13 +67,13 @@ function useHasVoted(): boolean {
  *  first vote. A reader who never votes never sees it. It lives in the app's
  *  frame, so the time adds up across pages.
  *  It appears once per visit, never to a reader who already has the extension,
- *  and only on devices that can install one, so phones and tablets never see
- *  it. It never covers another dialog, such as a note being written, and waits
+ *  and only in browsers that can have it, which few phones and tablets can.
+ *  It never covers another dialog, such as a note being written, and waits
  *  for that dialog to close instead. */
 export function ExtensionNudge({ route, navigate }: { route: Route; navigate: (route: Route) => void }) {
   const [open, setOpen] = useState(false);
   const voted = useHasVoted();
-  const counting = voted && countsTowardsNudge(route) && !alreadyShown() && canInstallExtensions() && !extensionInstalled();
+  const counting = voted && countsTowardsNudge(route) && !alreadyShown() && canGetExtension();
   const timeUp = useVisibleFor(NUDGE_DELAY_MS, counting);
 
   useEffect(() => {

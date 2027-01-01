@@ -2,7 +2,7 @@ import { insertEvent } from "@cn/core/events";
 import { setAnalyticsSink, track } from "@cn/core/analytics";
 import { randomUuid } from "./randomUuid";
 import { readStored, writeStored } from "@cn/core/safeStorage";
-import { canInstallExtensions } from "./extensionStores";
+import { isTouchDevice } from "./installPath";
 import { referrerHost } from "./referrerHost";
 
 // The website's analytics transport: rows in the everything_events table
@@ -72,8 +72,8 @@ function capturePageviewNow(referrer: string | null = null) {
   track("pageview", {
     url: lastPageviewUrl,
     ...(referrer && { referrer_host: referrer }),
-    // A phone or tablet, which cannot install the extension.
-    ...(!canInstallExtensions() && { touch: true }),
+    // A phone or tablet.
+    ...(isTouchDevice() && { touch: true }),
   });
 }
 

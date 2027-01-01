@@ -4,11 +4,11 @@ import { MAX_EMAIL_LENGTH, joinSafariWaitlist } from "@cn/core/safariWaitlist";
 import { Button } from "@cn/ui/Button";
 import { Input } from "@cn/ui/Field";
 
-/** What the Safari tab of the install section shows while Safari has no
- *  version yet: a field to leave an email address for one email when it is
+/** What the install section shows in its Safari tab, and on an iPhone or iPad,
+ *  while Safari has no version yet: `intro`, and a field to leave an email address for one email when it is
  *  out. A form-filling bot also fills the hidden "website" field, which no
  *  person sees. Such a sign-up looks successful but is never sent. */
-export function SafariWaitlist() {
+export function SafariWaitlist({ intro }: { intro: string }) {
   const [email, setEmail] = useState("");
   const [website, setWebsite] = useState("");
   const join = useMutation({ mutationFn: () => (website ? Promise.resolve() : joinSafariWaitlist(email.trim())) });
@@ -23,7 +23,7 @@ export function SafariWaitlist() {
 
   return (
     <div className="w-full max-w-md space-y-4">
-      <p className="text-base text-fg-secondary">The Safari version is coming soon.</p>
+      <p className="text-balance text-base text-fg-secondary">{intro}</p>
       <form
         className="flex flex-col gap-2 sm:flex-row"
         onSubmit={(e) => {
@@ -62,7 +62,7 @@ export function SafariWaitlist() {
           We could not save your email. Please check the address and try again.
         </p>
       ) : (
-        <p className="text-sm text-fg-muted">We'll send one email when the Safari extension is out, and nothing else.</p>
+        <p className="text-balance text-sm text-fg-muted">We'll send one email when the Safari extension is out, and nothing else.</p>
       )}
     </div>
   );

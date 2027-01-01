@@ -35,11 +35,6 @@ export const isListed = (browser: Browser): browser is ListedBrowser => !!browse
 
 export const browserById = (id: BrowserId): Browser => BROWSERS.find((b) => b.id === id)!;
 
-/** Browser extensions exist on desktop browsers only, which a fine pointer
- *  such as a mouse or a trackpad gives away. Phones and tablets have none, so
- *  they get a sentence instead of a store button. */
-export const canInstallExtensions = () => window.matchMedia("(pointer: fine)").matches;
-
 /** Whether this browser has the extension. The extension's website content
  *  script (entrypoints/website.content.ts) marks our pages with a
  *  data-cn-extension attribute on <html> before they draw. */
@@ -50,11 +45,13 @@ export const trackStoreClick = (browser: Browser) => track("extension_store_clic
 
 /** The "Get the extension" buttons, by where they sit: the site header, the
  *  nudge that pops up after a while, the window that explains how to write a
- *  note, the homepage's main button, and `phone`, the card below a project's
- *  first note that sends the link from a phone to a computer. `after_note`
- *  was that card on a computer, shown 2026-12-16 to 12-23; the name stays so
- *  the dashboard can label those clicks. */
-export type GetExtensionButton = "header" | "nudge" | "write_note" | "home" | "after_note" | "phone";
+ *  note, the homepage's main button, and the card below a project's first note
+ *  on a phone: `phone` sends the link to a computer, and `phone_install` leads
+ *  to the install section where the phone's browser can have the extension.
+ *  `home_phone` sends the link from the homepage. `after_note` was the card on
+ *  a computer, shown 2026-12-16 to 12-23; the name stays so the dashboard can
+ *  label those clicks. */
+export type GetExtensionButton = "header" | "nudge" | "write_note" | "home" | "after_note" | "phone" | "phone_install" | "home_phone";
 
 /** Counts a click on a "Get the extension" button (migration 154). The admin
  *  dashboard shows the clicks per button. */
@@ -63,7 +60,9 @@ export const trackGetExtensionClick = (button: GetExtensionButton) => track("get
 /** The reader's browser, read from the user agent. Edge and Firefox name
  *  themselves. Safari is the one that says Safari without also saying Chrome,
  *  because every Chromium browser includes "Safari" in its user agent too.
- *  Anything else counts as Chrome. */
+ *  Anything else counts as Chrome, which is right for Brave, Vivaldi, Opera and
+ *  Arc. It picks the tab on a computer; lib/installPath.ts decides what a phone
+ *  gets. */
 export function detectBrowser(userAgent: string = navigator.userAgent): BrowserId {
   if (/Edg\//.test(userAgent)) return "edge";
   if (/Firefox\//.test(userAgent)) return "firefox";
