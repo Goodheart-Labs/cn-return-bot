@@ -18,6 +18,7 @@ import type { Json } from "../everything-core/database.types";
 import { notewriterClient, type NotewriterClient } from "../notewriters/client";
 import { CLAUDE_NOTEWRITER } from "../notewriters/ids";
 import * as v1 from "../notewriters/v1";
+import { RUNS_DIR } from "./runner/session";
 
 /** How often the host wants a feed post, null for none, and whether it takes
  *  reader requests, which are never paced. */
@@ -39,6 +40,28 @@ export interface ClaudeQueue {
   signOfLife(): Promise<void>;
 }
 
+/** The switch of the back catalogue, off unless this file exists in the
+ *  host's runs folder: `touch` it to switch on, delete it to switch off, and
+ *  the next request for a post follows. With it, a v1 host that is due while
+ *  the list has nothing for it takes a known creator's stored post that was
+ *  never checked (migration 234). The host's pace and its plan's stop apply
+ *  as for any feed post. A v2 host has no such call and ignores the file. */
+export const BACK_CATALOGUE_FILE = path.join(RUNS_DIR, "back-catalogue");
+export const backCatalogueOn = (file = BACK_CATALOGUE_FILE): boolean => existsSync(file);
+
+/** A v1 host's next post. When the back catalogue's call fails, as it does
+ *  while migration 234 is not applied, the host still takes listed posts. */
+export async function nextV1Post(backCatalogue = backCatalogueOn()): Promise<v1.NextPost> {
+  if (backCatalogue) {
+    try {
+      return await v1.nextPost(CLAUDE_NOTEWRITER, true);
+    } catch (err) {
+      console.error(`The back catalogue could not be asked, so only listed posts are taken: ${(err as Error).message}`);
+    }
+  }
+  return v1.nextPost(CLAUDE_NOTEWRITER);
+}
+
 const describeFailure = (post: "back_in_queue" | "failed") =>
   post === "failed" ? "the post failed, because no notewriter that takes reader requests is left for it" : "the post stays listed for the other notewriters";
 
@@ -47,7 +70,7 @@ const v1Queue: ClaudeQueue = {
     await v1.subscribe(CLAUDE_NOTEWRITER, pace.feedEveryMinutes, pace.readerRequests);
   },
   next: async () => {
-    const answer = await v1.nextPost(CLAUDE_NOTEWRITER);
+    const answer = await nextV1Post();
     return answer.kind === "post" ? { reservation: answer.assignment, itemId: answer.item.id, deadline: answer.deadline } : null;
   },
   finish: async (reservation, options) => {

@@ -4780,6 +4780,10 @@ export type Database = {
         Returns: Json
       }
       notewriter_next_post: { Args: { p_notewriter: string }; Returns: Json }
+      notewriter_next_post_or_back_catalogue: {
+        Args: { p_notewriter: string }
+        Returns: Json
+      }
       notewriter_note_ratings: {
         Args: { p_source: string }
         Returns: {

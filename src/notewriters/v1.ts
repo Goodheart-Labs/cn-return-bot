@@ -54,7 +54,11 @@ function unwrap<T>({ data, error }: { data: unknown; error: { message: string } 
   return data as T;
 }
 
-export const nextPost = async (notewriter: string) => unwrap<NextPost>(await db().rpc("notewriter_next_post", { p_notewriter: notewriter }));
+/** With `backCatalogue`, a notewriter that is due while no listed post waits
+ *  gets a stored post that was never checked instead of `queue_empty`
+ *  (migration 234). */
+export const nextPost = async (notewriter: string, backCatalogue = false) =>
+  unwrap<NextPost>(await db().rpc(backCatalogue ? "notewriter_next_post_or_back_catalogue" : "notewriter_next_post", { p_notewriter: notewriter }));
 
 export const addNote = async (notewriter: string, itemId: string, note: V1Note) =>
   unwrap<AddedNote>(await db().rpc("notewriter_add_note", { p_notewriter: notewriter, p_item: itemId, p_note: note as Json }));
