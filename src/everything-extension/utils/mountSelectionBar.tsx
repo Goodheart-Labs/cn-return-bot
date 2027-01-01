@@ -45,6 +45,8 @@ function SelectionBar({ range, onAction }: { range: Range; onAction: (action: Se
       role="toolbar"
       aria-label="Common Notes, actions on the selected words"
       style={{ position: "fixed", zIndex: 2147483000, ...(spot ?? { visibility: "hidden" }) }}
+      // A press anywhere on the bar must not clear the selection it is about.
+      onMouseDown={(e) => e.preventDefault()}
       className="flex w-max items-center gap-0.5 rounded-control bg-inverse p-1 text-on-inverse shadow-floating"
     >
       <span className="mx-1.5 shrink-0"><NoteStackIcon /></span>
@@ -52,8 +54,6 @@ function SelectionBar({ range, onAction }: { range: Range; onAction: (action: Se
         <button
           key={action}
           type="button"
-          // The press itself must not clear the selection it is about to use.
-          onMouseDown={(e) => e.preventDefault()}
           onClick={() => onAction(action)}
           className="min-h-10 rounded-control px-3 text-sm font-semibold active:bg-white/20"
         >

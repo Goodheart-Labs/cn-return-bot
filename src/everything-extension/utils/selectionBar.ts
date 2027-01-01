@@ -35,7 +35,7 @@ export function selectionBarSpot(
 /** Whether `container`, the element with the page's readable text, is an
  *  article. Our script also runs on sites that are apps, such as a chat, once
  *  one of their pages was checked. Selecting words to copy them there must not
- *  bring up our bar, unless the open page itself is one we have checked. */
+ *  bring up our bar. */
 export function isArticle(container: Element, pageUrl: string): boolean {
   return container.matches("article, .available-content") || isForumPostPage(pageUrl);
 }

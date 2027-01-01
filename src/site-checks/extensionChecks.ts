@@ -13,6 +13,8 @@ import {
   SUBSTACK_MENU_TRIGGER,
   YOUTUBE_CARD,
   YOUTUBE_MENU_TRIGGER,
+  YOUTUBE_PHONE_CARD,
+  YOUTUBE_PHONE_MENU_TRIGGER,
   YOUTUBE_PHONE_WATCH_MENU_TRIGGER,
   YOUTUBE_WATCH_MENU_TRIGGER,
 } from "../everything-extension/utils/menuTriggers";
@@ -29,6 +31,8 @@ const LOG_WAIT_MS = 45_000;
 /** YouTube and the forums render their pages after loading them. */
 const PAGE_SETTLE_MS = 6000;
 const MENU_ROWS_WAIT_MS = 5000;
+/** The element that holds a video's note card. */
+const OVERLAY_HOST = "common-notes-yt";
 /** How soon after a tap YouTube's phone site has drawn the player's controls. */
 const PHONE_CONTROLS_MS = 1500;
 /** Badges move onto a card's picture once it has loaded, and the extension
@@ -130,6 +134,9 @@ async function checkPins(page: Page, lines: string[]): Promise<string> {
   must(pins > 0, `the video has ${claims} timestamped claims, but no pin was drawn on the progress bar`);
   return `${claims} timestamped claims, ${pins} pins`;
 }
+
+/** The address of a desktop YouTube page on YouTube's phone site. */
+const onPhoneSite = (url: string) => url.replace("www.youtube.com", "m.youtube.com");
 
 function anchoringCheck(context: BrowserContext, site: SiteCheck["site"], name: string, url: string): SiteCheck {
   return {
@@ -367,6 +374,20 @@ export const extensionChecks = (context: BrowserContext): SiteCheck[] => [
   },
   {
     site: "YouTube",
+    name: "Our rows appear in a video card's three-dot menu on the phone site",
+    code: "youtubePhoneMenuSite (src/everything-extension/utils/youtubeMenuRows.ts) and installMenuRows",
+    run: () =>
+      withPage(context, onPhoneSite(pages.YOUTUBE_UNFOLLOWED_CHANNEL_VIDEOS), async (page) => {
+        await page.waitForTimeout(PAGE_SETTLE_MS);
+        await declinePhoneCookieConsent(page);
+        const card = page.locator(YOUTUBE_PHONE_CARD).locator("visible=true").first();
+        const rows = await ourMenuRows(page, card.locator(YOUTUBE_PHONE_MENU_TRIGGER));
+        must(rows.length > 0, "the card's menu got no rows. Either YouTube's menu changed, or someone asked us to check Me at the zoo");
+        return rows.join(" · ");
+      }, { phone: true }),
+  },
+  {
+    site: "YouTube",
     name: "YouTube's oEmbed endpoint names the channel that uploaded a collaboration video",
     code: "youtubeVideoChannelTarget (src/everything-extension/utils/creatorTarget.ts)",
     run: async () => {
@@ -397,9 +418,6 @@ export const extensionChecks = (context: BrowserContext): SiteCheck[] => [
   badgeCheck(context, "Forums", "a LessWrong author's page", pages.LESSWRONG_AUTHOR),
   badgeCheck(context, "Forums", "an EA Forum author's post list", pages.EA_FORUM_AUTHOR_WITH_NOTED_POST),
 ];
-
-/** The address of a desktop watch page's video on YouTube's phone site. */
-const onPhoneSite = (url: string) => url.replace("www.youtube.com", "m.youtube.com");
 
 /** The checks on a YouTube watch page. YouTube will not play a video to a
  *  datacenter address, so run.ts opens these pages in a second browser that
@@ -459,6 +477,28 @@ export const watchPageChecks = (context: BrowserContext): SiteCheck[] => [
         const rows = await ourMenuRows(page, page.locator(YOUTUBE_PHONE_WATCH_MENU_TRIGGER).locator("visible=true").first());
         must(rows.length > 0, "the menu under the video got no rows");
         return rows.join(" · ");
+      }, { phone: true }),
+  },
+  {
+    site: "YouTube",
+    name: "On the phone site, a video's notes go away when the reader taps another video",
+    code: "NAVIGATION_EVENTS (src/everything-extension/utils/youtubePlayer.ts) and youtube.content.tsx",
+    run: () =>
+      withPlayingVideo(context, onPhoneSite(pages.YOUTUBE_VIDEO.url), async (page, lines) => {
+        await waitForLog(page, lines, /(\d+) timestamped claims on this video/);
+        // The next video may have notes of its own. The mark tells this
+        // video's overlay from that one's, and is also lost when YouTube
+        // reloads the page, which would prove nothing about its event.
+        const overlay = page.locator(OVERLAY_HOST);
+        await overlay.waitFor({ state: "attached", timeout: LOG_WAIT_MS });
+        await overlay.evaluate((host) => host.setAttribute("data-first-video", ""));
+        await page.evaluate(() => document.documentElement.setAttribute("data-same-page", ""));
+        const firstAddress = page.url();
+        await page.locator(YOUTUBE_PHONE_CARD).locator('a[href*="/watch?"]').locator("visible=true").first().click();
+        await page.waitForURL((url) => url.href !== firstAddress && url.pathname === "/watch");
+        await page.locator(`${OVERLAY_HOST}[data-first-video]`).waitFor({ state: "detached", timeout: LOG_WAIT_MS });
+        must((await page.locator("html[data-same-page]").count()) > 0, "YouTube loaded the next video as a new page, so this check saw no navigation event");
+        return `from ${firstAddress} to ${page.url()}`;
       }, { phone: true }),
   },
 ];
