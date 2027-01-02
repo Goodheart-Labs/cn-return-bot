@@ -16,13 +16,21 @@ import { SOURCE_UNREACHABLE_TEXT } from "../pipeline/media/youtubeCaptions";
 const RETRY_WAIT_HOURS = [1, 2, 9] as const;
 
 /** How long a post whose source could not be reached rests before its first
- *  repeat attempt. Such a failure says nothing about the post: mostly YouTube
+ *  and second repeat attempts. Such a failure says nothing about the post: mostly YouTube
  *  asking one proxy address to sign in. In the 7 days to 2026-12-31, 150 of
  *  594 fresh videos failed their first read this way and were first checked a
  *  median 85 minutes after listing, against 10 for the rest; over 14 days 317
- *  of 422 such first failures had no second one. A source that is down for
- *  everyone still gets only a few repeat reads per pass (failingSources). */
-const UNREACHED_FIRST_WAIT_MINUTES = 10;
+ *  of 422 such first failures had no second one. In the 7 days to 2027-01-02,
+ *  56 videos failed a second time this way; 34 were read on the next attempt,
+ *  which came 2 hours later (first checked a median 134 minutes after that
+ *  failure). A source that is down for everyone still gets only a few repeat
+ *  reads per pass (failingSources). */
+const UNREACHED_WAIT_MINUTES = [10, 30] as const;
+
+/** The last listed attempt closes a young video that still has no captions
+ *  (recordUnreadableVideo), so it never comes sooner after the post was
+ *  listed than it did when every wait was at least an hour: 0:10 + 2 + 9. */
+const LAST_ATTEMPT_MIN_AGE_HOURS = 11;
 
 /** How old an item may be and still get attempts beyond its listed ones
  *  because its source could not be reached. */
@@ -33,8 +41,8 @@ const SOURCE_DOWN_RETRY_DAYS = 7;
  *  last failure; the wait spaces the attempts out, so a cause that lasts a
  *  while, say an exhausted API key, does not burn every retry within minutes.
  *
- *  A post whose source could not be reached waits only
- *  UNREACHED_FIRST_WAIT_MINUTES the first time, and is tried beyond the list
+ *  A post whose last failure was an unreached source waits only
+ *  UNREACHED_WAIT_MINUTES the first two times, and is tried beyond the list
  *  too, every time the list's last wait has passed, until it is
  *  SOURCE_DOWN_RETRY_DAYS old. On 2026-11-17 the YouTube proxy ran out of
  *  traffic for more than 20 hours, and 8 of the 20 videos reader demand had
@@ -43,9 +51,11 @@ function dueForRetry(item: Pick<RetryableErrorItem, "retries" | "error" | "proce
   if (!item.processed_at) return false;
   const restedHours = (now - Date.parse(item.processed_at)) / 3600_000;
   const unreached = item.error?.includes(SOURCE_UNREACHABLE_TEXT) ?? false;
-  if (item.retries === 0 && unreached) return restedHours > UNREACHED_FIRST_WAIT_MINUTES / 60;
-  if (item.retries < RETRY_WAIT_HOURS.length) return restedHours > RETRY_WAIT_HOURS[item.retries]!;
+  const unreachedWait = unreached ? UNREACHED_WAIT_MINUTES[item.retries] : undefined;
+  if (unreachedWait !== undefined) return restedHours > unreachedWait / 60;
   const ageDays = (now - Date.parse(item.created_at)) / (24 * 3600_000);
+  if (item.retries === RETRY_WAIT_HOURS.length - 1 && ageDays * 24 < LAST_ATTEMPT_MIN_AGE_HOURS) return false;
+  if (item.retries < RETRY_WAIT_HOURS.length) return restedHours > RETRY_WAIT_HOURS[item.retries]!;
   return unreached && restedHours > RETRY_WAIT_HOURS.at(-1)! && ageDays <= SOURCE_DOWN_RETRY_DAYS;
 }
 
