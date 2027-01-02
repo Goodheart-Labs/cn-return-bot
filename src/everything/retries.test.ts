@@ -35,11 +35,18 @@ describe("dueRetries", () => {
   });
   const due = (...args: Parameters<typeof post>) => dueRetries([post(...args)], now).length === 1;
 
-  test("a post whose source could not be reached is read again after 10 minutes, once", () => {
+  test("a post whose source could not be reached is read again after 10 minutes, then 30, then 9 hours", () => {
     expect(due(0, 9, botCheck)).toBe(false);
     expect(due(0, 11, botCheck)).toBe(true);
-    expect(due(1, 11, botCheck)).toBe(false);
-    expect(due(1, 121, botCheck)).toBe(true);
+    expect(due(1, 29, botCheck)).toBe(false);
+    expect(due(1, 31, botCheck)).toBe(true);
+    expect([due(2, 539, botCheck), due(2, 541, botCheck)]).toEqual([false, true]);
+  });
+
+  test("the last listed attempt, which closes a video still without captions, waits until the post is 11 hours old", () => {
+    expect([due(2, 541, botCheck, 10.9 / 24), due(2, 541, botCheck, 11.1 / 24)]).toEqual([false, true]);
+    expect([due(2, 541, "no captions yet", 10.9 / 24), due(2, 541, "no captions yet", 11.1 / 24)]).toEqual([false, true]);
+    expect(due(1, 31, botCheck, 0.01)).toBe(true);
   });
 
   test("any other failure waits 1, 2 and 9 hours, then stops", () => {
